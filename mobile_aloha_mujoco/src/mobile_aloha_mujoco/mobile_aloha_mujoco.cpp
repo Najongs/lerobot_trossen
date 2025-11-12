@@ -80,7 +80,7 @@ void MobileAlohaMujoco::unwrap_action()
 
   // left wxai arm command
   for (int i = 0; i < 6; ++i)
-    mj_action_[i + 3] = action_[i + 2];
+    mj_action_[i + 3] += action_[i + 2];
 
   // left gripper command
   mj_action_[9] = this->unnormalize_gripper(action_[8]);
@@ -88,7 +88,7 @@ void MobileAlohaMujoco::unwrap_action()
 
   // right wxai arm command
   for (int i = 0; i < 6; ++i)
-    mj_action_[i + 11] = action_[i + 9];
+    mj_action_[i + 11] += action_[i + 9];
 
   // right gripper command
   mj_action_[17] = this->unnormalize_gripper(action_[15]);

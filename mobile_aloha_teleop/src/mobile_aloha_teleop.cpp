@@ -127,8 +127,10 @@ void MobileAlohaTeleop::jacobian_ik()
   // dq_wxai_left_des_ = J_wxai_left.inverse() * dx_wxai_left_des_;
   dq_wxai_left_des_ = J_wxai_left_pinv * dx_wxai_left_des_;
   // cout << "dq_wxai_left_des_: " << dq_wxai_left_des_.transpose() << endl;
-  q_wxai_left_des_ = q_wxai_left_.head(6) + dq_wxai_left_des_ * dt_;
-  cout << "q_wxai_left_des_: " << q_wxai_left_des_.transpose() << endl;
+  // q_wxai_left_des_ = q_wxai_left_.head(6) + dq_wxai_left_des_ * dt_;
+  q_wxai_left_des_ = dq_wxai_left_des_ * dt_;
+
+  // cout << "q_wxai_left_des_: " << q_wxai_left_des_.transpose() << endl;
 
   pin::forwardKinematics(wxai_right_model_, wxai_right_data_, q_wxai_right_, Vec8<double>::Zero());
   pin::updateFramePlacements(wxai_right_model_, wxai_right_data_);
@@ -141,6 +143,8 @@ void MobileAlohaTeleop::jacobian_ik()
   // dq_wxai_right_des_ = J_wxai_right.inverse() * dx_wxai_right_des_;
   dq_wxai_right_des_ = J_wxai_right_pinv * dx_wxai_right_des_;
   // cout << "dq_wxai_right_des_: " << dq_wxai_right_des_.transpose() << endl << endl;
-  q_wxai_right_des_ = q_wxai_right_.head(6) + dq_wxai_right_des_ * dt_;
-  cout << "q_wxai_right_des_: " << q_wxai_right_des_.transpose() << endl << endl;
+  // q_wxai_right_des_ = q_wxai_right_.head(6) + dq_wxai_right_des_ * dt_;
+  q_wxai_right_des_ = dq_wxai_right_des_ * dt_;
+
+  // cout << "q_wxai_right_des_: " << q_wxai_right_des_.transpose() << endl << endl;
 }
