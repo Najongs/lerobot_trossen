@@ -30,6 +30,8 @@
         sensor-msgs
 
         joy
+        # keyboard-handler
+        key-teleop
       ];
       
     in
@@ -41,6 +43,7 @@
 
               # ... other non-ROS packages
               pkgs.eigen
+              pkgs.pinocchio
               
               (rospkgs.buildEnv {
                 paths = rosPackages;

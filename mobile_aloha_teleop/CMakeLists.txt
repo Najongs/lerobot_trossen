@@ -3,8 +3,8 @@ cmake_minimum_required(VERSION 3.10)
 project(mobile_aloha_teleop)
 
 # --- Set module path and include common project configuration
-# set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../cmake)
-# include(ProjectConfig)
+set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../cmake)
+include(ProjectConfig)
 
 # --- set C++ Standard
 set(CMAKE_CXX_STANDARD 17)
@@ -20,7 +20,13 @@ find_package(ament_cmake REQUIRED)
 find_package(rclcpp REQUIRED)
 find_package(std_msgs REQUIRED)
 find_package(sensor_msgs REQUIRED)
+find_package(geometry_msgs REQUIRED)
 find_package(joy REQUIRED)
+# find_package(key_teleop REQUIRED)
+# find_package(keyboard_handler REQUIRED)
+
+find_package(Eigen3 REQUIRED)
+find_package(pinocchio REQUIRED)
 
 # --- Create executable file of node
 file(GLOB_RECURSE SOURCES
@@ -35,18 +41,23 @@ ament_target_dependencies(${PROJECT_NAME}
   rclcpp
   std_msgs
   sensor_msgs
+  geometry_msgs
   joy
+  # key_teleop
+  # keyboard_handler
 )
 
 target_include_directories(${PROJECT_NAME}
 PRIVATE
   ${CMAKE_CURRENT_SOURCE_DIR}/include/${PROJECT_NAME}
   ${CMAKE_CURRENT_SOURCE_DIR}/include
+  ${PROJECT_COMMON_DIR}
+  ${EIGEN3_INCLUDE_DIR}
 )
 
 target_link_libraries(${PROJECT_NAME}
-  mujoco
-  glfw
+  urdfdom_headers::urdfdom_headers
+  pinocchio::pinocchio
 )
 
 ament_package()

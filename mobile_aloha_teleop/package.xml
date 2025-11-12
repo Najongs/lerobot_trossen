@@ -3,7 +3,7 @@
 <package format="3">
   <name>mobile_aloha_teleop</name>
   <version>0.0.0</version>
-  <description>MuJoCo ROS2 Interface for Mobile ALOHA Teleoperation</description>
+  <description>ROS2 node for Mobile ALOHA teleoperation</description>
   <maintainer email="jeongwoo.hong@kiro.re.kr">Jeongwoo Hong</maintainer>
   <license>TODO</license>
   <author email="jeongwoo.hong@kiro.re.kr">Jeongwoo Hong</author>
@@ -13,7 +13,10 @@
   <depend>rclcpp</depend>
   <depend>std_msgs</depend>
   <depend>sensor_msgs</depend>
+  <depend>geometry_msgs</depend>
   <depend>joy</depend>
+  <!-- <depend>key_teleop</depend> -->
+  <!-- <depend>keyboard_handler</depend> -->
   
   <export>
     <build_type>ament_cmake</build_type>

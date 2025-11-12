@@ -21,7 +21,7 @@
 
 #include "glfw_adapter.h"
 
-#include "simple_mujoco_ros2_interface.hpp"
+#include "mobile_aloha_mujoco.hpp"
 
 using namespace std;
 
@@ -62,15 +62,15 @@ int main(int argc, char ** argv)
 
   rclcpp::init(argc, argv);
   const double Hz = 500;
-  auto node = std::make_shared<SimpleMujocoRos2Interface>(sim.get(), Hz);
+  auto node = std::make_shared<MobileAlohaMujoco>(sim.get(), Hz);
 
   //* set robot model file path *//
   std::string root = PROJECT_ROOT_DIR;
-  std::string model_path = root + "/assets/model/scene.xml";
+  std::string model_path = root + "/assets/model/mobile_transfer_cube.xml";
   const char * filename = model_path.c_str();
 
-  std::thread physics_thread(&SimpleMujocoRos2Interface::physicsThread, node.get(), filename);
-  std::thread ros_thread(&SimpleMujocoRos2Interface::spinnerLoop, node.get());
+  std::thread physics_thread(&MobileAlohaMujoco::physicsThread, node.get(), filename);
+  std::thread ros_thread(&MobileAlohaMujoco::spinnerLoop, node.get());
 
   sim->RenderLoop();  // start simulation UI loop (blocking call)
 

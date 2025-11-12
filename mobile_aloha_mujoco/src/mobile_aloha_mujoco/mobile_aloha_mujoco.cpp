@@ -1,114 +1,164 @@
-#include "simple_mujoco_ros2_interface.hpp"
+#include "mobile_aloha_mujoco.hpp"
+
+#include <cmath>
 
 namespace mju = ::mujoco::sample_util;
 using namespace std;
 
 using Seconds = std::chrono::duration<double>;
 
-// Static instance pointer definition
-SimpleMujocoRos2Interface * SimpleMujocoRos2Interface::instance_ = nullptr;
+using namespace mobile_aloha;
 
-SimpleMujocoRos2Interface::SimpleMujocoRos2Interface(mj::Simulate * sim, const double Hz)
-  : Node("simple_mujoco_ros2_interface"), sim_(sim), loop_rate_(Hz)
+// Static instance pointer definition
+MobileAlohaMujoco * MobileAlohaMujoco::instance_ = nullptr;
+
+MobileAlohaMujoco::MobileAlohaMujoco(mj::Simulate * sim, const double Hz)
+  : Node("mobile_aloha_mujoco"), sim_(sim), loop_rate_(Hz)
 {
   instance_ = this;  // set static instance pointer
 
-  /* Initialize simulation UI */
+  // * Initialize simulation UI
   sim_->ui0_enable = false;        // left UI is disabled (TAB)
   sim_->ui1_enable = false;        // right UI <is disabled (Shift + TAB)
   sim_->pending_.load_key = true;  // load key frame
-  sim_->run = false;
+  // sim_->run = false;
 
-  /* Initialize vector size */
-  q_mes_.resize(kDoF);
-  dq_mes_.resize(kDoF);
-  tau_mes_.resize(kDoF);
+  // * Define Subscriber
+  const auto qos_action = rclcpp::QoS(rclcpp::KeepLast(10), rmw_qos_profile_sensor_data);
+  sub_action_ = this->create_subscription<sensor_msgs::msg::JointState>(
+    "mobile_aloha/action", qos_action,
+    std::bind(&MobileAlohaMujoco::subscribe_action, this, std::placeholders::_1));
+  action_.resize(kActionDim);
+  mj_action_.resize(kMujocoDim);
 
-  mj_cmd_ptr_ = std::make_shared<MujocoCommand>();
-  mj_cmd_ptr_->q_des.resize(kDoF);
-  mj_cmd_ptr_->dq_des.resize(kDoF);
-  mj_cmd_ptr_->tau_des.resize(kDoF);
+  // * Define Publisher
+  const auto qos_obs = rclcpp::QoS(rclcpp::KeepLast(10), rmw_qos_profile_sensor_data);
+  pub_observation_ =
+    this->create_publisher<sensor_msgs::msg::JointState>("mobile_aloha/observation", qos_obs);
+  msg_observation_.name.resize(kActionDim);
+  msg_observation_.position.resize(kActionDim);
+  msg_observation_.velocity.resize(kActionDim);
+  msg_observation_.effort.resize(kActionDim);
+  obs_.resize(kActionDim);
+  mj_obs_.resize(kMujocoDim);
 
-  /* Define Subscriber */
-  const auto qos_jnt_command = rclcpp::QoS(rclcpp::KeepLast(10), rmw_qos_profile_sensor_data);
-  sub_joint_cmd_ = this->create_subscription<sensor_msgs::msg::JointState>(
-    "mj_joint_command", qos_jnt_command,
-    std::bind(&SimpleMujocoRos2Interface::subJointCommand, this, std::placeholders::_1));
-
-  const auto qos_gui = rclcpp::QoS(rclcpp::KeepLast(10)).reliable().durability_volatile();
-  sub_gui_cmd_ = this->create_subscription<std_msgs::msg::Bool>(
-    "mj_gui_command", qos_gui,
-    std::bind(&SimpleMujocoRos2Interface::subGuiCommand, this, std::placeholders::_1));
-
-  /* Define Publisher */
-  const auto qos_sim_state = rclcpp::QoS(rclcpp::KeepLast(10)).reliable();
-  pub_sim_state_ = this->create_publisher<std_msgs::msg::Bool>("mj_sim_state", qos_sim_state);
-
-  const auto qos_jnt_state = rclcpp::QoS(rclcpp::KeepLast(10), rmw_qos_profile_sensor_data);
-  pub_joint_state_ =
-    this->create_publisher<sensor_msgs::msg::JointState>("mj_joint_state", qos_jnt_state);
-
-  RCLCPP_INFO(this->get_logger(), "SimpleMujocoRos2Interface initialized");
+  RCLCPP_INFO(this->get_logger(), "MobileAlohaMujoco initialized");
 }
 
-void SimpleMujocoRos2Interface::subJointCommand(const sensor_msgs::msg::JointState::SharedPtr msg)
+void MobileAlohaMujoco::spinnerLoop()
 {
-  if (msg->name.size() != kDoF || msg->position.size() != kDoF || msg->velocity.size() != kDoF ||
-      msg->effort.size() != kDoF)
+  while (rclcpp::ok())
   {
-    RCLCPP_ERROR(this->get_logger(), "Invalid number of joints in command message");
+    rclcpp::spin_some(this->shared_from_this());
+    this->unwrap_action();
+
+    this->wrap_observation();
+    this->publish_observation();
+    loop_rate_.sleep();
+  }
+}
+
+void MobileAlohaMujoco::subscribe_action(const sensor_msgs::msg::JointState::SharedPtr msg)
+{
+  if (msg->position.size() != kActionDim || msg->velocity.size() != kActionDim)
+  {
+    RCLCPP_ERROR(this->get_logger(), "Invalid number of actions in command message");
     return;
   }
 
-  for (int i = 0; i < kDoF; ++i)
-  {
-    mj_cmd_ptr_->q_des[i] = msg->position[i];
-    mj_cmd_ptr_->dq_des[i] = msg->velocity[i];
-    mj_cmd_ptr_->tau_des[i] = msg->effort[i];
-  }
+  for (int i = 0; i < kActionDim; ++i)
+    action_[i] = msg->position[i];
 }
 
-void SimpleMujocoRos2Interface::subGuiCommand(const std_msgs::msg::Bool::SharedPtr msg)
+void MobileAlohaMujoco::unwrap_action()
 {
-  bIsSimRunTriggered_ = msg->data;
+  // base command (vx, vy, wz) in world frame
+  theta_base_des_ += action_[1] * dt_;
+  mj_action_[0] = action_[0] * std::cos(theta_base_des_);
+  mj_action_[1] = action_[0] * std::sin(theta_base_des_);
+  mj_action_[2] = action_[1];
+
+  // left wxai arm command
+  for (int i = 0; i < 6; ++i)
+    mj_action_[i + 3] = action_[i + 2];
+
+  // left gripper command
+  mj_action_[9] = this->unnormalize_gripper(action_[8]);
+  mj_action_[10] = -mj_action_[9];
+
+  // right wxai arm command
+  for (int i = 0; i < 6; ++i)
+    mj_action_[i + 11] = action_[i + 9];
+
+  // right gripper command
+  mj_action_[17] = this->unnormalize_gripper(action_[15]);
+  mj_action_[18] = -mj_action_[17];
 }
 
-void SimpleMujocoRos2Interface::write()
+double MobileAlohaMujoco::unnormalize_gripper(const double position)
+{
+  return position * (kGripperPositionOpen - kGripperPositionClose) + kGripperPositionClose;
+}
+
+void MobileAlohaMujoco::publish_observation()
+{
+  msg_observation_.header.stamp = this->now();
+  // ! base observation is also published as position for convenience
+  for (int i = 0; i < kActionDim; ++i)
+    msg_observation_.position[i] = obs_[i];
+
+  pub_observation_->publish(msg_observation_);
+}
+
+void MobileAlohaMujoco::wrap_observation()
+{
+  // base observation (v, w) in base frame
+  obs_[0] = mj_obs_[0] * std::asin(theta_base_mes_);
+  obs_[1] = mj_obs_[2];
+
+  // left wxai arm observation
+  for (int i = 0; i < 6; ++i)
+    obs_[i + 2] = mj_obs_[i + 3];
+
+  // left gripper observation
+  obs_[8] = this->normalize_gripper(mj_obs_[9]);
+
+  // right wxai arm observation
+  for (int i = 0; i < 6; ++i)
+    obs_[i + 9] = mj_obs_[i + 11];
+
+  // right gripper observation
+  obs_[15] = this->normalize_gripper(mj_obs_[17]);
+}
+
+double MobileAlohaMujoco::normalize_gripper(const double position)
+{
+  return (position - kGripperPositionClose) / (kGripperPositionOpen - kGripperPositionClose);
+}
+
+//* ----- MuJoCo Interface -------------------------------------------------------------------------
+
+void MobileAlohaMujoco::write()
 {
   const std::unique_lock<std::recursive_mutex> lock(sim_->mtx);
-  sim_->run = bIsSimRunTriggered_;  // triggered by GUI command
 
-  switch (mj_cmd_ptr_->mode)
-  {
-  case 0:  // position control
-    for (int i = 0; i < kDoF; ++i)
-      d_->qpos[i] = mj_cmd_ptr_->q_des[i];
-    break;
-
-  case 1:  // velocity control
-    for (int i = 0; i < kDoF; ++i)
-      d_->qvel[i] = mj_cmd_ptr_->dq_des[i];
-    break;
-
-  case 2:  // torque control
-    for (int i = 0; i < kDoF; ++i)
-      d_->ctrl[i] = mj_cmd_ptr_->tau_des[i];
-    break;
-  }
+  for (int i = 0; i < kMujocoDim; ++i)
+    d_->ctrl[i] = mj_action_[i];
 }
 
-void SimpleMujocoRos2Interface::read()
+void MobileAlohaMujoco::read()
 {
   const std::unique_lock<std::recursive_mutex> lock(sim_->mtx);
-  for (int i = 0; i < kDoF; ++i)
-  {
-    q_mes_[i] = d_->sensordata[i];
-    dq_mes_[i] = d_->sensordata[i + kDoF];
-    tau_mes_[i] = d_->sensordata[i + 2 * kDoF];
-  }
+
+  for (int i = 0; i < kBaseMujocoDim; ++i)
+    mj_obs_[i] = d_->qvel[i];
+  theta_base_mes_ = d_->qpos[2];
+
+  for (int i = kBaseMujocoDim; i < kMujocoDim; ++i)
+    mj_obs_[i] = d_->qpos[i];
 }
 
-void SimpleMujocoRos2Interface::controlCallback(const mjModel * m, mjData * d)
+void MobileAlohaMujoco::controlCallback(const mjModel * m, mjData * d)
 {
   if (instance_)
   {
@@ -117,26 +167,7 @@ void SimpleMujocoRos2Interface::controlCallback(const mjModel * m, mjData * d)
   }
 }
 
-void SimpleMujocoRos2Interface::pubMujocoState()
-{
-  auto msg = sensor_msgs::msg::JointState();
-  msg.name.resize(kDoF);
-  msg.position.resize(kDoF);
-  msg.velocity.resize(kDoF);
-  msg.effort.resize(kDoF);
-
-  msg.header.stamp = this->now();
-  for (int i = 0; i < kDoF; ++i)
-  {
-    msg.name[i] = "joint" + std::to_string(i + 1);
-    msg.position[i] = q_mes_[i];
-    msg.velocity[i] = dq_mes_[i];
-    msg.effort[i] = tau_mes_[i];
-  }
-  pub_joint_state_->publish(msg);
-}
-
-mjModel * SimpleMujocoRos2Interface::loadModel(const char * file)
+mjModel * MobileAlohaMujoco::loadModel(const char * file)
 {
   char filename[mj::Simulate::kMaxFilenameLength];
   mju::strcpy_arr(filename, file);  // this copy is needed so that mju::strlen call below compiles
@@ -187,7 +218,7 @@ mjModel * SimpleMujocoRos2Interface::loadModel(const char * file)
   return mnew;
 }
 
-void SimpleMujocoRos2Interface::physicsThread(const char * filename)
+void MobileAlohaMujoco::physicsThread(const char * filename)
 {
   if (filename != nullptr)
   {
@@ -211,14 +242,14 @@ void SimpleMujocoRos2Interface::physicsThread(const char * filename)
       sim_->LoadMessageClear();
     }
   }
-  mjcb_control = &SimpleMujocoRos2Interface::controlCallback;
+  mjcb_control = &MobileAlohaMujoco::controlCallback;
   this->physicsLoop();
 
   mj_deleteData(d_);
   mj_deleteModel(m_);
 }
 
-void SimpleMujocoRos2Interface::physicsLoop()
+void MobileAlohaMujoco::physicsLoop()
 {
   // cpu-sim_ syncronization point
   std::chrono::time_point<mj::Simulate::Clock> syncCPU;
@@ -294,24 +325,5 @@ void SimpleMujocoRos2Interface::physicsLoop()
         sim_->speed_changed = true;
       }
     }
-  }
-}
-
-void SimpleMujocoRos2Interface::spinnerLoop()
-{
-  auto msg = std_msgs::msg::Bool();
-
-  while (rclcpp::ok())
-  {
-    rclcpp::spin_some(this->shared_from_this());
-    {
-      const std::unique_lock<std::recursive_mutex> lock(sim_->mtx);
-      bIsSimRunning_ = sim_->run;
-    }
-    msg.data = bIsSimRunning_;
-    pub_sim_state_->publish(msg);
-
-    this->pubMujocoState();
-    loop_rate_.sleep();
   }
 }
