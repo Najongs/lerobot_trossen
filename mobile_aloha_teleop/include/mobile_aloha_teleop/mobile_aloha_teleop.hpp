@@ -18,17 +18,9 @@
 #include <memory>
 #include <string>
 #include <thread>
-// #include <array>
-
-#include <fcntl.h>
-#include <termios.h>
-#include <unistd.h>
 
 /* Dependencies */
-#include "pinocchio/algorithm/aba.hpp"     // forward dynamics
-#include "pinocchio/algorithm/crba.hpp"    // joint-space inertia (upper-triangle)
 #include "pinocchio/algorithm/frames.hpp"  // updateFramePlacements
-#include "pinocchio/algorithm/rnea.hpp"    // Coriolis, gravity, joint torque
 #include "pinocchio/parsers/urdf.hpp"      // create model from URDF
 
 /* Common */
@@ -63,17 +55,17 @@ private:
   void sub_base_command(const geometry_msgs::msg::Twist::SharedPtr msg);
   Vec2<double> v_base_des_;  // (v, w) in base frame
 
-  rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr sub_joint_state_;
-  void sub_joint_state(const sensor_msgs::msg::JointState::SharedPtr msg);
-  Vec6<double> q_wxai_left_, q_wxai_right_;
+  rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr sub_observation_;
+  void subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg);
+  Vec8<double> q_wxai_left_, q_wxai_right_;
 
-  Mat6<double> J_wxai_left_, J_wxai_right_;
+  Mat68<double> J_wxai_left_, J_wxai_right_;
   Vec6<double> dq_wxai_left_des_, dq_wxai_right_des_;
   Vec6<double> q_wxai_left_des_, q_wxai_right_des_;
   void jacobian_ik();
 
   rclcpp::TimerBase::SharedPtr timer_;
-  rclcpp::Publisher<std_msgs::msg::String>::SharedPtr pub_action_;
+  rclcpp::Publisher<sensor_msgs::msg::JointState>::SharedPtr pub_action_;
   sensor_msgs::msg::JointState msg_action_;
-  void pub_action_command();
+  void publish_action();
 };

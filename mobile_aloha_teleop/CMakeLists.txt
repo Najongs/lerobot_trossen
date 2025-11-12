@@ -2,6 +2,11 @@
 cmake_minimum_required(VERSION 3.10)
 project(mobile_aloha_teleop)
 
+# Suppress CMake policy warnings from dependencies
+if(POLICY CMP0167)
+  cmake_policy(SET CMP0167 OLD)
+endif()
+
 # --- Set module path and include common project configuration
 set(CMAKE_MODULE_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../cmake)
 include(ProjectConfig)
@@ -56,7 +61,7 @@ PRIVATE
 )
 
 target_link_libraries(${PROJECT_NAME}
-  urdfdom_headers::urdfdom_headers
+  # urdfdom_headers::urdfdom_headers
   pinocchio::pinocchio
 )
 
