@@ -20,6 +20,7 @@
 #include <thread>
 
 /* Dependencies */
+#include "ik_geo.h"
 #include "pinocchio/algorithm/frames.hpp"  // updateFramePlacements
 #include "pinocchio/parsers/urdf.hpp"      // create model from URDF
 
