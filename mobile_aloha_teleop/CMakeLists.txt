@@ -41,7 +41,7 @@ file(GLOB_RECURSE SOURCES
   ${CMAKE_CURRENT_SOURCE_DIR}/src/*.cc
 )
 
-set(IK_GEO_PATH "$ENV{HOME}/git-repos-clone/ik-geo-cpp")
+set(IK_GEO_PATH "$ENV{HOME}/third-party/ik-geo-cpp")
 add_subdirectory(${IK_GEO_PATH} ${CMAKE_BINARY_DIR}/ik_geo_build)
 
 add_executable(${PROJECT_NAME} ${SOURCES})
