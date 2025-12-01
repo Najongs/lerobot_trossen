@@ -42,6 +42,12 @@ private:
   void write();  // copy member variable to mujoco data
   void read();   // copy mujoco data to member variable
 
+  //* ----- Camera Rendering -----------------------------------------------------------------------
+  void renderCameraViewports(mjvScene * scene, mjrContext * context);
+  std::vector<std::string> camera_names_ = {"top_cam", "wrist_cam_left", "wrist_cam_right"};
+  int camera_width_ = 320;   // 0.5 * 640
+  int camera_height_ = 240;  // 0.5 * 480
+
   //* ----- ROS Interface --------------------------------------------------------------------------
   rclcpp::Rate loop_rate_;
   const double dt_ = 0.002;
