@@ -70,4 +70,10 @@ target_link_libraries(${PROJECT_NAME}
   ik_geo
 )
 
+# Set RPATH to find Rust library at runtime
+# set_target_properties(${PROJECT_NAME} PROPERTIES
+#   INSTALL_RPATH "${IK_GEO_PATH}/rust-wrapper/target/release"
+#   BUILD_WITH_INSTALL_RPATH TRUE
+# )
+
 ament_package()

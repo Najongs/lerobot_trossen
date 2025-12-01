@@ -33,24 +33,48 @@ using namespace std::chrono_literals;
 class MobileAlohaTeleop : public rclcpp::Node
 {
 public:
-  MobileAlohaTeleop();
+  MobileAlohaTeleop(const double Hz);
   ~MobileAlohaTeleop() = default;
 
   void update();
 
 private:
+  // const double dt_ = 0.002;
+  rclcpp::Rate loop_rate_;
+  double loop_time_ = 0.0;
+
+  // std::unique_ptr<ik_geo::Robot> wxai_left_, wxai_right_;
+  double h_[18] = {
+    0, 0,  1,   // joint_0
+    0, 1,  0,   // joint_1
+    0, -1, 0,   // joint_2
+    0, -1, 0,   // joint_3
+    0, 0,  -1,  // joint_4
+    1, 0,  0    // joint_5
+  };
+  double p_[21] = {
+    0.0,     0.0, 0.05725,  // base -> link_1 (joint_0 origin from URDF)
+    0.02,    0.0, 0.04625,  // link_1 -> link_2
+    -0.264,  0.0, 0.0,      // link_2 -> link_3
+    0.245,   0.0, 0.06,     // link_3 -> link_4
+    0.06775, 0.0, 0.0455,   // link_4 -> link_5
+    0.02895, 0.0, -0.0455,  // link_5 -> link_6 (flange)
+    0.154,   0.0, 0.0       // link_6 -> ee_gripper_link (matching URDF)
+  };
+
   pinocchio::Model wxai_left_model_, wxai_right_model_;
   pinocchio::Data wxai_left_data_, wxai_right_data_;
   std::string urdf_filename_;
-  const double dt_ = 0.002;
 
   pinocchio::FrameIndex wxai_left_ee_frame_id_, wxai_right_ee_frame_id_;
+  Eigen::Quaternion<double> quat_wxai_left_, quat_wxai_right_;
 
   // KeyboardHandler keyboard_handler_;
 
   rclcpp::Subscription<sensor_msgs::msg::Joy>::SharedPtr sub_joy_;
   void sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr msg);
   Vec6<double> V_wxai_left_des_, V_wxai_right_des_;  // end-effector twist in {W}
+  Vec8<double> q_wxai_left_des_, q_wxai_right_des_;
   double q_gripper_left_des_, q_gripper_right_des_;  // normalized command to [0, 1]
   bool bChangeSign_;
 
@@ -64,7 +88,7 @@ private:
 
   Vec8<double> q_wxai_left_, q_wxai_right_;
   Vec3<double> p_wxai_left_, p_wxai_right_;
-  RotMat<double> R_wxai_left_, R_wxai_right_;
+  Eigen::Matrix<double, 3, 3> R_wxai_left_, R_wxai_right_;
   // Vec6<double> q_wxai_left_des_, q_wxai_right_des_;
 
   // Mat68<double> J_wxai_left_, J_wxai_right_;

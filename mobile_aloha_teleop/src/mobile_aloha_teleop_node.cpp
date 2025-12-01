@@ -1,19 +1,24 @@
-// #include <chrono>
-// #include <iostream>
-// #include <memory>
-// #include <string>
-// #include <thread>
 
 #include "mobile_aloha_teleop.hpp"
 
-using namespace std;
-
 int main(int argc, char ** argv)
 {
-  rclcpp::init(argc, argv);
-  auto node = std::make_shared<MobileAlohaTeleop>();
-  rclcpp::spin(node);
-  rclcpp::shutdown();
+  try
+  {
+    rclcpp::init(argc, argv);
+    const double Hz = 500.0;
+    auto node = std::make_shared<MobileAlohaTeleop>(Hz);
 
-  return 0;
+    if (!node)
+      throw std::runtime_error("Failed to create MobileAlohaTeleop node");
+
+    node->update();
+    rclcpp::shutdown();
+    return 0;
+  }
+  catch (const std::exception & e)
+  {
+    RCLCPP_ERROR(rclcpp::get_logger("mobile_aloha_teleop"), "Error: %s", e.what());
+    return 1;
+  }
 }
