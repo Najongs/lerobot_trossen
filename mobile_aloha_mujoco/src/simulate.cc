@@ -14,6 +14,8 @@
 
 #include "simulate.h"
 
+#include <iostream>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -2642,6 +2644,8 @@ void Simulate::LoadOnRenderThread()
     mju::strcpy_arr(this->previous_filename, this->filename);
   }
 
+  // Note: Camera tracking is now updated every frame in Render() function
+
   // update scene
   if (!is_passive_)
   {
@@ -2852,8 +2856,85 @@ void Simulate::Render()
     pending_.ui_update_ctrl = false;
   }
 
+  // Update tracking camera to follow mobile_base
+  if (this->m_ && this->d_)
+  {
+    this->cam.type = mjCAMERA_TRACKING;
+    this->cam.trackbodyid = mj_name2id(this->m_, mjOBJ_BODY, "mobile_base");
+
+    // Set lookat point to be in front of mobile_base (along x-axis)
+    int base_body_id = this->cam.trackbodyid;
+    if (base_body_id >= 0)
+    {
+      // Get mobile_base position
+      mjtNum * base_pos = this->d_->xpos + 3 * base_body_id;
+
+      // Get mobile_base rotation matrix to find forward direction
+      mjtNum * base_rot = this->d_->xmat + 9 * base_body_id;
+
+      // Forward direction is the first column of rotation matrix (x-axis in body frame)
+      mjtNum forward_offset = 10.0;  // 1 meter in front
+      // mjtNum quat[4];
+      // mju_mat2Quat(quat, base_rot);
+      // this->cam.lookat[0] = base_pos[0];
+      // this->cam.lookat[1] = base_pos[1];
+      // this->cam.lookat[2] = base_pos[2];
+      // this->cam.lookat[0] = base_pos[0] + base_rot[0] * forward_offset;
+      // this->cam.lookat[1] = base_pos[1] + base_rot[3] * forward_offset;
+      // this->cam.lookat[2] = base_pos[2] + base_rot[6] * forward_offset;
+      this->cam.elevation = -31.0;
+      this->cam.distance = 2.726;
+      this->cam.azimuth = (this->d_->qpos[2]) * 180.0 / M_PI;
+      // std::cout << "elevation: " << this->cam.elevation << std::endl;
+      // std::cout << "distance: " << this->cam.distance << std::endl;
+    }
+  }
+
   // render scene
   mjr_render(rect, &this->scn, &this->platform_ui->mjr_context());
+
+  // * Render additional camera viewports
+  if (this->m_ && this->d_)
+  {
+    const char * camera_names[] = { "top_cam", "wrist_cam_left", "wrist_cam_right" };
+    int num_cameras = 3;
+    int camera_width = 320;   // 0.5 * 640
+    int camera_height = 240;  // 0.5 * 480
+
+    for (int i = 0; i < num_cameras; ++i)
+    {
+      // Find camera ID by name
+      int cam_id = mj_name2id(this->m_, mjOBJ_CAMERA, camera_names[i]);
+      if (cam_id < 0)
+        continue;  // Skip if camera not found
+
+      // Calculate viewport position (stack vertically from top)
+      int xpos = 0;
+      int camera_gap = 10;
+      int ypos = rect.height - (i + 1) * (camera_height + camera_gap);
+
+      // Create viewport for this camera
+      mjrRect viewport_cam;
+      viewport_cam.left = xpos;
+      viewport_cam.bottom = ypos;
+      viewport_cam.width = camera_width;
+      viewport_cam.height = camera_height;
+
+      // Create camera object
+      mjvCamera cam_obj;
+      cam_obj.type = mjCAMERA_FIXED;
+      cam_obj.fixedcamid = cam_id;
+
+      // Update scene for this camera
+      mjv_updateScene(this->m_, this->d_, &this->opt, nullptr, &cam_obj, mjCAT_ALL, &this->scn);
+
+      // Render to viewport
+      mjr_render(viewport_cam, &this->scn, &this->platform_ui->mjr_context());
+    }
+
+    // Restore main camera scene
+    mjv_updateScene(this->m_, this->d_, &this->opt, nullptr, &this->cam, mjCAT_ALL, &this->scn);
+  }
 
   // show last loading error
   if (this->load_error[0])

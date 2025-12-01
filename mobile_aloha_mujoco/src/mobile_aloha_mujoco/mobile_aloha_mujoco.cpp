@@ -21,6 +21,7 @@ MobileAlohaMujoco::MobileAlohaMujoco(mj::Simulate * sim, const double Hz)
   sim_->ui0_enable = false;        // left UI is disabled (TAB)
   sim_->ui1_enable = false;        // right UI <is disabled (Shift + TAB)
   sim_->pending_.load_key = true;  // load key frame
+
   // sim_->run = false;
 
   // * Define Subscriber
@@ -329,5 +330,76 @@ void MobileAlohaMujoco::physicsLoop()
         sim_->speed_changed = true;
       }
     }
+  }
+}
+
+//* ----- Camera Rendering -----------------------------------------------------------------------
+
+void MobileAlohaMujoco::renderCameraViewports(mjvScene * scene, mjrContext * context)
+{
+  if (!m_ || !d_ || !scene || !context)
+    return;
+
+  const std::unique_lock<std::recursive_mutex> lock(sim_->mtx);
+
+  // sim_->cam.type = mjCAMERA_TRACKING;
+  // sim_->cam.trackbodyid = mj_name2id(m_, mjOBJ_BODY, "mobile_base");
+
+  // // Set lookat point to be in front of mobile_base (along x-axis)
+  // int base_body_id = sim_->cam.trackbodyid;
+  // if (base_body_id >= 0)
+  // {
+  //   // Get mobile_base position
+  //   mjtNum * base_pos = d_->xpos + 3 * base_body_id;
+
+  //   // Get mobile_base rotation matrix to find forward direction
+  //   mjtNum * base_rot = d_->xmat + 9 * base_body_id;
+
+  //   // Forward direction is the first column of rotation matrix (x-axis in body frame)
+  //   mjtNum forward_offset = 1.0;  // 1 meter in front
+  //   sim_->cam.lookat[0] = base_pos[0] + base_rot[0] * forward_offset;
+  //   sim_->cam.lookat[1] = base_pos[1] + base_rot[3] * forward_offset;
+  //   sim_->cam.lookat[2] = base_pos[2] + base_rot[6] * forward_offset;
+  //   sim_->cam.azimuth = d_->qpos[2];
+  // }
+
+  // Get main viewport dimensions from sim
+  int viewport_width = sim_->scn.camera[0].frustum_far;    // placeholder, need actual viewport
+  int viewport_height = sim_->scn.camera[0].frustum_near;  // placeholder
+
+  // Create cameras and viewports for each camera view
+  for (size_t i = 0; i < camera_names_.size(); ++i)
+  {
+    // Find camera ID by name
+    int cam_id = mj_name2id(m_, mjOBJ_CAMERA, camera_names_[i].c_str());
+    if (cam_id < 0)
+    {
+      RCLCPP_WARN_ONCE(this->get_logger(), "Camera '%s' not found in model",
+                       camera_names_[i].c_str());
+      continue;
+    }
+
+    // Calculate viewport position (stack vertically from top)
+    int xpos = 0;
+    int camera_gap = 0;
+    int ypos = viewport_height - (i + 1) * (camera_height_ + camera_gap);
+
+    // Create viewport for this camera
+    mjrRect viewport_cam;
+    viewport_cam.left = xpos;
+    viewport_cam.bottom = ypos;
+    viewport_cam.width = camera_width_;
+    viewport_cam.height = camera_height_;
+
+    // Create camera object
+    mjvCamera cam_obj;
+    cam_obj.type = mjCAMERA_FIXED;
+    cam_obj.fixedcamid = cam_id;
+
+    // Update scene for this camera
+    mjv_updateScene(m_, d_, &sim_->opt, nullptr, &cam_obj, mjCAT_ALL, scene);
+
+    // Render to viewport
+    mjr_render(viewport_cam, scene, context);
   }
 }
