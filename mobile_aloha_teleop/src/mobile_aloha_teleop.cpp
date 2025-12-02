@@ -119,6 +119,7 @@ void MobileAlohaTeleop::update()
     Vec3<double> v_wxai_left_des = V_wxai_left_des_.head(3);
     Vec3<double> w_wxai_left_des = V_wxai_left_des_.tail(3);
     p_wxai_left_ += v_wxai_left_des * dt;
+    cout << "p_wxai_left_: " << p_wxai_left_.transpose() << endl;
     quat_wxai_left_ = ori::get_new_quaternion(quat_wxai_left_, w_wxai_left_des, dt);
     R_wxai_left_ = ori::quaternion_to_rotation(quat_wxai_left_);
     // R_wxai_left_ = R_wxai_left_ * RotMat<double>::Exp(w_wxai_left_des * dt);
@@ -273,6 +274,7 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
   V_wxai_left_des_(5) = (bChangeSign_ == false) ? msg->buttons[4] : -msg->buttons[4];
   V_wxai_left_des_ *= scale;
   q_gripper_left_des_ = msg->buttons[6];
+  // cout << "V_left: " << V_wxai_left_des_.transpose() << endl;
 
   V_wxai_right_des_(0) = msg->axes[2];
   V_wxai_right_des_(1) = msg->axes[3];
@@ -282,6 +284,7 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
   V_wxai_right_des_(5) = (bChangeSign_ == false) ? msg->buttons[5] : -msg->buttons[5];
   V_wxai_right_des_ *= scale;
   q_gripper_right_des_ = msg->buttons[7];
+  // cout << "V_right: " << V_wxai_right_des_.transpose() << endl ;
 }
 
 // void MobileAlohaTeleop::subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg)
