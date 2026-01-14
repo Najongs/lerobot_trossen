@@ -24,8 +24,8 @@ MobileAlohaTeleop::MobileAlohaTeleop(const double Hz)
 {
   // q_wxai_left_ << 0.0, 0.5, 0.8, -0.4, 0.0, 0.0, 0.04, 0.04;
   // q_wxai_right_ << 0.0, 0.5, 0.8, -0.4, 0.0, 0.0, 0.04, 0.04;
-  q_wxai_left_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.04, 0.04;
-  q_wxai_right_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.04, 0.04;
+  q_wxai_left_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.044, 0.044;
+  q_wxai_right_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.044, 0.044;
   // * IK-GEO
   // wxai_left_ = std::make_unique<ik::Robot>(ik::Robot::three_parallel_two_intersecting(h, p));
   // wxai_right_ = std::make_unique<ik::Robot>(ik::Robot::three_parallel_two_intersecting(h, p));
@@ -121,6 +121,10 @@ void MobileAlohaTeleop::update()
       continue;
     }
 
+    // * Apply exponential smoothing to base command (low-pass filter)
+    // v_new = alpha * v_raw + (1 - alpha) * v_old
+    v_base_des_ = base_cmd_alpha_ * v_base_cmd_raw_ + (1.0 - base_cmd_alpha_) * v_base_des_;
+
     // * Check if there's any joystick command
     Vec3<double> v_wxai_left_des = V_wxai_left_des_.head(3);
     Vec3<double> w_wxai_left_des = V_wxai_left_des_.tail(3);
@@ -137,266 +141,340 @@ void MobileAlohaTeleop::update()
     R_wxai_right_des_ = ori::quaternion_to_rotation(quat_wxai_right_);
 
     // Debug: Print twist and target pose
-    static int twist_counter = 0;
-    if (twist_counter++ % 100 == 0)
+    // static int twist_counter = 0;
+    // if (twist_counter++ % 100 == 0)
+    // {
+    //   RCLCPP_INFO(this->get_logger(),
+    //               "Twist: v=[%.3f,%.3f,%.3f] w=[%.3f,%.3f,%.3f] -> p_target=[%.3f,%.3f,%.3f]",
+    //               v_wxai_left_des(0), v_wxai_left_des(1), v_wxai_left_des(2), w_wxai_left_des(0),
+    //               w_wxai_left_des(1), w_wxai_left_des(2), p_wxai_left_des_(0),
+    //               p_wxai_left_des_(1), p_wxai_left_des_(2));
+    // }
+
+    // * Solve IK for left arm using Jacobian method (Damped Least-Squares)
+    // Compute Jacobian using Pinocchio
+    pin::computeJointJacobians(wxai_left_model_, wxai_left_data_, q_wxai_left_);
+    pin::Data::Matrix6x J_left = pin::Data::Matrix6x::Zero(6, wxai_left_model_.nv);
+    pin::getFrameJacobian(wxai_left_model_, wxai_left_data_, wxai_left_ee_frame_id_,
+                          pin::LOCAL_WORLD_ALIGNED, J_left);
+
+    // Only use first 6 joints (ignore gripper joints)
+    Eigen::Matrix<double, 6, 6> J_left_6dof = J_left.block<6, 6>(0, 0);
+
+    // Position error (3D)
+    Vec3<double> pos_error = p_wxai_left_des_ - p_wxai_left_;
+
+    // Orientation error (axis-angle approximation from quaternions)
+    Eigen::Quaterniond q_current(R_wxai_left_);
+    Eigen::Quaterniond q_desired(R_wxai_left_des_);
+    Eigen::Quaterniond q_error = q_desired * q_current.conjugate();
+    Vec3<double> ori_error = q_error.vec() * std::copysign(1.0, q_error.w());
+
+    // Combined 6D error
+    Vec6<double> error;
+    error << pos_error, ori_error;
+
+    // Damped Least-Squares pseudo-inverse
+    const double ik_damping = 0.05;  // Reduced damping for smoother motion
+    const double ik_scale = 1.0;     // Increased scale for faster response
+    Eigen::Matrix<double, 6, 6> damping_matrix =
+      Eigen::Matrix<double, 6, 6>::Identity() * (ik_damping * ik_damping);
+
+    Eigen::Matrix<double, 6, 6> JJT = J_left_6dof * J_left_6dof.transpose() + damping_matrix;
+    Vec6<double> delta_q_left = ik_scale * J_left_6dof.transpose() * JJT.inverse() * error;
+
+    // Update joint positions
+    for (int i = 0; i < 6; ++i)
     {
-      RCLCPP_INFO(this->get_logger(),
-                  "Twist: v=[%.3f,%.3f,%.3f] w=[%.3f,%.3f,%.3f] -> p_target=[%.3f,%.3f,%.3f]",
-                  v_wxai_left_des(0), v_wxai_left_des(1), v_wxai_left_des(2), w_wxai_left_des(0),
-                  w_wxai_left_des(1), w_wxai_left_des(2), p_wxai_left_des_(0), p_wxai_left_des_(1),
-                  p_wxai_left_des_(2));
+      q_wxai_left_des_(i) = q_wxai_left_(i) + delta_q_left(i);
     }
 
-    // * Solve IK only for arms with commands
-    double p_left_des[3];
-    for (int i = 0; i < 3; ++i)
-      p_left_des[i] = p_wxai_left_des_(i);
+    // * OLD: Geometric IK using ik-geo library (commented out)
+    // double p_left_des[3];
+    // for (int i = 0; i < 3; ++i)
+    //   p_left_des[i] = p_wxai_left_des_(i);
 
-    double R_left_des[9];
-    for (int i = 0; i < 3; ++i)
-      for (int j = 0; j < 3; ++j)
-        R_left_des[i * 3 + j] = R_wxai_left_des_(i, j);
+    // double R_left_des[9];
+    // for (int i = 0; i < 3; ++i)
+    //   for (int j = 0; j < 3; ++j)
+    //     R_left_des[i * 3 + j] = R_wxai_left_des_(i, j);
 
-    std::vector<ik::Solution> solutions_left;
-    ik::Robot wxai_left = ik::Robot::three_parallel_two_intersecting(h_, p_);
-    wxai_left.ik(R_left_des, p_left_des, solutions_left);
+    // std::vector<ik::Solution> solutions_left;
+    // ik::Robot wxai_left = ik::Robot::three_parallel_two_intersecting(h_, p_);
+    // wxai_left.ik(R_left_des, p_left_des, solutions_left);
 
-    if (!solutions_left.empty())
+    // if (!solutions_left.empty())
+    // {
+    //   // Step 1: Filter feasible solutions by verifying with FK
+    //   std::vector<int> feasible_indices;
+    //   const double pos_tolerance = 0.01;  // 10mm position tolerance
+    //   // const double rot_tolerance = 0.05;   // rotation tolerance (Frobenius norm)
+    //
+    //   static int verify_counter = 0;
+    //   bool print_debug = (verify_counter++ % 100 == 0);
+    //
+    //   for (size_t idx = 0; idx < solutions_left.size(); ++idx)
+    //   {
+    //     auto & sol = solutions_left[idx];
+    //
+    //     // Verify IK solution with FK
+    //     std::array<double, 9> R_verify;
+    //     std::array<double, 3> p_verify;
+    //     wxai_left.fk(sol.q, R_verify, p_verify);
+    //
+    //     // Calculate position error
+    //     double pos_error = std::sqrt(std::pow(p_verify[0] - p_left_des[0], 2) +
+    //                                  std::pow(p_verify[1] - p_left_des[1], 2) +
+    //                                  std::pow(p_verify[2] - p_left_des[2], 2));
+    //
+    //     // Calculate rotation error (Frobenius norm)
+    //     // double rot_error = 0.0;
+    //     // for (int i = 0; i < 9; ++i)
+    //     //   rot_error += std::pow(R_verify[i] - R_left_des[i], 2);
+    //     // rot_error = std::sqrt(rot_error);
+    //
+    //     if (print_debug)
+    //     {
+    //       RCLCPP_INFO(this->get_logger(),
+    //                   "Sol %zu: pos_err=%.6f m, is_ls=%s, q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]",
+    //                   idx, pos_error, sol.is_ls ? "T" : "F", sol.q[0], sol.q[1], sol.q[2],
+    //                   sol.q[3], sol.q[4], sol.q[5]);
+    //     }
+    //
+    //     // Check if solution is feasible (within tolerance)
+    //     if (pos_error <= pos_tolerance)
+    //     {
+    //       feasible_indices.push_back(idx);
+    //     }
+    //   }
+    //
+    //   // Step 2: Among feasible solutions, find the one closest to current joint configuration
+    //   int best_idx = -1;
+    //   double min_distance = std::numeric_limits<double>::max();
+    //
+    //   for (int idx : feasible_indices)
+    //   {
+    //     auto & sol = solutions_left[idx];
+    //
+    //     // Calculate distance from current joint position
+    //     double distance = 0.0;
+    //     for (int i = 0; i < 6; ++i)
+    //     {
+    //       double diff = sol.q[i] - q_wxai_left_(i);
+    //       distance += diff * diff;
+    //     }
+    //     distance = std::sqrt(distance);
+    //
+    //     if (distance < min_distance)
+    //     {
+    //       min_distance = distance;
+    //       best_idx = idx;
+    //     }
+    //   }
+    //
+    //   // Step 3: Update joint positions with best solution
+    //   if (best_idx >= 0)
+    //   {
+    //     for (int i = 0; i < 6; ++i)
+    //     {
+    //       q_wxai_left_des_(i) = solutions_left[best_idx].q[i];
+    //     }
+    //
+    //     static int debug_counter = 0;
+    //     if (debug_counter++ % 10 == 0)
+    //     {
+    //       RCLCPP_INFO(this->get_logger(),
+    //                   "Left IK: feasible=%zu/%zu, best_is_ls=%s, joint_dist=%.4f",
+    //                   feasible_indices.size(), solutions_left.size(),
+    //                   solutions_left[best_idx].is_ls ? "true" : "false", min_distance);
+    //     }
+    //   }
+    //   else
+    //   {
+    //     // No feasible solution found - reset desired pose to current pose
+    //     q_wxai_left_des_ = q_wxai_left_;
+    //     p_wxai_left_des_ = p_wxai_left_;  // Reset desired pose to prevent drift
+    //     R_wxai_left_des_ = R_wxai_left_;
+    //     quat_wxai_left_ = Eigen::Quaterniond(R_wxai_left_);
+    //     RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+    //                          "No feasible IK solution found for left arm (checked %zu
+    //                          solutions)", solutions_left.size());
+    //   }
+    // }
+    // else
+    // {
+    //   // No IK solution found - reset desired pose to current pose
+    //   q_wxai_left_des_ = q_wxai_left_;
+    //   p_wxai_left_des_ = p_wxai_left_;  // Reset desired pose to prevent drift
+    //   R_wxai_left_des_ = R_wxai_left_;
+    //   quat_wxai_left_ = Eigen::Quaterniond(R_wxai_left_);
+    // }
+
+    // * Solve IK for right arm using Jacobian method (Damped Least-Squares)
+    // Compute Jacobian using Pinocchio
+    pin::computeJointJacobians(wxai_right_model_, wxai_right_data_, q_wxai_right_);
+    pin::Data::Matrix6x J_right = pin::Data::Matrix6x::Zero(6, wxai_right_model_.nv);
+    pin::getFrameJacobian(wxai_right_model_, wxai_right_data_, wxai_right_ee_frame_id_,
+                          pin::LOCAL_WORLD_ALIGNED, J_right);
+
+    // Only use first 6 joints (ignore gripper joints)
+    Eigen::Matrix<double, 6, 6> J_right_6dof = J_right.block<6, 6>(0, 0);
+
+    // Position error (3D)
+    Vec3<double> pos_error_right = p_wxai_right_des_ - p_wxai_right_;
+
+    // Orientation error (axis-angle approximation from quaternions)
+    Eigen::Quaterniond q_current_right(R_wxai_right_);
+    Eigen::Quaterniond q_desired_right(R_wxai_right_des_);
+    Eigen::Quaterniond q_error_right = q_desired_right * q_current_right.conjugate();
+    Vec3<double> ori_error_right = q_error_right.vec() * std::copysign(1.0, q_error_right.w());
+
+    // Combined 6D error
+    Vec6<double> error_right;
+    error_right << pos_error_right, ori_error_right;
+
+    // Damped Least-Squares pseudo-inverse
+    Eigen::Matrix<double, 6, 6> JJT_right =
+      J_right_6dof * J_right_6dof.transpose() + damping_matrix;
+    Vec6<double> delta_q_right =
+      ik_scale * J_right_6dof.transpose() * JJT_right.inverse() * error_right;
+
+    // Update joint positions
+    for (int i = 0; i < 6; ++i)
     {
-      // Step 1: Filter feasible solutions by verifying with FK
-      std::vector<int> feasible_indices;
-      const double pos_tolerance = 0.01;  // 10mm position tolerance
-      // const double rot_tolerance = 0.05;   // rotation tolerance (Frobenius norm)
-
-      static int verify_counter = 0;
-      bool print_debug = (verify_counter++ % 100 == 0);
-
-      for (size_t idx = 0; idx < solutions_left.size(); ++idx)
-      {
-        auto & sol = solutions_left[idx];
-
-        // Verify IK solution with FK
-        std::array<double, 9> R_verify;
-        std::array<double, 3> p_verify;
-        wxai_left.fk(sol.q, R_verify, p_verify);
-
-        // Calculate position error
-        double pos_error = std::sqrt(std::pow(p_verify[0] - p_left_des[0], 2) +
-                                     std::pow(p_verify[1] - p_left_des[1], 2) +
-                                     std::pow(p_verify[2] - p_left_des[2], 2));
-
-        // Calculate rotation error (Frobenius norm)
-        // double rot_error = 0.0;
-        // for (int i = 0; i < 9; ++i)
-        //   rot_error += std::pow(R_verify[i] - R_left_des[i], 2);
-        // rot_error = std::sqrt(rot_error);
-
-        if (print_debug)
-        {
-          RCLCPP_INFO(this->get_logger(),
-                      "Sol %zu: pos_err=%.6f m, is_ls=%s, q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]", idx,
-                      pos_error, sol.is_ls ? "T" : "F", sol.q[0], sol.q[1], sol.q[2], sol.q[3],
-                      sol.q[4], sol.q[5]);
-        }
-
-        // Check if solution is feasible (within tolerance)
-        if (pos_error <= pos_tolerance)
-        {
-          feasible_indices.push_back(idx);
-        }
-      }
-
-      // Step 2: Among feasible solutions, find the one closest to current joint configuration
-      int best_idx = -1;
-      double min_distance = std::numeric_limits<double>::max();
-
-      for (int idx : feasible_indices)
-      {
-        auto & sol = solutions_left[idx];
-
-        // Calculate distance from current joint position
-        double distance = 0.0;
-        for (int i = 0; i < 6; ++i)
-        {
-          double diff = sol.q[i] - q_wxai_left_(i);
-          distance += diff * diff;
-        }
-        distance = std::sqrt(distance);
-
-        if (distance < min_distance)
-        {
-          min_distance = distance;
-          best_idx = idx;
-        }
-      }
-
-      // Step 3: Update joint positions with best solution
-      if (best_idx >= 0)
-      {
-        for (int i = 0; i < 6; ++i)
-        {
-          q_wxai_left_des_(i) = solutions_left[best_idx].q[i];
-        }
-
-        static int debug_counter = 0;
-        if (debug_counter++ % 10 == 0)
-        {
-          RCLCPP_INFO(this->get_logger(),
-                      "Left IK: feasible=%zu/%zu, best_is_ls=%s, joint_dist=%.4f",
-                      feasible_indices.size(), solutions_left.size(),
-                      solutions_left[best_idx].is_ls ? "true" : "false", min_distance);
-        }
-      }
-      else
-      {
-        // No feasible solution found - reset desired pose to current pose
-        q_wxai_left_des_ = q_wxai_left_;
-        p_wxai_left_des_ = p_wxai_left_;  // Reset desired pose to prevent drift
-        R_wxai_left_des_ = R_wxai_left_;
-        quat_wxai_left_ = Eigen::Quaterniond(R_wxai_left_);
-        RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
-                             "No feasible IK solution found for left arm (checked %zu solutions)",
-                             solutions_left.size());
-      }
-    }
-    else
-    {
-      // No IK solution found - reset desired pose to current pose
-      q_wxai_left_des_ = q_wxai_left_;
-      p_wxai_left_des_ = p_wxai_left_;  // Reset desired pose to prevent drift
-      R_wxai_left_des_ = R_wxai_left_;
-      quat_wxai_left_ = Eigen::Quaterniond(R_wxai_left_);
+      q_wxai_right_des_(i) = q_wxai_right_(i) + delta_q_right(i);
     }
 
-    // * Solve IK for right arm
-    double p_right_des[3];
-    for (int i = 0; i < 3; ++i)
-      p_right_des[i] = p_wxai_right_des_(i);
+    // * OLD: Geometric IK using ik-geo library (commented out)
+    // double p_right_des[3];
+    // for (int i = 0; i < 3; ++i)
+    //   p_right_des[i] = p_wxai_right_des_(i);
 
-    double R_right_des[9];
-    for (int i = 0; i < 3; ++i)
-      for (int j = 0; j < 3; ++j)
-        R_right_des[i * 3 + j] = R_wxai_right_des_(i, j);
+    // double R_right_des[9];
+    // for (int i = 0; i < 3; ++i)
+    //   for (int j = 0; j < 3; ++j)
+    //     R_right_des[i * 3 + j] = R_wxai_right_des_(i, j);
 
-    std::vector<ik::Solution> solutions_right;
-    ik::Robot wxai_right = ik::Robot::three_parallel_two_intersecting(h_, p_);
-    wxai_right.ik(R_right_des, p_right_des, solutions_right);
+    // std::vector<ik::Solution> solutions_right;
+    // ik::Robot wxai_right = ik::Robot::three_parallel_two_intersecting(h_, p_);
+    // wxai_right.ik(R_right_des, p_right_des, solutions_right);
 
-    if (!solutions_right.empty())
-    {
-      int best_idx = -1;
-      double min_distance = std::numeric_limits<double>::max();
+    // * [COMMENTED OUT - OLD GEOMETRIC IK SOLUTION SELECTION FOR RIGHT ARM]
+    // if (!solutions_right.empty())
+    // {
+    //   int best_idx = -1;
+    //   double min_distance = std::numeric_limits<double>::max();
 
-      for (size_t idx = 0; idx < solutions_right.size(); ++idx)
-      {
-        auto & sol = solutions_right[idx];
-        if (sol.is_ls)
-          continue;
+    //   for (size_t idx = 0; idx < solutions_right.size(); ++idx)
+    //   {
+    //     auto & sol = solutions_right[idx];
+    //     if (sol.is_ls)
+    //       continue;
 
-        // check joint limits
-        // if (!is_configuration_valid(sol.q))
-        //   continue;
+    //     // check joint limits
+    //     // if (!is_configuration_valid(sol.q))
+    //     //   continue;
 
-        double distance = 0.0;
-        for (int i = 0; i < 6; ++i)
-        {
-          double diff = sol.q[i] - q_wxai_right_(i);
-          distance += diff * diff;
-        }
-        distance = std::sqrt(distance);
+    //     double distance = 0.0;
+    //     for (int i = 0; i < 6; ++i)
+    //     {
+    //       double diff = sol.q[i] - q_wxai_right_(i);
+    //       distance += diff * diff;
+    //     }
+    //     distance = std::sqrt(distance);
 
-        if (distance < min_distance)
-        {
-          min_distance = distance;
-          best_idx = idx;
-        }
-      }
+    //     if (distance < min_distance)
+    //     {
+    //       min_distance = distance;
+    //       best_idx = idx;
+    //     }
+    //   }
 
-      // If no valid exact solution found, try LS solutions with joint limits check
-      if (best_idx == -1)
-      {
-        for (size_t idx = 0; idx < solutions_right.size(); ++idx)
-        {
-          auto & sol = solutions_right[idx];
+    //   // If no valid exact solution found, try LS solutions with joint limits check
+    //   if (best_idx == -1)
+    //   {
+    //     for (size_t idx = 0; idx < solutions_right.size(); ++idx)
+    //     {
+    //       auto & sol = solutions_right[idx];
 
-          // Only consider LS solutions with valid joint limits
-          if (!sol.is_ls || !is_configuration_valid(sol.q))
-            continue;
+    //       // Only consider LS solutions with valid joint limits
+    //       if (!sol.is_ls || !is_configuration_valid(sol.q))
+    //         continue;
 
-          double distance = 0.0;
-          for (int i = 0; i < 6; ++i)
-          {
-            double diff = sol.q[i] - q_wxai_right_(i);
-            distance += diff * diff;
-          }
-          distance = std::sqrt(distance);
+    //       double distance = 0.0;
+    //       for (int i = 0; i < 6; ++i)
+    //       {
+    //         double diff = sol.q[i] - q_wxai_right_(i);
+    //         distance += diff * diff;
+    //       }
+    //       distance = std::sqrt(distance);
 
-          if (distance < min_distance)
-          {
-            min_distance = distance;
-            best_idx = idx;
-          }
-        }
-      }
+    //       if (distance < min_distance)
+    //       {
+    //         min_distance = distance;
+    //         best_idx = idx;
+    //       }
+    //     }
+    //   }
 
-      if (best_idx >= 0)
-      {
-        for (int i = 0; i < 6; ++i)
-        {
-          q_wxai_right_des_(i) = solutions_right[best_idx].q[i];
-          // q_wxai_right_(i) = solutions_right[best_idx].q[i];  // Update current config
-        }
+    //   if (best_idx >= 0)
+    //   {
+    //     for (int i = 0; i < 6; ++i)
+    //     {
+    //       q_wxai_right_des_(i) = solutions_right[best_idx].q[i];
+    //       // q_wxai_right_(i) = solutions_right[best_idx].q[i];  // Update current config
+    //     }
 
-        // Verify IK solution with FK
-        std::array<double, 9> R_verify;
-        std::array<double, 3> p_verify;
-        wxai_right.fk(solutions_right[best_idx].q, R_verify, p_verify);
+    //     // Verify IK solution with FK
+    //     std::array<double, 9> R_verify;
+    //     std::array<double, 3> p_verify;
+    //     wxai_right.fk(solutions_right[best_idx].q, R_verify, p_verify);
 
-        // Calculate position error
-        // double pos_error = std::sqrt(std::pow(p_verify[0] - p_right_des[0], 2) +
-        //                              std::pow(p_verify[1] - p_right_des[1], 2) +
-        //                              std::pow(p_verify[2] - p_right_des[2], 2));
+    //     // Calculate position error
+    //     // double pos_error = std::sqrt(std::pow(p_verify[0] - p_right_des[0], 2) +
+    //     //                              std::pow(p_verify[1] - p_right_des[1], 2) +
+    //     //                              std::pow(p_verify[2] - p_right_des[2], 2));
 
-        // Calculate rotation error (Frobenius norm)
-        // double rot_error = 0.0;
-        // for (int i = 0; i < 9; ++i)
-        //   rot_error += std::pow(R_verify[i] - R_right_des[i], 2);
-        // rot_error = std::sqrt(rot_error);
+    //     // Calculate rotation error (Frobenius norm)
+    //     // double rot_error = 0.0;
+    //     // for (int i = 0; i < 9; ++i)
+    //     //   rot_error += std::pow(R_verify[i] - R_right_des[i], 2);
+    //     // rot_error = std::sqrt(rot_error);
 
-        // static int verify_counter = 0;
-        // if (verify_counter++ % 50 == 0)
-        // {
-        //   RCLCPP_INFO(this->get_logger(),
-        //               "Right IK error: pos=%.4f m, rot=%.4f, solutions=%zu, is_ls=%s",
-        //               pos_error, rot_error, solutions_right.size(),
-        //               solutions_right[best_idx].is_ls ? "true" : "false");
-        // }
+    //     // static int verify_counter = 0;
+    //     // if (verify_counter++ % 50 == 0)
+    //     // {
+    //     //   RCLCPP_INFO(this->get_logger(),
+    //     //               "Right IK error: pos=%.4f m, rot=%.4f, solutions=%zu, is_ls=%s",
+    //     //               pos_error, rot_error, solutions_right.size(),
+    //     //               solutions_right[best_idx].is_ls ? "true" : "false");
+    //     // }
 
-        // if (pos_error > 0.01)  // 1cm threshold
-        // {
-        //   RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
-        //                        "Large IK position error: %.4f m", pos_error);
-        // }
-      }
-      else
-      {
-        // No valid solution found - reset desired pose to current pose
-        q_wxai_right_des_ = q_wxai_right_;
-        p_wxai_right_des_ = p_wxai_right_;  // Reset desired pose to prevent drift
-        R_wxai_right_des_ = R_wxai_right_;
-        quat_wxai_right_ = Eigen::Quaterniond(R_wxai_right_);
-        RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
-                             "No valid IK solution found for right arm within joint limits");
-      }
-    }
-    else
-    {
-      // No IK solution found - reset desired pose to current pose
-      q_wxai_right_des_ = q_wxai_right_;
-      p_wxai_right_des_ = p_wxai_right_;  // Reset desired pose to prevent drift
-      R_wxai_right_des_ = R_wxai_right_;
-      quat_wxai_right_ = Eigen::Quaterniond(R_wxai_right_);
-    }
+    //     // if (pos_error > 0.01)  // 1cm threshold
+    //     // {
+    //     //   RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+    //     //                        "Large IK position error: %.4f m", pos_error);
+    //     // }
+    //   }
+    //   else
+    //   {
+    //     // No valid solution found - reset desired pose to current pose
+    //     q_wxai_right_des_ = q_wxai_right_;
+    //     p_wxai_right_des_ = p_wxai_right_;  // Reset desired pose to prevent drift
+    //     R_wxai_right_des_ = R_wxai_right_;
+    //     quat_wxai_right_ = Eigen::Quaterniond(R_wxai_right_);
+    //     RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+    //                          "No valid IK solution found for right arm within joint limits");
+    //   }
+    // }
+    // else
+    // {
+    //   // No IK solution found - reset desired pose to current pose
+    //   q_wxai_right_des_ = q_wxai_right_;
+    //   p_wxai_right_des_ = p_wxai_right_;  // Reset desired pose to prevent drift
+    //   R_wxai_right_des_ = R_wxai_right_;
+    //   quat_wxai_right_ = Eigen::Quaterniond(R_wxai_right_);
+    // }
 
     // * Publish action
     this->publish_action();
@@ -407,20 +485,20 @@ void MobileAlohaTeleop::update()
 
 void MobileAlohaTeleop::sub_base_command(const geometry_msgs::msg::Twist::SharedPtr msg)
 {
-  double scale = 1.0;
+  // Store raw command (will be smoothed in update loop)
+  double lin_scale(1.0), ang_scale(0.2);
   if (msg->linear.x > 0.0)
-    v_base_des_(0) = msg->linear.x / 0.8 * scale;
+    v_base_cmd_raw_(0) = msg->linear.x / 0.8 * lin_scale;
   else
-    v_base_des_(0) = msg->linear.x / 0.5 * scale;
-  // v_base_des_(0) = msg->linear.x;
-  v_base_des_(1) = msg->angular.z * scale;
+    v_base_cmd_raw_(0) = msg->linear.x / 0.5 * lin_scale;
+  v_base_cmd_raw_(1) = msg->angular.z * ang_scale;
 }
 
 void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr msg)
 {
   bChangeSign_ = (msg->buttons[8] > 0);
 
-  double scale = 0.05;
+  double lin_scale(0.1), ang_scale(0.5);
 
   V_wxai_left_des_(0) = msg->axes[1];
   V_wxai_left_des_(1) = msg->axes[0];
@@ -428,8 +506,10 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
   V_wxai_left_des_(3) = (bChangeSign_ == false) ? msg->buttons[3] : -msg->buttons[3];
   V_wxai_left_des_(4) = (bChangeSign_ == false) ? msg->buttons[2] : -msg->buttons[2];
   V_wxai_left_des_(5) = (bChangeSign_ == false) ? msg->buttons[4] : -msg->buttons[4];
-  V_wxai_left_des_ *= scale;
-  q_gripper_left_des_ = msg->buttons[6];
+  V_wxai_left_des_.head(3) *= lin_scale;
+  V_wxai_left_des_.tail(3) *= ang_scale;
+  // Gripper: open (0.044) when button not pressed, close (0.0) when pressed
+  q_gripper_left_des_ = (msg->buttons[6] > 0) ? 0.01 : 0.044;
   // cout << "V_left: " << V_wxai_left_des_.transpose() << endl;
 
   V_wxai_right_des_(0) = msg->axes[2];
@@ -438,8 +518,10 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
   V_wxai_right_des_(3) = (bChangeSign_ == false) ? msg->buttons[0] : -msg->buttons[0];
   V_wxai_right_des_(4) = (bChangeSign_ == false) ? msg->buttons[1] : -msg->buttons[1];
   V_wxai_right_des_(5) = (bChangeSign_ == false) ? msg->buttons[5] : -msg->buttons[5];
-  V_wxai_right_des_ *= scale;
-  q_gripper_right_des_ = msg->buttons[7];
+  V_wxai_right_des_.head(3) *= lin_scale;
+  V_wxai_right_des_.tail(3) *= ang_scale;
+  // Gripper: open (0.044) when button not pressed, close (0.0) when pressed
+  q_gripper_right_des_ = (msg->buttons[7] > 0) ? 0.01 : 0.044;
   // cout << "V_right: " << V_wxai_right_des_.transpose() << endl << endl;
 }
 
@@ -474,11 +556,11 @@ void MobileAlohaTeleop::subscribe_observation(const sensor_msgs::msg::JointState
     R_wxai_right_des_ = R_wxai_right_;
     quat_wxai_right_ = Eigen::Quaterniond(R_wxai_right_);
 
-    RCLCPP_INFO(
-      this->get_logger(),
-      "[First Observation] Left arm: q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f], p=[%.3f,%.3f,%.3f]",
-      q_wxai_left_(0), q_wxai_left_(1), q_wxai_left_(2), q_wxai_left_(3), q_wxai_left_(4),
-      q_wxai_left_(5), p_wxai_left_(0), p_wxai_left_(1), p_wxai_left_(2));
+    // RCLCPP_INFO(
+    //   this->get_logger(),
+    //   "[First Observation] Left arm: q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f], p=[%.3f,%.3f,%.3f]",
+    //   q_wxai_left_(0), q_wxai_left_(1), q_wxai_left_(2), q_wxai_left_(3), q_wxai_left_(4),
+    //   q_wxai_left_(5), p_wxai_left_(0), p_wxai_left_(1), p_wxai_left_(2));
 
     observation_received_ = true;
   }

@@ -96,7 +96,7 @@
                     <joint name="left/joint_5" pos="0 0 0" axis="1 0 0" range="-3.14159 3.14159" actuatorfrcrange="-7 7" actuatorgravcomp="true"/>
                     <geom type="mesh" mesh="link_6" class="visual"/>
                     <geom type="mesh" mesh="link_6" class="collision"/>
-                    <site name="left/ee_gripper" pos="0.154 0 0" type="sphere" size="0.022" rgba="0 0 1 1"/>
+                    <site name="left/ee_gripper" pos="0.154 0 0" type="sphere" size="0.022" rgba="0 0 1 0"/>
                     <!-- * Left wrist camera -->
                     <body name="left/camera_mount_d405" pos="0.01175 0 0">
                       <inertial pos="0.03023383 0.00679835 0.05006687" euler="0 0 0" mass="0.04518012" diaginertia="0.00003426 0.00001980 0.00002470"/>
@@ -240,9 +240,9 @@
 
   </actuator>
 
-  <!-- <keyframe>
-    <key name="home" qpos="0 0 0 0 0.5 0.8 -0.4 0 0 0.04 0.04 0 0.5 0.8 -0.4 0 0 0.04 0.04 2.2 3 0.97 1 0 0 0"
-    ctrl="0 0 0 0 0.5 0.3 0.5 0 0 0.04 0.04 0 0.5 0.3 0.5 0 0 0.04 0.04"/>
-  </keyframe> -->
+  <keyframe>
+    <key name="home" qpos="0 0 0 0 0 0 0 0 0 0.044 0.044 0 0 0 0 0 0 0.044 0.044 2.2 3 0.97 1 0 0 0"
+    ctrl="0 0 0 0 0 0 0 0 0 0.044 0.044 0 0 0 0 0 0 0.044 0.044"/>
+  </keyframe>
 
 </mujoco>

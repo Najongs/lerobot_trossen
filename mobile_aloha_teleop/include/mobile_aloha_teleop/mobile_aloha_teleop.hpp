@@ -75,21 +75,23 @@ private:
   void sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr msg);
   Vec6<double> V_wxai_left_des_, V_wxai_right_des_;  // end-effector twist in {W}
   Vec8<double> q_wxai_left_des_, q_wxai_right_des_;
-  double q_gripper_left_des_, q_gripper_right_des_;  // normalized command to [0, 1]
+  double q_gripper_left_des_ = 0.044, q_gripper_right_des_ = 0.044;  // gripper open by default
   bool bChangeSign_;
 
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr sub_base_cmd_;
   void sub_base_command(const geometry_msgs::msg::Twist::SharedPtr msg);
-  Vec2<double> v_base_des_;  // (v, w) in base frame
+  Vec2<double> v_base_des_;        // (v, w) in base frame - smoothed output
+  Vec2<double> v_base_cmd_raw_;    // raw command from key_teleop
+  double base_cmd_alpha_ = 0.1;    // smoothing factor (0.05-0.2 recommended)
 
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr sub_observation_;
   void subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg);
   bool observation_received_ = false;  // Flag to check if first observation received
   Vec8<double> q_wxai_left_, q_wxai_right_;
-  Vec3<double> p_wxai_left_, p_wxai_right_;              // Current pose from observation
-  Vec3<double> p_wxai_left_des_, p_wxai_right_des_;      // Desired pose from twist integration
-  Eigen::Matrix<double, 3, 3> R_wxai_left_, R_wxai_right_;              // Current
-  Eigen::Matrix<double, 3, 3> R_wxai_left_des_, R_wxai_right_des_;      // Desired
+  Vec3<double> p_wxai_left_, p_wxai_right_;          // Current pose from observation
+  Vec3<double> p_wxai_left_des_, p_wxai_right_des_;  // Desired pose from twist integration
+  Eigen::Matrix<double, 3, 3> R_wxai_left_, R_wxai_right_;          // Current
+  Eigen::Matrix<double, 3, 3> R_wxai_left_des_, R_wxai_right_des_;  // Desired
   // Vec6<double> q_wxai_left_des_, q_wxai_right_des_;
 
   // Mat68<double> J_wxai_left_, J_wxai_right_;
