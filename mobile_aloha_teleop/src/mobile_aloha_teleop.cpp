@@ -24,8 +24,8 @@ MobileAlohaTeleop::MobileAlohaTeleop(const double Hz)
 {
   // q_wxai_left_ << 0.0, 0.5, 0.8, -0.4, 0.0, 0.0, 0.04, 0.04;
   // q_wxai_right_ << 0.0, 0.5, 0.8, -0.4, 0.0, 0.0, 0.04, 0.04;
-  q_wxai_left_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.04, 0.04;
-  q_wxai_right_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.04, 0.04;
+  q_wxai_left_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.044, 0.044;
+  q_wxai_right_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.044, 0.044;
   // * IK-GEO
   // wxai_left_ = std::make_unique<ik::Robot>(ik::Robot::three_parallel_two_intersecting(h, p));
   // wxai_right_ = std::make_unique<ik::Robot>(ik::Robot::three_parallel_two_intersecting(h, p));
@@ -137,15 +137,15 @@ void MobileAlohaTeleop::update()
     R_wxai_right_des_ = ori::quaternion_to_rotation(quat_wxai_right_);
 
     // Debug: Print twist and target pose
-    static int twist_counter = 0;
-    if (twist_counter++ % 100 == 0)
-    {
-      RCLCPP_INFO(this->get_logger(),
-                  "Twist: v=[%.3f,%.3f,%.3f] w=[%.3f,%.3f,%.3f] -> p_target=[%.3f,%.3f,%.3f]",
-                  v_wxai_left_des(0), v_wxai_left_des(1), v_wxai_left_des(2), w_wxai_left_des(0),
-                  w_wxai_left_des(1), w_wxai_left_des(2), p_wxai_left_des_(0), p_wxai_left_des_(1),
-                  p_wxai_left_des_(2));
-    }
+    // static int twist_counter = 0;
+    // if (twist_counter++ % 100 == 0)
+    // {
+    //   RCLCPP_INFO(this->get_logger(),
+    //               "Twist: v=[%.3f,%.3f,%.3f] w=[%.3f,%.3f,%.3f] -> p_target=[%.3f,%.3f,%.3f]",
+    //               v_wxai_left_des(0), v_wxai_left_des(1), v_wxai_left_des(2), w_wxai_left_des(0),
+    //               w_wxai_left_des(1), w_wxai_left_des(2), p_wxai_left_des_(0),
+    //               p_wxai_left_des_(1), p_wxai_left_des_(2));
+    // }
 
     // * Solve IK for left arm using Jacobian method (Damped Least-Squares)
     // Compute Jacobian using Pinocchio
@@ -171,8 +171,8 @@ void MobileAlohaTeleop::update()
     error << pos_error, ori_error;
 
     // Damped Least-Squares pseudo-inverse
-    const double ik_damping = 0.03;
-    const double ik_scale = 1.0;
+    const double ik_damping = 0.05;  // Reduced damping for smoother motion
+    const double ik_scale = 1.0;     // Increased scale for faster response
     Eigen::Matrix<double, 6, 6> damping_matrix =
       Eigen::Matrix<double, 6, 6>::Identity() * (ik_damping * ik_damping);
 
@@ -232,9 +232,9 @@ void MobileAlohaTeleop::update()
     //     if (print_debug)
     //     {
     //       RCLCPP_INFO(this->get_logger(),
-    //                   "Sol %zu: pos_err=%.6f m, is_ls=%s, q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]", idx,
-    //                   pos_error, sol.is_ls ? "T" : "F", sol.q[0], sol.q[1], sol.q[2], sol.q[3],
-    //                   sol.q[4], sol.q[5]);
+    //                   "Sol %zu: pos_err=%.6f m, is_ls=%s, q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]",
+    //                   idx, pos_error, sol.is_ls ? "T" : "F", sol.q[0], sol.q[1], sol.q[2],
+    //                   sol.q[3], sol.q[4], sol.q[5]);
     //     }
     //
     //     // Check if solution is feasible (within tolerance)
@@ -293,8 +293,8 @@ void MobileAlohaTeleop::update()
     //     R_wxai_left_des_ = R_wxai_left_;
     //     quat_wxai_left_ = Eigen::Quaterniond(R_wxai_left_);
     //     RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
-    //                          "No feasible IK solution found for left arm (checked %zu solutions)",
-    //                          solutions_left.size());
+    //                          "No feasible IK solution found for left arm (checked %zu
+    //                          solutions)", solutions_left.size());
     //   }
     // }
     // else
@@ -332,7 +332,8 @@ void MobileAlohaTeleop::update()
     // Damped Least-Squares pseudo-inverse
     Eigen::Matrix<double, 6, 6> JJT_right =
       J_right_6dof * J_right_6dof.transpose() + damping_matrix;
-    Vec6<double> delta_q_right = ik_scale * J_right_6dof.transpose() * JJT_right.inverse() * error_right;
+    Vec6<double> delta_q_right =
+      ik_scale * J_right_6dof.transpose() * JJT_right.inverse() * error_right;
 
     // Update joint positions
     for (int i = 0; i < 6; ++i)
@@ -493,7 +494,7 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
 {
   bChangeSign_ = (msg->buttons[8] > 0);
 
-  double scale = 0.05;
+  double lin_scale(0.1), ang_scale(0.5);
 
   V_wxai_left_des_(0) = msg->axes[1];
   V_wxai_left_des_(1) = msg->axes[0];
@@ -501,8 +502,10 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
   V_wxai_left_des_(3) = (bChangeSign_ == false) ? msg->buttons[3] : -msg->buttons[3];
   V_wxai_left_des_(4) = (bChangeSign_ == false) ? msg->buttons[2] : -msg->buttons[2];
   V_wxai_left_des_(5) = (bChangeSign_ == false) ? msg->buttons[4] : -msg->buttons[4];
-  V_wxai_left_des_ *= scale;
-  q_gripper_left_des_ = msg->buttons[6];
+  V_wxai_left_des_.head(3) *= lin_scale;
+  V_wxai_left_des_.tail(3) *= ang_scale;
+  // Gripper: open (0.044) when button not pressed, close (0.0) when pressed
+  q_gripper_left_des_ = (msg->buttons[6] > 0) ? 0.01 : 0.044;
   // cout << "V_left: " << V_wxai_left_des_.transpose() << endl;
 
   V_wxai_right_des_(0) = msg->axes[2];
@@ -511,8 +514,10 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
   V_wxai_right_des_(3) = (bChangeSign_ == false) ? msg->buttons[0] : -msg->buttons[0];
   V_wxai_right_des_(4) = (bChangeSign_ == false) ? msg->buttons[1] : -msg->buttons[1];
   V_wxai_right_des_(5) = (bChangeSign_ == false) ? msg->buttons[5] : -msg->buttons[5];
-  V_wxai_right_des_ *= scale;
-  q_gripper_right_des_ = msg->buttons[7];
+  V_wxai_right_des_.head(3) *= lin_scale;
+  V_wxai_right_des_.tail(3) *= ang_scale;
+  // Gripper: open (0.044) when button not pressed, close (0.0) when pressed
+  q_gripper_right_des_ = (msg->buttons[7] > 0) ? 0.01 : 0.044;
   // cout << "V_right: " << V_wxai_right_des_.transpose() << endl << endl;
 }
 
@@ -547,11 +552,11 @@ void MobileAlohaTeleop::subscribe_observation(const sensor_msgs::msg::JointState
     R_wxai_right_des_ = R_wxai_right_;
     quat_wxai_right_ = Eigen::Quaterniond(R_wxai_right_);
 
-    RCLCPP_INFO(
-      this->get_logger(),
-      "[First Observation] Left arm: q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f], p=[%.3f,%.3f,%.3f]",
-      q_wxai_left_(0), q_wxai_left_(1), q_wxai_left_(2), q_wxai_left_(3), q_wxai_left_(4),
-      q_wxai_left_(5), p_wxai_left_(0), p_wxai_left_(1), p_wxai_left_(2));
+    // RCLCPP_INFO(
+    //   this->get_logger(),
+    //   "[First Observation] Left arm: q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f], p=[%.3f,%.3f,%.3f]",
+    //   q_wxai_left_(0), q_wxai_left_(1), q_wxai_left_(2), q_wxai_left_(3), q_wxai_left_(4),
+    //   q_wxai_left_(5), p_wxai_left_(0), p_wxai_left_(1), p_wxai_left_(2));
 
     observation_received_ = true;
   }

@@ -88,16 +88,16 @@ void MobileAlohaMujoco::unwrap_action()
     mj_action_[i + 3] = action_[i + 2];
 
   // left gripper command
-  mj_action_[9] = this->unnormalize_gripper(action_[8]);
-  mj_action_[10] = -mj_action_[9];
+  // mj_action_[9] = mj_action_[10] = this->unnormalize_gripper(action_[8]);
+  mj_action_[9] = mj_action_[10] = action_[8];
 
   // right wxai arm command
   for (int i = 0; i < 6; ++i)
     mj_action_[i + 11] = action_[i + 9];
 
   // right gripper command
-  mj_action_[17] = this->unnormalize_gripper(action_[15]);
-  mj_action_[18] = -mj_action_[17];
+  // mj_action_[17] = mj_action_[18] = this->unnormalize_gripper(action_[15]);
+  mj_action_[17] = mj_action_[18] = action_[15];
 }
 
 double MobileAlohaMujoco::unnormalize_gripper(const double position)
@@ -163,8 +163,8 @@ void MobileAlohaMujoco::read()
     mj_obs_[i] = d_->qpos[i];
 
   // Debug: Print sensor data (safely within mutex lock)
-  cout << d_->sensordata[0] - 0.337 << ", " << d_->sensordata[1] - 0.3245 << ", "
-       << d_->sensordata[2] - 1.04316 << endl;
+  // cout << d_->sensordata[0] - 0.337 << ", " << d_->sensordata[1] - 0.3245 << ", "
+  //      << d_->sensordata[2] - 1.04316 << endl;
   // static int debug_counter = 0;
   // if (m_->nsensor > 0 && debug_counter++ % 100 == 0)
   // {
