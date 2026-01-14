@@ -121,6 +121,10 @@ void MobileAlohaTeleop::update()
       continue;
     }
 
+    // * Apply exponential smoothing to base command (low-pass filter)
+    // v_new = alpha * v_raw + (1 - alpha) * v_old
+    v_base_des_ = base_cmd_alpha_ * v_base_cmd_raw_ + (1.0 - base_cmd_alpha_) * v_base_des_;
+
     // * Check if there's any joystick command
     Vec3<double> v_wxai_left_des = V_wxai_left_des_.head(3);
     Vec3<double> w_wxai_left_des = V_wxai_left_des_.tail(3);
@@ -481,13 +485,13 @@ void MobileAlohaTeleop::update()
 
 void MobileAlohaTeleop::sub_base_command(const geometry_msgs::msg::Twist::SharedPtr msg)
 {
-  double scale = 1.0;
+  // Store raw command (will be smoothed in update loop)
+  double lin_scale(1.0), ang_scale(0.2);
   if (msg->linear.x > 0.0)
-    v_base_des_(0) = msg->linear.x / 0.8 * scale;
+    v_base_cmd_raw_(0) = msg->linear.x / 0.8 * lin_scale;
   else
-    v_base_des_(0) = msg->linear.x / 0.5 * scale;
-  // v_base_des_(0) = msg->linear.x;
-  v_base_des_(1) = msg->angular.z * scale;
+    v_base_cmd_raw_(0) = msg->linear.x / 0.5 * lin_scale;
+  v_base_cmd_raw_(1) = msg->angular.z * ang_scale;
 }
 
 void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr msg)

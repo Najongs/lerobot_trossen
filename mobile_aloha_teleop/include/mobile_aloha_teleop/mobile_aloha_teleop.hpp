@@ -80,7 +80,9 @@ private:
 
   rclcpp::Subscription<geometry_msgs::msg::Twist>::SharedPtr sub_base_cmd_;
   void sub_base_command(const geometry_msgs::msg::Twist::SharedPtr msg);
-  Vec2<double> v_base_des_;  // (v, w) in base frame
+  Vec2<double> v_base_des_;        // (v, w) in base frame - smoothed output
+  Vec2<double> v_base_cmd_raw_;    // raw command from key_teleop
+  double base_cmd_alpha_ = 0.1;    // smoothing factor (0.05-0.2 recommended)
 
   rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr sub_observation_;
   void subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg);
