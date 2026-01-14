@@ -6,7 +6,7 @@ int main(int argc, char ** argv)
   try
   {
     rclcpp::init(argc, argv);
-    const double Hz = 500.0;
+    const double Hz = 500.0;  // Lower rate to match observation frequency
     auto node = std::make_shared<MobileAlohaTeleop>(Hz);
 
     if (!node)
