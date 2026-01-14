@@ -2859,8 +2859,8 @@ void Simulate::Render()
   // Update tracking camera to follow mobile_base
   if (this->m_ && this->d_)
   {
-    this->cam.type = mjCAMERA_TRACKING;
-    this->cam.trackbodyid = mj_name2id(this->m_, mjOBJ_BODY, "mobile_base");
+    // this->cam.type = mjCAMERA_TRACKING;
+    // this->cam.trackbodyid = mj_name2id(this->m_, mjOBJ_BODY, "mobile_base");
 
     // Set lookat point to be in front of mobile_base (along x-axis)
     int base_body_id = this->cam.trackbodyid;
@@ -2882,9 +2882,9 @@ void Simulate::Render()
       // this->cam.lookat[0] = base_pos[0] + base_rot[0] * forward_offset;
       // this->cam.lookat[1] = base_pos[1] + base_rot[3] * forward_offset;
       // this->cam.lookat[2] = base_pos[2] + base_rot[6] * forward_offset;
-      this->cam.elevation = -31.0;
-      this->cam.distance = 2.726;
-      this->cam.azimuth = (this->d_->qpos[2]) * 180.0 / M_PI;
+      // this->cam.elevation = -31.0;
+      // this->cam.distance = 2.726;
+      // this->cam.azimuth = (this->d_->qpos[2]) * 180.0 / M_PI;
       // std::cout << "elevation: " << this->cam.elevation << std::endl;
       // std::cout << "distance: " << this->cam.distance << std::endl;
     }

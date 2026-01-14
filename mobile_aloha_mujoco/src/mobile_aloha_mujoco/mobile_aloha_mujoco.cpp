@@ -161,6 +161,19 @@ void MobileAlohaMujoco::read()
 
   for (int i = kBaseMujocoDim; i < kMujocoDim; ++i)
     mj_obs_[i] = d_->qpos[i];
+
+  // Debug: Print sensor data (safely within mutex lock)
+  cout << d_->sensordata[0] - 0.337 << ", " << d_->sensordata[1] - 0.3245 << ", "
+       << d_->sensordata[2] - 1.04316 << endl;
+  // static int debug_counter = 0;
+  // if (m_->nsensor > 0 && debug_counter++ % 100 == 0)
+  // {
+  //   int n_sensors = std::min(3, m_->nsensor);
+  //   cout << "MuJoCo sensors (" << m_->nsensor << " total): ";
+  //   for (int i = 0; i < n_sensors; ++i)
+  //     cout << d_->sensordata[i] << (i < n_sensors - 1 ? ", " : "");
+  //   cout << endl;
+  // }
 }
 
 void MobileAlohaMujoco::controlCallback(const mjModel * m, mjData * d)

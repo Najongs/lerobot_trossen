@@ -24,4 +24,8 @@
 
         <geom name="floor" size="5 5 0.05" type="plane" material="groundplane" pos="0 0 0"/>
     </worldbody>
+
+    <sensor>
+        <framepos name="left/ee_gripper" objtype="site" objname="left/ee_gripper"/> 
+    </sensor>
 </mujoco>

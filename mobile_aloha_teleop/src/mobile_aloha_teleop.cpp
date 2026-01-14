@@ -22,24 +22,11 @@ MobileAlohaTeleop::MobileAlohaTeleop(const double Hz)
     quat_wxai_left_(Eigen::Quaternion<double>::Identity()),
     quat_wxai_right_(Eigen::Quaternion<double>::Identity())
 {
+  q_wxai_left_ << 0.0, 0.5, 0.8, -0.4, 0.0, 0.0, 0.04, 0.04;
+  q_wxai_right_ << 0.0, 0.5, 0.8, -0.4, 0.0, 0.0, 0.04, 0.04;
+  // q_wxai_left_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.04, 0.04;
+  // q_wxai_right_ << 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.04, 0.04;
   // * IK-GEO
-  // h_ = {
-  //   0, 0,  1,   // joint_0
-  //   0, 1,  0,   // joint_1
-  //   0, -1, 0,   // joint_2
-  //   0, -1, 0,   // joint_3
-  //   0, 0,  -1,  // joint_4
-  //   1, 0,  0    // joint_5
-  // };
-  // p_ = {
-  //   0.0,     0.0, 0.05725,  // base -> link_1 (joint_0 origin from URDF)
-  //   0.02,    0.0, 0.04625,  // link_1 -> link_2
-  //   -0.264,  0.0, 0.0,      // link_2 -> link_3
-  //   0.245,   0.0, 0.06,     // link_3 -> link_4
-  //   0.06775, 0.0, 0.0455,   // link_4 -> link_5
-  //   0.02895, 0.0, -0.0455,  // link_5 -> link_6 (flange)
-  //   0.154,   0.0, 0.0       // link_6 -> ee_gripper_link (matching URDF)
-  // };
   // wxai_left_ = std::make_unique<ik::Robot>(ik::Robot::three_parallel_two_intersecting(h, p));
   // wxai_right_ = std::make_unique<ik::Robot>(ik::Robot::three_parallel_two_intersecting(h, p));
 
@@ -61,12 +48,26 @@ MobileAlohaTeleop::MobileAlohaTeleop(const double Hz)
     pin::forwardKinematics(wxai_left_model_, wxai_left_data_, q_wxai_left_);
     pin::updateFramePlacements(wxai_left_model_, wxai_left_data_);
     p_wxai_left_ = wxai_left_data_.oMf[wxai_left_ee_frame_id_].translation();
-    // cout << "p_wxai_left_: " << p_wxai_left_.transpose() << endl;
     R_wxai_left_ = wxai_left_data_.oMf[wxai_left_ee_frame_id_].rotation();
+    p_wxai_left_des_ = p_wxai_left_;  // Initialize desired pose with current pose
+    R_wxai_left_des_ = R_wxai_left_;
+    cout << R_wxai_left_ << endl;
+    quat_wxai_left_ = Eigen::Quaterniond(R_wxai_left_);
+    q_wxai_left_des_ = q_wxai_left_;  // Initialize desired config with current config
+
     pin::forwardKinematics(wxai_right_model_, wxai_right_data_, q_wxai_right_);
     pin::updateFramePlacements(wxai_right_model_, wxai_right_data_);
     p_wxai_right_ = wxai_right_data_.oMf[wxai_right_ee_frame_id_].translation();
     R_wxai_right_ = wxai_right_data_.oMf[wxai_right_ee_frame_id_].rotation();
+    p_wxai_right_des_ = p_wxai_right_;  // Initialize desired pose with current pose
+    R_wxai_right_des_ = R_wxai_right_;
+    quat_wxai_right_ = Eigen::Quaterniond(R_wxai_right_);
+    q_wxai_right_des_ = q_wxai_right_;  // Initialize desired config with current config
+
+    RCLCPP_INFO(this->get_logger(), "Initial left arm position: [%.3f, %.3f, %.3f]",
+                p_wxai_left_(0), p_wxai_left_(1), p_wxai_left_(2));
+    RCLCPP_INFO(this->get_logger(), "Initial right arm position: [%.3f, %.3f, %.3f]",
+                p_wxai_right_(0), p_wxai_right_(1), p_wxai_right_(2));
   }
   catch (const std::exception & e)
   {
@@ -83,10 +84,10 @@ MobileAlohaTeleop::MobileAlohaTeleop(const double Hz)
     "key_vel", rclcpp::QoS(rclcpp::KeepLast(10)).reliable(),
     std::bind(&MobileAlohaTeleop::sub_base_command, this, std::placeholders::_1));
 
-  // const auto qos_obs = rclcpp::QoS(rclcpp::KeepLast(10), rmw_qos_profile_sensor_data);
-  // sub_observation_ = this->create_subscription<sensor_msgs::msg::JointState>(
-  //   "mobile_aloha/observation", qos_obs,
-  //   std::bind(&MobileAlohaTeleop::subscribe_observation, this, std::placeholders::_1));
+  const auto qos_obs = rclcpp::QoS(rclcpp::KeepLast(10), rmw_qos_profile_sensor_data);
+  sub_observation_ = this->create_subscription<sensor_msgs::msg::JointState>(
+    "mobile_aloha/observation", qos_obs,
+    std::bind(&MobileAlohaTeleop::subscribe_observation, this, std::placeholders::_1));
 
   // * Define Publisher
   const auto qos_action = rclcpp::QoS(rclcpp::KeepLast(10), rmw_qos_profile_sensor_data);
@@ -115,131 +116,332 @@ void MobileAlohaTeleop::update()
     loop_time_ += dt;
     prev_time = current_time;
 
-    // * Update desired pose by joystick command
+    // Skip IK calculation until first observation is received
+    // if (!observation_received_)
+    // {
+    //   loop_rate_.sleep();
+    //   continue;
+    // }
+
+    // * Check if there's any joystick command
     Vec3<double> v_wxai_left_des = V_wxai_left_des_.head(3);
     Vec3<double> w_wxai_left_des = V_wxai_left_des_.tail(3);
-    p_wxai_left_ += v_wxai_left_des * dt;
-    cout << "p_wxai_left_: " << p_wxai_left_.transpose() << endl;
-    quat_wxai_left_ = ori::get_new_quaternion(quat_wxai_left_, w_wxai_left_des, dt);
-    R_wxai_left_ = ori::quaternion_to_rotation(quat_wxai_left_);
-    // R_wxai_left_ = R_wxai_left_ * RotMat<double>::Exp(w_wxai_left_des * dt);
-    // cout << "R_wxai_left_:\n" << R_wxai_left_ << endl;
-
     Vec3<double> v_wxai_right_des = V_wxai_right_des_.head(3);
     Vec3<double> w_wxai_right_des = V_wxai_right_des_.tail(3);
-    p_wxai_right_ += v_wxai_right_des * dt;
-    quat_wxai_right_ = ori::get_new_quaternion(quat_wxai_right_, w_wxai_right_des, dt);
-    R_wxai_right_ = ori::quaternion_to_rotation(quat_wxai_right_);
-    // cout << "R_wxai_right_:\n" << R_wxai_right_ << endl;
 
-    // TODO: update joint position by IK-GEO
-    double p_left_des[3], p_right_des[3];
-    for (int i = 0; i < 3; ++i)
+    bool has_left_command = (v_wxai_left_des.norm() > 0.001 || w_wxai_left_des.norm() > 0.001);
+    bool has_right_command = (v_wxai_right_des.norm() > 0.001 || w_wxai_right_des.norm() > 0.001);
+
+    // If no command, maintain current observed joint positions (no IK needed)
+    if (!has_left_command && !has_right_command)
     {
-      p_left_des[i] = p_wxai_left_(i);
-      p_right_des[i] = p_wxai_right_(i);
+      // Just publish current observed joint positions
+      q_wxai_left_des_ = q_wxai_left_;
+      q_wxai_right_des_ = q_wxai_right_;
+      this->publish_action();
+      loop_rate_.sleep();
+      continue;
     }
-    double R_left_des[9], R_right_des[9];
-    for (int i = 0; i < 3; ++i)
+
+    // * Update desired pose by joystick command (integrate twist on top of current observed pose)
+    if (has_left_command)
     {
-      for (int j = 0; j < 3; ++j)
+      p_wxai_left_des_ += v_wxai_left_des * dt;
+      quat_wxai_left_ = ori::get_new_quaternion(quat_wxai_left_, w_wxai_left_des, dt);
+      R_wxai_left_des_ = ori::quaternion_to_rotation(quat_wxai_left_);
+
+      // Debug: Print twist and target pose
+      static int twist_counter = 0;
+      if (twist_counter++ % 50 == 0)
       {
-        R_left_des[i * 3 + j] = R_wxai_left_(i, j);
-        R_right_des[i * 3 + j] = R_wxai_right_(i, j);
+        RCLCPP_INFO(this->get_logger(),
+                    "Twist: v=[%.3f,%.3f,%.3f] w=[%.3f,%.3f,%.3f] -> p_target=[%.3f,%.3f,%.3f]",
+                    v_wxai_left_des(0), v_wxai_left_des(1), v_wxai_left_des(2), w_wxai_left_des(0),
+                    w_wxai_left_des(1), w_wxai_left_des(2), p_wxai_left_des_(0),
+                    p_wxai_left_des_(1), p_wxai_left_des_(2));
       }
     }
-    // for (int i = 0; i < 9; ++i)
-    //   cout << R_left_des[i] << " ";
-    // cout << endl;
-    // for (int i = 0; i < 3; ++i)
-    //   cout << p_left_des[i] << " ";
-    // cout << endl;
-    // * Solve IK for left arm
-    std::vector<ik::Solution> solutions_left;
-    ik::Robot wxai_left = ik::Robot::three_parallel_two_intersecting(h_, p_);
-    wxai_left.ik(R_left_des, p_left_des, solutions_left);
 
-    if (!solutions_left.empty())
+    if (has_right_command)
     {
-      // Find best solution: closest to current joint position and not LS
-      int best_idx = -1;
-      double min_distance = std::numeric_limits<double>::max();
+      p_wxai_right_des_ += v_wxai_right_des * dt;
+      quat_wxai_right_ = ori::get_new_quaternion(quat_wxai_right_, w_wxai_right_des, dt);
+      R_wxai_right_des_ = ori::quaternion_to_rotation(quat_wxai_right_);
+    }
 
-      for (size_t idx = 0; idx < solutions_left.size(); ++idx)
+    // * Solve IK only for arms with commands
+    if (has_left_command)
+    {
+      double p_left_des[3];
+      for (int i = 0; i < 3; ++i)
+        p_left_des[i] = p_wxai_left_des_(i);
+
+      double R_left_des[9];
+      for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+          R_left_des[i * 3 + j] = R_wxai_left_des_(i, j);
+
+      std::vector<ik::Solution> solutions_left;
+      ik::Robot wxai_left = ik::Robot::three_parallel_two_intersecting(h_, p_);
+      wxai_left.ik(R_left_des, p_left_des, solutions_left);
+
+      if (!solutions_left.empty())
       {
-        auto & sol = solutions_left[idx];
+        // Find best solution: closest to current joint position and not LS
+        int best_idx = -1;
+        double min_distance = std::numeric_limits<double>::max();
 
-        // Skip least-squares solutions (prefer exact solutions)
-        if (sol.is_ls)
-          continue;
-
-        // Calculate distance from current joint position
-        double distance = 0.0;
-        for (int i = 0; i < 6; ++i)
+        for (size_t idx = 0; idx < solutions_left.size(); ++idx)
         {
-          double diff = sol.q[i] - q_wxai_left_(i);
-          distance += diff * diff;
+          auto & sol = solutions_left[idx];
+
+          // Skip least-squares solutions (prefer exact solutions)
+          if (sol.is_ls)
+            continue;
+
+          // check joint limits
+          // if (!is_configuration_valid(sol.q))
+          //   continue;
+
+          // Calculate distance from current joint position
+          double distance = 0.0;
+          for (int i = 0; i < 6; ++i)
+          {
+            double diff = sol.q[i] - q_wxai_left_(i);
+            distance += diff * diff;
+          }
+          distance = std::sqrt(distance);
+
+          if (distance < min_distance)
+          {
+            min_distance = distance;
+            best_idx = idx;
+          }
         }
-        distance = std::sqrt(distance);
 
-        if (distance < min_distance)
+        // If no valid exact solution found, try LS solutions with joint limits check
+        if (best_idx == -1)
         {
-          min_distance = distance;
-          best_idx = idx;
+          for (size_t idx = 0; idx < solutions_left.size(); ++idx)
+          {
+            auto & sol = solutions_left[idx];
+
+            // Only consider LS solutions with valid joint limits
+            if (!sol.is_ls || !is_configuration_valid(sol.q))
+              continue;
+
+            double distance = 0.0;
+            for (int i = 0; i < 6; ++i)
+            {
+              double diff = sol.q[i] - q_wxai_left_(i);
+              distance += diff * diff;
+            }
+            distance = std::sqrt(distance);
+
+            if (distance < min_distance)
+            {
+              min_distance = distance;
+              best_idx = idx;
+            }
+          }
+        }
+
+        // Update joint positions with best solution
+        if (best_idx >= 0)
+        {
+          for (int i = 0; i < 6; ++i)
+          {
+            q_wxai_left_des_(i) = solutions_left[best_idx].q[i];
+            // q_wxai_left_(i) = solutions_left[best_idx].q[i];  // Update current config
+          }
+
+          // Verify IK solution with FK
+          std::array<double, 9> R_verify;
+          std::array<double, 3> p_verify;
+          wxai_left.fk(solutions_left[best_idx].q, R_verify, p_verify);
+
+          // Calculate position error
+          // double pos_error = std::sqrt(std::pow(p_verify[0] - p_left_des[0], 2) +
+          //                              std::pow(p_verify[1] - p_left_des[1], 2) +
+          //                              std::pow(p_verify[2] - p_left_des[2], 2));
+
+          // Calculate rotation error (Frobenius norm)
+          // double rot_error = 0.0;
+          // for (int i = 0; i < 9; ++i)
+          //   rot_error += std::pow(R_verify[i] - R_left_des[i], 2);
+          // rot_error = std::sqrt(rot_error);
+
+          // static int verify_counter = 0;
+          // if (verify_counter++ % 50 == 0)
+          // {
+          //   RCLCPP_INFO(
+          //     this->get_logger(),
+          //     "Left IK: pos_err=%.4f m, rot_err=%.4f, sols=%zu, is_ls=%s, "
+          //     "q_curr=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f], q_target=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f]",
+          //     pos_error, rot_error, solutions_left.size(),
+          //     solutions_left[best_idx].is_ls ? "true" : "false", q_wxai_left_(0),
+          //     q_wxai_left_(1), q_wxai_left_(2), q_wxai_left_(3), q_wxai_left_(4),
+          //     q_wxai_left_(5), solutions_left[best_idx].q[0], solutions_left[best_idx].q[1],
+          //     solutions_left[best_idx].q[2], solutions_left[best_idx].q[3],
+          //     solutions_left[best_idx].q[4], solutions_left[best_idx].q[5]);
+          // }
+
+          // if (pos_error > 0.01)  // 1cm threshold
+          // {
+          //   RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+          //                        "Large IK position error: %.4f m", pos_error);
+          // }
+        }
+        else
+        {
+          // No valid solution found - maintain current position
+          q_wxai_left_des_ = q_wxai_left_;
+          RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+                               "No valid IK solution found for left arm within joint limits");
         }
       }
-
-      // If no exact solution, use first LS solution
-      if (best_idx == -1 && !solutions_left.empty())
-        best_idx = 0;
-
-      // Update joint positions with best solution
-      if (best_idx >= 0)
+      else
       {
-        for (int i = 0; i < 6; ++i)
-          q_wxai_left_des_(i) = solutions_left[best_idx].q[i];
+        // No IK solution found - maintain current position
+        q_wxai_left_des_ = q_wxai_left_;
       }
+    }  // End of if (has_left_command)
+    else
+    {
+      // No left command - maintain current observed position
+      q_wxai_left_des_ = q_wxai_left_;
     }
 
     // * Solve IK for right arm
-    std::vector<ik::Solution> solutions_right;
-    ik::Robot wxai_right = ik::Robot::three_parallel_two_intersecting(h_, p_);
-    wxai_right.ik(R_right_des, p_right_des, solutions_right);
-
-    if (!solutions_right.empty())
+    if (has_right_command)
     {
-      int best_idx = -1;
-      double min_distance = std::numeric_limits<double>::max();
+      double p_right_des[3];
+      for (int i = 0; i < 3; ++i)
+        p_right_des[i] = p_wxai_right_des_(i);
 
-      for (size_t idx = 0; idx < solutions_right.size(); ++idx)
+      double R_right_des[9];
+      for (int i = 0; i < 3; ++i)
+        for (int j = 0; j < 3; ++j)
+          R_right_des[i * 3 + j] = R_wxai_right_des_(i, j);
+
+      std::vector<ik::Solution> solutions_right;
+      ik::Robot wxai_right = ik::Robot::three_parallel_two_intersecting(h_, p_);
+      wxai_right.ik(R_right_des, p_right_des, solutions_right);
+
+      if (!solutions_right.empty())
       {
-        auto & sol = solutions_right[idx];
-        if (sol.is_ls)
-          continue;
+        int best_idx = -1;
+        double min_distance = std::numeric_limits<double>::max();
 
-        double distance = 0.0;
-        for (int i = 0; i < 6; ++i)
+        for (size_t idx = 0; idx < solutions_right.size(); ++idx)
         {
-          double diff = sol.q[i] - q_wxai_right_(i);
-          distance += diff * diff;
+          auto & sol = solutions_right[idx];
+          if (sol.is_ls)
+            continue;
+
+          // check joint limits
+          // if (!is_configuration_valid(sol.q))
+          //   continue;
+
+          double distance = 0.0;
+          for (int i = 0; i < 6; ++i)
+          {
+            double diff = sol.q[i] - q_wxai_right_(i);
+            distance += diff * diff;
+          }
+          distance = std::sqrt(distance);
+
+          if (distance < min_distance)
+          {
+            min_distance = distance;
+            best_idx = idx;
+          }
         }
-        distance = std::sqrt(distance);
 
-        if (distance < min_distance)
+        // If no valid exact solution found, try LS solutions with joint limits check
+        if (best_idx == -1)
         {
-          min_distance = distance;
-          best_idx = idx;
+          for (size_t idx = 0; idx < solutions_right.size(); ++idx)
+          {
+            auto & sol = solutions_right[idx];
+
+            // Only consider LS solutions with valid joint limits
+            if (!sol.is_ls || !is_configuration_valid(sol.q))
+              continue;
+
+            double distance = 0.0;
+            for (int i = 0; i < 6; ++i)
+            {
+              double diff = sol.q[i] - q_wxai_right_(i);
+              distance += diff * diff;
+            }
+            distance = std::sqrt(distance);
+
+            if (distance < min_distance)
+            {
+              min_distance = distance;
+              best_idx = idx;
+            }
+          }
+        }
+
+        if (best_idx >= 0)
+        {
+          for (int i = 0; i < 6; ++i)
+          {
+            q_wxai_right_des_(i) = solutions_right[best_idx].q[i];
+            // q_wxai_right_(i) = solutions_right[best_idx].q[i];  // Update current config
+          }
+
+          // Verify IK solution with FK
+          std::array<double, 9> R_verify;
+          std::array<double, 3> p_verify;
+          wxai_right.fk(solutions_right[best_idx].q, R_verify, p_verify);
+
+          // Calculate position error
+          // double pos_error = std::sqrt(std::pow(p_verify[0] - p_right_des[0], 2) +
+          //                              std::pow(p_verify[1] - p_right_des[1], 2) +
+          //                              std::pow(p_verify[2] - p_right_des[2], 2));
+
+          // Calculate rotation error (Frobenius norm)
+          // double rot_error = 0.0;
+          // for (int i = 0; i < 9; ++i)
+          //   rot_error += std::pow(R_verify[i] - R_right_des[i], 2);
+          // rot_error = std::sqrt(rot_error);
+
+          // static int verify_counter = 0;
+          // if (verify_counter++ % 50 == 0)
+          // {
+          //   RCLCPP_INFO(this->get_logger(),
+          //               "Right IK error: pos=%.4f m, rot=%.4f, solutions=%zu, is_ls=%s",
+          //               pos_error, rot_error, solutions_right.size(),
+          //               solutions_right[best_idx].is_ls ? "true" : "false");
+          // }
+
+          // if (pos_error > 0.01)  // 1cm threshold
+          // {
+          //   RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+          //                        "Large IK position error: %.4f m", pos_error);
+          // }
+        }
+        else
+        {
+          // No valid solution found - maintain current position
+          q_wxai_right_des_ = q_wxai_right_;
+          RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 1000,
+                               "No valid IK solution found for right arm within joint limits");
         }
       }
-
-      if (best_idx == -1 && !solutions_right.empty())
-        best_idx = 0;
-
-      if (best_idx >= 0)
+      else
       {
-        for (int i = 0; i < 6; ++i)
-          q_wxai_right_des_(i) = solutions_right[best_idx].q[i];
+        // No IK solution found - maintain current position
+        q_wxai_right_des_ = q_wxai_right_;
       }
+    }  // End of if (has_right_command)
+    else
+    {
+      // No right command - maintain current observed position
+      q_wxai_right_des_ = q_wxai_right_;
     }
 
     // * Publish action
@@ -251,7 +453,7 @@ void MobileAlohaTeleop::update()
 
 void MobileAlohaTeleop::sub_base_command(const geometry_msgs::msg::Twist::SharedPtr msg)
 {
-  double scale = 0.5;
+  double scale = 1.0;
   if (msg->linear.x > 0.0)
     v_base_des_(0) = msg->linear.x / 0.8 * scale;
   else
@@ -264,7 +466,7 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
 {
   bChangeSign_ = (msg->buttons[8] > 0);
 
-  double scale = 0.05;
+  double scale = 0.1;
 
   V_wxai_left_des_(0) = msg->axes[1];
   V_wxai_left_des_(1) = msg->axes[0];
@@ -284,14 +486,49 @@ void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr m
   V_wxai_right_des_(5) = (bChangeSign_ == false) ? msg->buttons[5] : -msg->buttons[5];
   V_wxai_right_des_ *= scale;
   q_gripper_right_des_ = msg->buttons[7];
-  // cout << "V_right: " << V_wxai_right_des_.transpose() << endl ;
+  // cout << "V_right: " << V_wxai_right_des_.transpose() << endl << endl;
 }
 
-// void MobileAlohaTeleop::subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg)
-// {
-//   q_wxai_left_ = Eigen::Map<const Vec8<double>>(msg->position.data() + 2);
-//   q_wxai_right_ = Eigen::Map<const Vec8<double>>(msg->position.data() + 9);
-// }
+void MobileAlohaTeleop::subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg)
+{
+  // Update observed joint positions only
+  for (int i = 0; i < 8; ++i)
+  {
+    q_wxai_left_(i) = msg->position[i + 2];
+    q_wxai_right_(i) = msg->position[i + 9];
+  }
+
+  // Update current end-effector pose from observed joint positions using FK
+  pin::forwardKinematics(wxai_left_model_, wxai_left_data_, q_wxai_left_);
+  pin::updateFramePlacements(wxai_left_model_, wxai_left_data_);
+  p_wxai_left_ = wxai_left_data_.oMf[wxai_left_ee_frame_id_].translation();
+  R_wxai_left_ = wxai_left_data_.oMf[wxai_left_ee_frame_id_].rotation();
+
+  pin::forwardKinematics(wxai_right_model_, wxai_right_data_, q_wxai_right_);
+  pin::updateFramePlacements(wxai_right_model_, wxai_right_data_);
+  p_wxai_right_ = wxai_right_data_.oMf[wxai_right_ee_frame_id_].translation();
+  R_wxai_right_ = wxai_right_data_.oMf[wxai_right_ee_frame_id_].rotation();
+
+  // Only initialize desired pose on FIRST observation
+  if (!observation_received_)
+  {
+    p_wxai_left_des_ = p_wxai_left_;
+    R_wxai_left_des_ = R_wxai_left_;
+    quat_wxai_left_ = Eigen::Quaterniond(R_wxai_left_);
+
+    p_wxai_right_des_ = p_wxai_right_;
+    R_wxai_right_des_ = R_wxai_right_;
+    quat_wxai_right_ = Eigen::Quaterniond(R_wxai_right_);
+
+    RCLCPP_INFO(
+      this->get_logger(),
+      "[First Observation] Left arm: q=[%.3f,%.3f,%.3f,%.3f,%.3f,%.3f], p=[%.3f,%.3f,%.3f]",
+      q_wxai_left_(0), q_wxai_left_(1), q_wxai_left_(2), q_wxai_left_(3), q_wxai_left_(4),
+      q_wxai_left_(5), p_wxai_left_(0), p_wxai_left_(1), p_wxai_left_(2));
+
+    observation_received_ = true;
+  }
+}
 
 void MobileAlohaTeleop::publish_action()
 {

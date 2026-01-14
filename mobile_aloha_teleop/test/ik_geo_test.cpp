@@ -103,27 +103,36 @@ int main()
   //   0.0,     0.0,     0.0,     // link_6 -> left_gripper
   //   0.15606, 0.0,     0.0      // link_6 -> tool (default)
   // };
-  double h[24] = {
+  // double h[24] = {
+  //   0.0, 0.0,  1.0,   // joint_0
+  //   0.0, 1.0,  0.0,   // joint_1
+  //   0.0, -1.0, 0.0,   // joint_2
+  //   0.0, -1.0, 0.0,   // joint_3
+  //   0.0, 0.0,  -1.0,  // joint_4
+  //   1.0, 0.0,  0.0,   // joint_5
+  //   0.0, -1.0, 0.0,   // right_gripper
+  //   0.0, 1.0,  0.0    // left_gripper
+  // };
+  // double p[27] = {
+  //   0.0,     0.0,    0.0,      // base -> link_1
+  //   0.02,    0.0,    0.04625,  // link_1 -> link_2
+  //   -0.264,  0.0,    0.0,      // link_2 -> link_3
+  //   0.245,   0.0,    0.06,     // link_3 -> link_4
+  //   0.06775, 0.0,    0.0455,   // link_4 -> link_5
+  //   0.02895, 0.0,    -0.0455,  // link_5 -> link_6 (flange)
+  //   0.0865,  -0.023, 0.0,      // link_6 -> right_gripper
+  //   0.0865,  0.023,  0.0,      // link_6 -> left_gripper
+  //   0.15606, 0.0,    0.0       // link_6 -> tool (default)
+  // };
+  double h[18] = {
     0.0, 0.0,  1.0,   // joint_0
     0.0, 1.0,  0.0,   // joint_1
     0.0, -1.0, 0.0,   // joint_2
     0.0, -1.0, 0.0,   // joint_3
     0.0, 0.0,  -1.0,  // joint_4
-    1.0, 0.0,  0.0,   // joint_5
-    0.0, -1.0, 0.0,   // right_gripper
-    0.0, 1.0,  0.0    // left_gripper
+    1.0, 0.0,  0.0    // joint_5
   };
-  double p[27] = {
-    0.0,     0.0,    0.0,      // base -> link_1
-    0.02,    0.0,    0.04625,  // link_1 -> link_2
-    -0.264,  0.0,    0.0,      // link_2 -> link_3
-    0.245,   0.0,    0.06,     // link_3 -> link_4
-    0.06775, 0.0,    0.0455,   // link_4 -> link_5
-    0.02895, 0.0,    -0.0455,  // link_5 -> link_6 (flange)
-    0.0865,  -0.023, 0.0,      // link_6 -> right_gripper
-    0.0865,  0.023,  0.0,      // link_6 -> left_gripper
-    0.15606, 0.0,    0.0       // link_6 -> tool (default)
-  };
+
   ik::Robot robot = ik::Robot::three_parallel_two_intersecting(h, p);
   // ik::Robot robot = ik::Robot::three_parallel(h, p);
 

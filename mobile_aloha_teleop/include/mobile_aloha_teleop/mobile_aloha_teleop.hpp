@@ -82,13 +82,14 @@ private:
   void sub_base_command(const geometry_msgs::msg::Twist::SharedPtr msg);
   Vec2<double> v_base_des_;  // (v, w) in base frame
 
-  // rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr sub_observation_;
-  // void subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg);
-  // Vec8<double> q_wxai_left_, q_wxai_right_;
-
+  rclcpp::Subscription<sensor_msgs::msg::JointState>::SharedPtr sub_observation_;
+  void subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg);
+  bool observation_received_ = false;  // Flag to check if first observation received
   Vec8<double> q_wxai_left_, q_wxai_right_;
-  Vec3<double> p_wxai_left_, p_wxai_right_;
-  Eigen::Matrix<double, 3, 3> R_wxai_left_, R_wxai_right_;
+  Vec3<double> p_wxai_left_, p_wxai_right_;              // Current pose from observation
+  Vec3<double> p_wxai_left_des_, p_wxai_right_des_;      // Desired pose from twist integration
+  Eigen::Matrix<double, 3, 3> R_wxai_left_, R_wxai_right_;              // Current
+  Eigen::Matrix<double, 3, 3> R_wxai_left_des_, R_wxai_right_des_;      // Desired
   // Vec6<double> q_wxai_left_des_, q_wxai_right_des_;
 
   // Mat68<double> J_wxai_left_, J_wxai_right_;
