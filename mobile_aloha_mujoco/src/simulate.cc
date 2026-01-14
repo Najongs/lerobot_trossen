@@ -2856,38 +2856,43 @@ void Simulate::Render()
     pending_.ui_update_ctrl = false;
   }
 
-  // Update tracking camera to follow mobile_base
+  // Update camera to follow mobile_base with fixed orientation
   if (this->m_ && this->d_)
   {
-    this->cam.type = mjCAMERA_TRACKING;
-    this->cam.trackbodyid = mj_name2id(this->m_, mjOBJ_BODY, "mobile_base");
+    // Use FREE camera mode instead of TRACKING for manual control
+    this->cam.type = mjCAMERA_FREE;
 
-    // Set lookat point to be in front of mobile_base (along x-axis)
-    int base_body_id = this->cam.trackbodyid;
+    int base_body_id = mj_name2id(this->m_, mjOBJ_BODY, "mobile_base");
     if (base_body_id >= 0)
     {
       // Get mobile_base position
       mjtNum * base_pos = this->d_->xpos + 3 * base_body_id;
 
-      // Get mobile_base rotation matrix to find forward direction
-      mjtNum * base_rot = this->d_->xmat + 9 * base_body_id;
+      // Get mobile_base orientation (yaw angle from quaternion)
+      mjtNum * base_quat = this->d_->xquat + 4 * base_body_id;
 
-      // Forward direction is the first column of rotation matrix (x-axis in body frame)
-      mjtNum forward_offset = 10.0;  // 1 meter in front
-      // mjtNum quat[4];
-      // mju_mat2Quat(quat, base_rot);
-      // this->cam.lookat[0] = base_pos[0];
-      // this->cam.lookat[1] = base_pos[1];
-      // this->cam.lookat[2] = base_pos[2];
-      // this->cam.lookat[0] = base_pos[0] + base_rot[0] * forward_offset;
-      // this->cam.lookat[1] = base_pos[1] + base_rot[3] * forward_offset;
-      // this->cam.lookat[2] = base_pos[2] + base_rot[6] * forward_offset;
-      this->cam.elevation = -31.0;
-      this->cam.distance = 2.726;
-      this->cam.azimuth = (this->d_->qpos[2]) * 180.0 / M_PI;
-      // std::cout << "elevation: " << this->cam.elevation << std::endl;
-      // std::cout << "distance: " << this->cam.distance << std::endl;
+      // Convert quaternion to euler angles to get yaw
+      mjtNum euler[3];
+      mju_quat2Vel(euler, base_quat, 1.0);
+      mjtNum base_yaw =
+        atan2(2.0 * (base_quat[0] * base_quat[3] + base_quat[1] * base_quat[2]),
+              1.0 - 2.0 * (base_quat[2] * base_quat[2] + base_quat[3] * base_quat[3]));
+
+      // Set lookat to mobile_base position (slightly above for better view)
+      this->cam.lookat[0] = base_pos[0];
+      this->cam.lookat[1] = base_pos[1];
+      this->cam.lookat[2] = base_pos[2] + 1.0;  // 0.5m above base
+
+      // Set fixed camera parameters (relative to base orientation)
+      this->cam.elevation = -35.0;
+      this->cam.distance = 1.8;
+      this->cam.azimuth = base_yaw * 180.0 / M_PI;  // Follow base yaw with -0.5 degree offset
     }
+    // std::cout << "lookat: " << this->cam.lookat[0] << ", " << this->cam.lookat[1] << ", "
+    //           << this->cam.lookat[2] << std::endl;
+    // std::cout << "elevation: " << this->cam.elevation << std::endl;
+    // std::cout << "distance: " << this->cam.distance << std::endl;
+    // std::cout << "azimuth: " << this->cam.azimuth << std::endl << std::endl;
   }
 
   // render scene
