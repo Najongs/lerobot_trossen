@@ -14,6 +14,8 @@
 
 #include "simulate.h"
 
+#include <iostream>
+
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -2642,6 +2644,8 @@ void Simulate::LoadOnRenderThread()
     mju::strcpy_arr(this->previous_filename, this->filename);
   }
 
+  // Note: Camera tracking is now updated every frame in Render() function
+
   // update scene
   if (!is_passive_)
   {
@@ -2852,8 +2856,90 @@ void Simulate::Render()
     pending_.ui_update_ctrl = false;
   }
 
+  // Update camera to follow mobile_base with fixed orientation
+  if (this->m_ && this->d_)
+  {
+    // Use FREE camera mode instead of TRACKING for manual control
+    this->cam.type = mjCAMERA_FREE;
+
+    int base_body_id = mj_name2id(this->m_, mjOBJ_BODY, "mobile_base");
+    if (base_body_id >= 0)
+    {
+      // Get mobile_base position
+      mjtNum * base_pos = this->d_->xpos + 3 * base_body_id;
+
+      // Get mobile_base orientation (yaw angle from quaternion)
+      mjtNum * base_quat = this->d_->xquat + 4 * base_body_id;
+
+      // Convert quaternion to euler angles to get yaw
+      mjtNum euler[3];
+      mju_quat2Vel(euler, base_quat, 1.0);
+      mjtNum base_yaw =
+        atan2(2.0 * (base_quat[0] * base_quat[3] + base_quat[1] * base_quat[2]),
+              1.0 - 2.0 * (base_quat[2] * base_quat[2] + base_quat[3] * base_quat[3]));
+
+      // Set lookat to mobile_base position (slightly above for better view)
+      this->cam.lookat[0] = base_pos[0];
+      this->cam.lookat[1] = base_pos[1];
+      this->cam.lookat[2] = base_pos[2] + 1.0;  // 0.5m above base
+
+      // Set fixed camera parameters (relative to base orientation)
+      this->cam.elevation = -35.0;
+      this->cam.distance = 1.8;
+      this->cam.azimuth = base_yaw * 180.0 / M_PI;  // Follow base yaw with -0.5 degree offset
+    }
+    // std::cout << "lookat: " << this->cam.lookat[0] << ", " << this->cam.lookat[1] << ", "
+    //           << this->cam.lookat[2] << std::endl;
+    // std::cout << "elevation: " << this->cam.elevation << std::endl;
+    // std::cout << "distance: " << this->cam.distance << std::endl;
+    // std::cout << "azimuth: " << this->cam.azimuth << std::endl << std::endl;
+  }
+
   // render scene
   mjr_render(rect, &this->scn, &this->platform_ui->mjr_context());
+
+  // * Render additional camera viewports
+  if (this->m_ && this->d_)
+  {
+    const char * camera_names[] = { "top_cam", "wrist_cam_left", "wrist_cam_right" };
+    int num_cameras = 3;
+    int camera_width = 320;   // 0.5 * 640
+    int camera_height = 240;  // 0.5 * 480
+
+    for (int i = 0; i < num_cameras; ++i)
+    {
+      // Find camera ID by name
+      int cam_id = mj_name2id(this->m_, mjOBJ_CAMERA, camera_names[i]);
+      if (cam_id < 0)
+        continue;  // Skip if camera not found
+
+      // Calculate viewport position (stack vertically from top)
+      int xpos = 0;
+      int camera_gap = 10;
+      int ypos = rect.height - (i + 1) * (camera_height + camera_gap);
+
+      // Create viewport for this camera
+      mjrRect viewport_cam;
+      viewport_cam.left = xpos;
+      viewport_cam.bottom = ypos;
+      viewport_cam.width = camera_width;
+      viewport_cam.height = camera_height;
+
+      // Create camera object
+      mjvCamera cam_obj;
+      cam_obj.type = mjCAMERA_FIXED;
+      cam_obj.fixedcamid = cam_id;
+
+      // Update scene for this camera
+      mjv_updateScene(this->m_, this->d_, &this->opt, nullptr, &cam_obj, mjCAT_ALL, &this->scn);
+
+      // Render to viewport
+      mjr_render(viewport_cam, &this->scn, &this->platform_ui->mjr_context());
+    }
+
+    // Restore main camera scene
+    mjv_updateScene(this->m_, this->d_, &this->opt, nullptr, &this->cam, mjCAT_ALL, &this->scn);
+  }
 
   // show last loading error
   if (this->load_error[0])
