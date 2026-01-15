@@ -496,33 +496,42 @@ void MobileAlohaTeleop::sub_base_command(const geometry_msgs::msg::Twist::Shared
 
 void MobileAlohaTeleop::sub_joy_command(const sensor_msgs::msg::Joy::SharedPtr msg)
 {
+  // Joystick mapping (Xbox controller)
+  // Axes: 0=LStickX, 1=LStickY, 2=RStickX, 3=RStickY, 4=LT, 5=RT
+  // Buttons: 0=A, 1=B, 2=X, 3=Y, 4=LB, 5=RB, 6=Back, 7=Start, 8=Xbox, 9=LStick, 10=RStick, 11=DpadUp
+  constexpr double kLinScale = 0.1, kAngScale = 0.2;
+  constexpr double kGripperOpen = 0.044, kGripperClose = 0.01;
+
+  // Helper lambdas
+  auto signedBtn = [&](int btn) { return bChangeSign_ ? -msg->buttons[btn] : msg->buttons[btn]; };
+  auto btnPair = [&](int pos, int neg) -> double {
+    return (msg->buttons[pos] > 0) ? 1.0 : (msg->buttons[neg] > 0) ? -1.0 : 0.0;
+  };
+
+  // Sign toggle (Xbox button)
   bChangeSign_ = (msg->buttons[8] > 0);
 
-  double lin_scale(0.1), ang_scale(0.5);
+  // === Left Arm ===
+  V_wxai_left_des_(0) = msg->axes[1];         // LStickY: forward/back
+  V_wxai_left_des_(1) = msg->axes[0];         // LStickX: left/right
+  V_wxai_left_des_(2) = msg->axes[5];         // RT: up/down
+  V_wxai_left_des_(3) = -msg->axes[4];        // LT: pitch
+  V_wxai_left_des_(4) = signedBtn(4);         // LB: roll
+  V_wxai_left_des_(5) = signedBtn(10);        // RStick: yaw
+  V_wxai_left_des_.head(3) *= kLinScale;
+  V_wxai_left_des_.tail(3) *= kAngScale;
+  q_gripper_left_des_ = (msg->buttons[6] > 0) ? kGripperClose : kGripperOpen;  // Back
 
-  V_wxai_left_des_(0) = msg->axes[1];
-  V_wxai_left_des_(1) = msg->axes[0];
-  V_wxai_left_des_(2) = msg->axes[4];
-  V_wxai_left_des_(3) = (bChangeSign_ == false) ? msg->buttons[3] : -msg->buttons[3];
-  V_wxai_left_des_(4) = (bChangeSign_ == false) ? msg->buttons[2] : -msg->buttons[2];
-  V_wxai_left_des_(5) = (bChangeSign_ == false) ? msg->buttons[4] : -msg->buttons[4];
-  V_wxai_left_des_.head(3) *= lin_scale;
-  V_wxai_left_des_.tail(3) *= ang_scale;
-  // Gripper: open (0.044) when button not pressed, close (0.0) when pressed
-  q_gripper_left_des_ = (msg->buttons[6] > 0) ? 0.01 : 0.044;
-  // cout << "V_left: " << V_wxai_left_des_.transpose() << endl;
-
-  V_wxai_right_des_(0) = msg->axes[2];
-  V_wxai_right_des_(1) = msg->axes[3];
-  V_wxai_right_des_(2) = msg->axes[5];
-  V_wxai_right_des_(3) = (bChangeSign_ == false) ? msg->buttons[0] : -msg->buttons[0];
-  V_wxai_right_des_(4) = (bChangeSign_ == false) ? msg->buttons[1] : -msg->buttons[1];
-  V_wxai_right_des_(5) = (bChangeSign_ == false) ? msg->buttons[5] : -msg->buttons[5];
-  V_wxai_right_des_.head(3) *= lin_scale;
-  V_wxai_right_des_.tail(3) *= ang_scale;
-  // Gripper: open (0.044) when button not pressed, close (0.0) when pressed
-  q_gripper_right_des_ = (msg->buttons[7] > 0) ? 0.01 : 0.044;
-  // cout << "V_right: " << V_wxai_right_des_.transpose() << endl << endl;
+  // === Right Arm ===
+  V_wxai_right_des_(0) = msg->axes[2];        // RStickX: forward/back
+  V_wxai_right_des_(1) = msg->axes[3];        // RStickY: left/right
+  V_wxai_right_des_(2) = btnPair(0, 2);       // A/X: up/down
+  V_wxai_right_des_(3) = btnPair(1, 3);       // B/Y: pitch
+  V_wxai_right_des_(4) = signedBtn(5);        // RB: roll
+  V_wxai_right_des_(5) = signedBtn(11);       // DpadUp: yaw
+  V_wxai_right_des_.head(3) *= kLinScale;
+  V_wxai_right_des_.tail(3) *= kAngScale;
+  q_gripper_right_des_ = (msg->buttons[7] > 0) ? kGripperClose : kGripperOpen;  // Start
 }
 
 void MobileAlohaTeleop::subscribe_observation(const sensor_msgs::msg::JointState::SharedPtr msg)
