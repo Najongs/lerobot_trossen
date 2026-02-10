@@ -22,6 +22,11 @@ BASE_MUJOCO_DIM = 3
 GRIPPER_OPEN = 0.02
 GRIPPER_CLOSE = 0.015
 
+# Camera parameters (matching C++ mobile_aloha_mujoco.hpp)
+CAMERA_NAMES = ["top_cam", "wrist_cam_left", "wrist_cam_right"]
+CAMERA_WIDTH = 320
+CAMERA_HEIGHT = 240
+
 
 class MobileAISim:
     def __init__(self, model_path: str | Path = MODEL_XML):
@@ -36,6 +41,9 @@ class MobileAISim:
         self.theta_base_des = 0.0
         self.theta_base_mes = 0.0
         self.dt = self.m.opt.timestep  # 0.002s
+
+        # Camera renderer
+        self.renderer = mujoco.Renderer(self.m, CAMERA_HEIGHT, CAMERA_WIDTH)
 
     def set_action(self, action: np.ndarray):
         """Set 16-dim action from teleop controller."""
@@ -86,6 +94,14 @@ class MobileAISim:
         """Write control to MuJoCo data."""
         self.d.ctrl[:MUJOCO_DIM] = self.mj_action
 
+    def render_cameras(self) -> dict[str, np.ndarray]:
+        """Render all cameras and return RGB images."""
+        images = {}
+        for name in CAMERA_NAMES:
+            self.renderer.update_scene(self.d, camera=name)
+            images[name] = self.renderer.render().copy()
+        return images
+
     def step(self):
         """Single simulation step: unwrap action → write → physics step → read → wrap observation."""
         self.unwrap_action()
@@ -102,7 +118,14 @@ def main():
     sim = MobileAISim()
 
     # Load keyframe (initial pose)
-    mujoco.mj_resetDataKeyframe(sim.m, sim.d, 0)
+    key_id = mujoco.mj_name2id(sim.m, mujoco.mjtObj.mjOBJ_KEY, "home")
+    mujoco.mj_resetDataKeyframe(sim.m, sim.d, key_id)
+    mujoco.mj_forward(sim.m, sim.d)
+
+    # Verify camera rendering
+    images = sim.render_cameras()
+    for name, img in images.items():
+        print(f"  Camera '{name}': {img.shape}")
 
     with mujoco.viewer.launch_passive(sim.m, sim.d) as viewer:
         while viewer.is_running():

@@ -8,6 +8,7 @@ dependencies = [
     "pin",
     "numpy",
     "pygame",
+    "evdev",
 ]
 
 # [project.scripts]
