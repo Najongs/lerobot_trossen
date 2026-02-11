@@ -2935,6 +2935,27 @@ void Simulate::Render()
 
       // Render to viewport
       mjr_render(viewport_cam, &this->scn, &this->platform_ui->mjr_context());
+
+      // Capture pixels to shared buffer for ROS publishing
+      if (i < (int)this->camera_image_buffers_.size())
+      {
+        std::lock_guard<std::mutex> lock(this->camera_image_mtx_);
+        auto & buf = this->camera_image_buffers_[i];
+        if (!buf.rgb.empty())
+        {
+          mjr_readPixels(buf.rgb.data(), nullptr, viewport_cam,
+                         &this->platform_ui->mjr_context());
+          // flip rows (MuJoCo renders bottom-up)
+          int row_size = camera_width * 3;
+          for (int r = 0; r < camera_height / 2; ++r)
+          {
+            unsigned char * top = &buf.rgb[row_size * r];
+            unsigned char * bot = &buf.rgb[row_size * (camera_height - 1 - r)];
+            std::swap_ranges(top, top + row_size, bot);
+          }
+          buf.ready = true;
+        }
+      }
     }
 
     // Restore main camera scene
@@ -3095,6 +3116,18 @@ void Simulate::Render()
 
   // finalize
   this->platform_ui->SwapBuffers();
+}
+
+void Simulate::InitCameraBuffers(int num_cameras, int width, int height)
+{
+  camera_image_buffers_.resize(num_cameras);
+  for (auto & buf : camera_image_buffers_)
+  {
+    buf.rgb.resize(width * height * 3, 0);
+    buf.width = width;
+    buf.height = height;
+    buf.ready = false;
+  }
 }
 
 void Simulate::RenderLoop()

@@ -23,11 +23,13 @@
       rospkgs = pkgs.rosPackages.humble;
       rosPackages = with rospkgs; [
         rclcpp
+        rclpy
         ros-core
         ament-cmake-core
 
         std-msgs
         sensor-msgs
+        cv-bridge
 
         joy
         # keyboard-handler

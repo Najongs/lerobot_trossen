@@ -4,6 +4,7 @@
 #include <rclcpp/rclcpp.hpp>
 
 #include <geometry_msgs/msg/twist.hpp>
+#include <sensor_msgs/msg/image.hpp>
 #include <sensor_msgs/msg/joint_state.hpp>
 
 /* C++ STL */
@@ -47,6 +48,10 @@ private:
   std::vector<std::string> camera_names_ = {"top_cam", "wrist_cam_left", "wrist_cam_right"};
   int camera_width_ = 320;   // 0.5 * 640
   int camera_height_ = 240;  // 0.5 * 480
+
+  //* ----- Camera Image Publishing -----------------------------------------------------------------
+  std::vector<rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr> pub_camera_images_;
+  void publishCameraImages();
 
   //* ----- ROS Interface --------------------------------------------------------------------------
   rclcpp::Rate loop_rate_;

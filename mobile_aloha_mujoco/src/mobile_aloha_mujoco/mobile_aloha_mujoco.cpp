@@ -43,11 +43,21 @@ MobileAlohaMujoco::MobileAlohaMujoco(mj::Simulate * sim, const double Hz)
   obs_.resize(kActionDim);
   mj_obs_.resize(kMujocoDim);
 
+  // * Define Camera Image Publishers (50Hz, published from spinnerLoop)
+  const auto qos_cam = rclcpp::QoS(rclcpp::KeepLast(1), rmw_qos_profile_sensor_data);
+  for (const auto & name : camera_names_)
+  {
+    pub_camera_images_.push_back(
+      this->create_publisher<sensor_msgs::msg::Image>("mobile_aloha/camera/" + name, qos_cam));
+  }
+  sim_->InitCameraBuffers(camera_names_.size(), camera_width_, camera_height_);
+
   RCLCPP_INFO(this->get_logger(), "MobileAlohaMujoco initialized");
 }
 
 void MobileAlohaMujoco::spinnerLoop()
 {
+  int camera_counter = 0;
   while (rclcpp::ok())
   {
     rclcpp::spin_some(this->shared_from_this());
@@ -55,6 +65,14 @@ void MobileAlohaMujoco::spinnerLoop()
 
     this->wrap_observation();
     this->publish_observation();
+
+    // Camera images at ~50Hz (every 10th iteration of 500Hz loop)
+    if (++camera_counter >= 10)
+    {
+      camera_counter = 0;
+      this->publishCameraImages();
+    }
+
     loop_rate_.sleep();
   }
 }
@@ -139,6 +157,38 @@ void MobileAlohaMujoco::wrap_observation()
 double MobileAlohaMujoco::normalize_gripper(const double position)
 {
   return (position - kGripperPositionClose) / (kGripperPositionOpen - kGripperPositionClose);
+}
+
+//* ----- Camera Image Publishing -------------------------------------------------------------------
+
+void MobileAlohaMujoco::publishCameraImages()
+{
+  for (size_t i = 0; i < camera_names_.size(); ++i)
+  {
+    if (i >= sim_->camera_image_buffers_.size())
+      break;
+
+    sensor_msgs::msg::Image msg;
+    {
+      std::lock_guard<std::mutex> lock(sim_->camera_image_mtx_);
+      auto & buf = sim_->camera_image_buffers_[i];
+      if (!buf.ready)
+        continue;
+
+      msg.data.assign(buf.rgb.begin(), buf.rgb.end());
+      msg.height = buf.height;
+      msg.width = buf.width;
+      buf.ready = false;
+    }
+
+    msg.header.stamp = this->now();
+    msg.header.frame_id = camera_names_[i];
+    msg.encoding = "rgb8";
+    msg.is_bigendian = 0;
+    msg.step = msg.width * 3;
+
+    pub_camera_images_[i]->publish(msg);
+  }
 }
 
 //* ----- MuJoCo Interface -------------------------------------------------------------------------
