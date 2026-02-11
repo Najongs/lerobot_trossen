@@ -45,9 +45,9 @@ private:
 
   //* ----- Camera Rendering -----------------------------------------------------------------------
   void renderCameraViewports(mjvScene * scene, mjrContext * context);
-  std::vector<std::string> camera_names_ = {"top_cam", "wrist_cam_left", "wrist_cam_right"};
-  int camera_width_ = 320;   // 0.5 * 640
-  int camera_height_ = 240;  // 0.5 * 480
+  std::vector<std::string> camera_names_ = {"top_cam", "cam_left_wrist", "cam_right_wrist"};
+  int camera_width_ = 320;
+  int camera_height_ = 180;
 
   //* ----- Camera Image Publishing -----------------------------------------------------------------
   std::vector<rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr> pub_camera_images_;

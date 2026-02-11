@@ -95,10 +95,12 @@ void MobileAlohaMujoco::subscribe_action(const sensor_msgs::msg::JointState::Sha
 
 void MobileAlohaMujoco::unwrap_action()
 {
-  // base command (vx, vy, wz) in world frame
-  theta_base_des_ += action_[1] * dt_;
-  mj_action_[0] = action_[0] * std::cos(theta_base_des_);
-  mj_action_[1] = action_[0] * std::sin(theta_base_des_);
+  // base command (vx, vy, wz) in world frame using measured yaw
+  // theta_base_des_ += action_[1] * dt_;
+  // mj_action_[0] = action_[0] * std::cos(theta_base_des_);
+  // mj_action_[1] = action_[0] * std::sin(theta_base_des_);
+  mj_action_[0] = action_[0] * std::cos(theta_base_mes_);
+  mj_action_[1] = action_[0] * std::sin(theta_base_mes_);
   mj_action_[2] = action_[1];
 
   // left wxai arm command
@@ -136,7 +138,8 @@ void MobileAlohaMujoco::publish_observation()
 void MobileAlohaMujoco::wrap_observation()
 {
   // base observation (v, w) in base frame
-  obs_[0] = mj_obs_[0] * std::asin(theta_base_mes_);
+  // obs_[0] = mj_obs_[0] * std::asin(theta_base_mes_);
+  obs_[0] = mj_obs_[0] * std::cos(theta_base_mes_) + mj_obs_[1] * std::sin(theta_base_mes_);
   obs_[1] = mj_obs_[2];
 
   // left wxai arm observation

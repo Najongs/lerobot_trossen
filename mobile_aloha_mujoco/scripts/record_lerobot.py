@@ -37,8 +37,8 @@ FPS = 50
 STATE_DIM = 16  # base(2) + left_arm(6) + left_gripper(1) + right_arm(6) + right_gripper(1)
 ACTION_DIM = 16
 
-CAMERA_NAMES = ["top_cam", "wrist_cam_left", "wrist_cam_right"]
-CAMERA_HEIGHT = 240
+CAMERA_NAMES = ["top_cam", "cam_left_wrist", "cam_right_wrist"]
+CAMERA_HEIGHT = 180
 CAMERA_WIDTH = 320
 
 STATE_MOTOR_NAMES = [

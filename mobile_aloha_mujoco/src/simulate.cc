@@ -2898,45 +2898,39 @@ void Simulate::Render()
   // render scene
   mjr_render(rect, &this->scn, &this->platform_ui->mjr_context());
 
-  // * Render additional camera viewports
+  // * Render camera viewports and capture pixels for ROS publishing
   if (this->m_ && this->d_)
   {
-    const char * camera_names[] = { "top_cam", "wrist_cam_left", "wrist_cam_right" };
+    const char * camera_names[] = { "top_cam", "cam_left_wrist", "cam_right_wrist" };
     int num_cameras = 3;
-    int camera_width = 320;   // 0.5 * 640
-    int camera_height = 240;  // 0.5 * 480
+    int camera_width = 320;
+    int camera_height = 180;
 
     for (int i = 0; i < num_cameras; ++i)
     {
-      // Find camera ID by name
       int cam_id = mj_name2id(this->m_, mjOBJ_CAMERA, camera_names[i]);
       if (cam_id < 0)
-        continue;  // Skip if camera not found
+        continue;
 
-      // Calculate viewport position (stack vertically from top)
+      // Stack viewports vertically from top-left
       int xpos = 0;
       int camera_gap = 10;
       int ypos = rect.height - (i + 1) * (camera_height + camera_gap);
 
-      // Create viewport for this camera
       mjrRect viewport_cam;
       viewport_cam.left = xpos;
       viewport_cam.bottom = ypos;
       viewport_cam.width = camera_width;
       viewport_cam.height = camera_height;
 
-      // Create camera object
       mjvCamera cam_obj;
       cam_obj.type = mjCAMERA_FIXED;
       cam_obj.fixedcamid = cam_id;
 
-      // Update scene for this camera
       mjv_updateScene(this->m_, this->d_, &this->opt, nullptr, &cam_obj, mjCAT_ALL, &this->scn);
-
-      // Render to viewport
       mjr_render(viewport_cam, &this->scn, &this->platform_ui->mjr_context());
 
-      // Capture pixels to shared buffer for ROS publishing
+      // Capture pixels for ROS publishing
       if (i < (int)this->camera_image_buffers_.size())
       {
         std::lock_guard<std::mutex> lock(this->camera_image_mtx_);
@@ -2945,7 +2939,6 @@ void Simulate::Render()
         {
           mjr_readPixels(buf.rgb.data(), nullptr, viewport_cam,
                          &this->platform_ui->mjr_context());
-          // flip rows (MuJoCo renders bottom-up)
           int row_size = camera_width * 3;
           for (int r = 0; r < camera_height / 2; ++r)
           {
