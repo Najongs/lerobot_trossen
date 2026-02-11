@@ -59,7 +59,11 @@ VIDEO_KEYS = [f"observation.images.{name}" for name in CAMERA_NAMES]
 # Video encoding helper
 # ---------------------------------------------------------------------------
 def encode_video_ffmpeg(image_dir: Path, output_path: Path, fps: int, codec: str = "libx264"):
-    """Encode a directory of frame PNGs into an MP4 video using ffmpeg."""
+    """Encode a directory of frame PNGs into an MP4 video using ffmpeg.
+
+    SIGINT is masked during encoding so that Ctrl+C does not kill the ffmpeg
+    subprocess before it can write the MP4 trailer (moov atom).
+    """
     output_path.parent.mkdir(parents=True, exist_ok=True)
 
     cmd = [
@@ -72,9 +76,18 @@ def encode_video_ffmpeg(image_dir: Path, output_path: Path, fps: int, codec: str
         "-crf", "30",
         str(output_path),
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+
+    # Ignore SIGINT in the child process so ffmpeg can finish cleanly
+    prev_handler = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        result = subprocess.run(cmd, capture_output=True, text=True)
+    finally:
+        signal.signal(signal.SIGINT, prev_handler)
+
     if result.returncode != 0:
-        print(f"[WARN] ffmpeg failed: {result.stderr}", file=sys.stderr)
+        print(f"[WARN] ffmpeg failed (rc={result.returncode}): "
+              f"{result.stderr.splitlines()[-1] if result.stderr.strip() else 'unknown'}",
+              file=sys.stderr)
         return False
     return True
 
@@ -376,16 +389,21 @@ class LeRobotRecorderNode(Node):
         if not self.recording:
             return
         self.recording = False
+
+        # Destroy the timer first to prevent _record_frame from firing
+        # while save_episode() is encoding videos.
         if self._frame_timer:
             self._frame_timer.cancel()
             self.destroy_timer(self._frame_timer)
             self._frame_timer = None
+
+        print("[INFO] Encoding videos, please wait...")
         self.writer.save_episode()
         self.get_logger().info("Recording stopped, episode saved")
 
     def _record_frame(self):
         """Called at FPS rate. Samples latest data and adds frame."""
-        if not self.recording:
+        if not self.recording or not self.writer._tmp_dirs:
             return
 
         # Wait until we have at least observation data
@@ -440,12 +458,18 @@ def main():
 
     # Handle Ctrl+C gracefully
     shutdown_requested = False
+    stopping = False  # guard against repeated Ctrl+C during encoding
 
     def signal_handler(sig, frame):
-        nonlocal shutdown_requested
+        nonlocal shutdown_requested, stopping
+        if stopping:
+            # Already stopping — ignore repeated Ctrl+C while encoding
+            return
         if node.recording:
             print("\n[Ctrl+C] Stopping current recording...")
+            stopping = True
             node.stop_recording()
+            stopping = False
             shutdown_requested = True
         else:
             shutdown_requested = True
