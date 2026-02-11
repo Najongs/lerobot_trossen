@@ -2,7 +2,7 @@
   "codebase_version": "v3.0",
   "robot_type": "mobile_aloha",
   "total_episodes": 1,
-  "total_frames": 95,
+  "total_frames": 1874,
   "total_tasks": 1,
   "chunks_size": 1000,
   "data_files_size_in_mb": 100,
@@ -69,8 +69,8 @@
     "observation.images.top_cam": {
       "dtype": "video",
       "shape": [
-        1080,
-        1920,
+        180,
+        320,
         3
       ],
       "names": [
@@ -89,8 +89,8 @@
     "observation.images.cam_left_wrist": {
       "dtype": "video",
       "shape": [
-        1080,
-        1920,
+        180,
+        320,
         3
       ],
       "names": [
@@ -109,8 +109,8 @@
     "observation.images.cam_right_wrist": {
       "dtype": "video",
       "shape": [
-        1080,
-        1920,
+        180,
+        320,
         3
       ],
       "names": [
