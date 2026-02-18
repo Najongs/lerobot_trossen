@@ -9,6 +9,8 @@ dependencies = [
     "numpy",
     "pygame",
     "evdev",
+    "ros-rclpy[fastrtps]>=9.1.2",
+    "ros-std-msgs>=5.5.1",
 ]
 
 # [project.scripts]
