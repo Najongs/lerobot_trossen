@@ -23,15 +23,18 @@
       rospkgs = pkgs.rosPackages.humble;
       rosPackages = with rospkgs; [
         rclcpp
+        rclpy
         ros-core
         ament-cmake-core
 
         std-msgs
         sensor-msgs
+        cv-bridge
 
         joy
         # keyboard-handler
         key-teleop
+        # rqt-image-view
       ];
       
     in
@@ -44,7 +47,15 @@
               # ... other non-ROS packages
               pkgs.eigen
               pkgs.pinocchio
-              
+
+              # Python 3.12 + packages for LeRobot recording scripts
+              (pkgs.python312.withPackages (ps: [
+                ps.pyarrow
+                ps.imageio
+                ps.numpy
+              ]))
+              pkgs.ffmpeg
+
               (rospkgs.buildEnv {
                 paths = rosPackages;
               })

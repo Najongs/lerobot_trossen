@@ -251,6 +251,17 @@ public:
   mjvFigure figsize = {};
   mjvFigure figsensor = {};
 
+  // camera image capture buffers (for ROS publishing from render thread)
+  struct CameraImageBuffer {
+    std::vector<unsigned char> rgb;  // width*height*3
+    int width = 0;
+    int height = 0;
+    bool ready = false;  // protected by camera_image_mtx_
+  };
+  std::vector<CameraImageBuffer> camera_image_buffers_;
+  std::mutex camera_image_mtx_;
+  void InitCameraBuffers(int num_cameras, int width, int height);
+
   // additional user-defined visualization
   mjvScene * user_scn = nullptr;
   mjtByte user_scn_flags_prev_[mjNRNDFLAG];

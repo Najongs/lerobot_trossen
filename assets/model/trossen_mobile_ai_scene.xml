@@ -10,7 +10,8 @@
     </asset>
 
     <visual>
-        <map fogstart="1.5" fogend="5" force="0.1" znear="0.1"/>
+        <!-- znear: near clipping plane distance (meters). 0.001=1mm to avoid clipping close objects on wrist cameras -->
+        <map fogstart="1.5" fogend="5" force="0.1" znear="0.001"/>
         <quality shadowsize="4096" offsamples="4"/>
         <headlight ambient="0.4 0.4 0.4"/>
     </visual>
