@@ -66,7 +66,7 @@ int main(int argc, char ** argv)
 
   //* set robot model file path *//
   std::string root = PROJECT_ROOT_DIR;
-  std::string model_path = root + "/assets/model/mobile_transfer_cube.xml";
+  std::string model_path = root + "/assets/model/mobile_ai_transfer_cube.xml";
   const char * filename = model_path.c_str();
 
   std::thread physics_thread(&MobileAlohaMujoco::physicsThread, node.get(), filename);

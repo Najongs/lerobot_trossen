@@ -1,8 +1,8 @@
 <mujoco>
     <!-- <include file="mobile_aloha.xml"/> -->
-    <!-- <include file="scene.xml"/> -->
+    <include file="scene.xml"/>
     <include file="trossen_mobile_ai.xml"/>
-    <include file="trossen_mobile_ai_scene.xml"/>
+    <!-- <include file="trossen_mobile_ai_scene.xml"/> -->
 
 
     <asset>

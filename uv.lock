@@ -387,7 +387,9 @@ dependencies = [
     { name = "numpy", version = "2.3.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
     { name = "pin" },
     { name = "pygame" },
+    { name = "ros-geometry-msgs" },
     { name = "ros-rclpy", extra = ["fastrtps"] },
+    { name = "ros-sensor-msgs" },
     { name = "ros-std-msgs" },
 ]
 
@@ -398,7 +400,9 @@ requires-dist = [
     { name = "numpy" },
     { name = "pin" },
     { name = "pygame" },
+    { name = "ros-geometry-msgs", specifier = ">=5.5.1" },
     { name = "ros-rclpy", extras = ["fastrtps"], specifier = ">=9.1.2" },
+    { name = "ros-sensor-msgs", specifier = ">=5.5.1" },
     { name = "ros-std-msgs", specifier = ">=5.5.1" },
 ]
 
@@ -942,6 +946,23 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/4c/d9/1be3ea564dbc020a72a1f1f54c2426d41c5d503ad58f0cd3187d163c362c/ros_foonathan_memory_vendor-1.3.1-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:c3585b823ab8a87e8c062a5a66b9e2345c306131c2fb308f27b70eea9e9052a7", size = 266802, upload-time = "2025-10-29T07:14:37.154Z" },
     { url = "https://files.pythonhosted.org/packages/8f/20/abb1fca4ee07489911d4048c45b3aaa6e8a799e9c090abb74a47952a8555/ros_foonathan_memory_vendor-1.3.1-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:75b13e84a78af792a9503726ba25c4671b05d1e5904757fd1e1932d2e9c839bb", size = 267392, upload-time = "2025-11-05T22:24:52.793Z" },
     { url = "https://files.pythonhosted.org/packages/54/c2/13d84854962d2e1cde04cec0ff6281b3dac93ecff2845bd032631e0d526c/ros_foonathan_memory_vendor-1.3.1-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:28ebac5ec96fc5116bc811b5961afd918b7e4bfef4fa15e6402c09e778e05384", size = 267397, upload-time = "2025-11-05T22:28:24.507Z" },
+]
+
+[[package]]
+name = "ros-geometry-msgs"
+version = "5.5.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "ros-rosidl-default-runtime" },
+    { name = "ros-std-msgs" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/48/00/96f72b71e606cdc6e89c993c774d0965c609c6a3b8d885483b6e463f8bed/ros_geometry_msgs-5.5.1-cp310-cp310-manylinux_2_28_x86_64.whl", hash = "sha256:bdc81115ccc8c31bc8c4d0325177be961dd2c4e6dd82192e5026e1d3b7f37642", size = 1253573, upload-time = "2025-11-05T01:15:57.724Z" },
+    { url = "https://files.pythonhosted.org/packages/df/89/803ae1d731566edd6f5c14e09c84a58aedce3b391b36aacc51170365c633/ros_geometry_msgs-5.5.1-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:38d9c5f1afae531f355f59391e23b4d6e079fce43e66d399bf6ac1fad78e2880", size = 1304664, upload-time = "2025-11-05T22:20:24.505Z" },
+    { url = "https://files.pythonhosted.org/packages/00/5d/aed1ec02c9894d94e4335a0e4fa7129cf4eb4d9225a05d423d67a29f7b65/ros_geometry_msgs-5.5.1-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:5d9d3b89d68c0a936defc8a112601b62eb992b986c9520cedd002ca5de3e633e", size = 1298923, upload-time = "2025-11-05T22:24:57.964Z" },
+    { url = "https://files.pythonhosted.org/packages/e4/8a/569ca7728db004e9690fbc46ee44a97251fa67251a1318f306940dc5a5c7/ros_geometry_msgs-5.5.1-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:8459f9239476651fb8c192fd39abfb44bc6ab2981f419f9f6cd9bbaee62ec191", size = 1302551, upload-time = "2025-11-04T18:36:22.988Z" },
+    { url = "https://files.pythonhosted.org/packages/68/3b/e9caa9a94df0e238fa715599ec2df55e40d38d2a83ea55e9501c62c79ea0/ros_geometry_msgs-5.5.1-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:76cb7f12bfb9b56756baf592a5620f234554d6ab3606d765cf825d5dcf30e175", size = 1306754, upload-time = "2025-11-05T22:24:19.425Z" },
+    { url = "https://files.pythonhosted.org/packages/26/7e/2c3226ce3ca49500a2f446f23e0be141915ca5dfc9a33372af679f8b7620/ros_geometry_msgs-5.5.1-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:848e5c0789298eb6bc3c33306f5acebdbc1f52b37794b9a217994c21772fb60e", size = 1312695, upload-time = "2025-11-05T22:22:50.877Z" },
 ]
 
 [[package]]
@@ -1778,6 +1799,25 @@ version = "0.6.3"
 source = { registry = "https://pypi.org/simple" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/61/5a/f8be50f9a7ba8fdc9df92f15fbee9ebdc61b1a72a19383a384e166e0ff0d/ros_rpyutils-0.6.3-py3-none-any.whl", hash = "sha256:b589ea7a1bb63b38aaccdf67ce74eccb96d83ad1394dafdd60796eb684388e08", size = 9892, upload-time = "2025-11-05T01:17:05.369Z" },
+]
+
+[[package]]
+name = "ros-sensor-msgs"
+version = "5.5.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "ros-builtin-interfaces" },
+    { name = "ros-geometry-msgs" },
+    { name = "ros-rosidl-default-runtime" },
+    { name = "ros-std-msgs" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/50/94/c5039c1186a45f5982baa616d027591d6b6f5331cef6e2a7953617d56296/ros_sensor_msgs-5.5.1-cp310-cp310-manylinux_2_28_x86_64.whl", hash = "sha256:459b73a4508040e79f0eae8748aabfba18529b642441041218df293271938c98", size = 1406249, upload-time = "2025-11-05T02:18:34.681Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/e3/4acf618324c108f398b803c301aa267a8ab7f8e1111b1dc5feaf2aea9a6d/ros_sensor_msgs-5.5.1-cp311-cp311-manylinux_2_28_x86_64.whl", hash = "sha256:f4b0e52ed25749faba417178bd5db81c04d19d4b6ab82d134644a3768cdffcfc", size = 1466000, upload-time = "2025-11-05T22:26:29.247Z" },
+    { url = "https://files.pythonhosted.org/packages/89/08/c60435d182a7bf416f4e0851a76d61438f6c67a09e3453cfcb0491ce22c9/ros_sensor_msgs-5.5.1-cp312-cp312-manylinux_2_28_x86_64.whl", hash = "sha256:e2c1bea7d656f3ee12105116bce921dca9c907340d95a3ca7d0324f534f4efb7", size = 1460223, upload-time = "2025-11-05T22:23:15.036Z" },
+    { url = "https://files.pythonhosted.org/packages/77/d2/d7d294f3d48173fa671b02b8bda3bab4a5ee17246cba9fa01103ca566b4d/ros_sensor_msgs-5.5.1-cp313-cp313-manylinux_2_28_x86_64.whl", hash = "sha256:12badbcf05e98d39de710522967239b8215b3a35d2871a6f4e9a770ee4336e67", size = 1464548, upload-time = "2025-11-04T18:36:11.801Z" },
+    { url = "https://files.pythonhosted.org/packages/cf/86/f6b42fe0c87e9b6f02dc2662dd87ac6396f0063941a395ceb267042671e8/ros_sensor_msgs-5.5.1-cp314-cp314-manylinux_2_28_x86_64.whl", hash = "sha256:c16af139228d994410b301c9e026a0f5a70a3c7b1ade8a0959f62537780fe27f", size = 1469618, upload-time = "2025-11-05T22:21:38.586Z" },
+    { url = "https://files.pythonhosted.org/packages/0c/f3/b594525cddce93a3a3740b068eb7cb0d90c90817b14ac28b637a1981dac5/ros_sensor_msgs-5.5.1-cp314-cp314t-manylinux_2_28_x86_64.whl", hash = "sha256:67f80b7f5b48d79e576dc4dd15d4f36a767482d742cea839131ea542a9f94e43", size = 1479128, upload-time = "2025-11-05T22:17:03.003Z" },
 ]
 
 [[package]]

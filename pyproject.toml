@@ -11,6 +11,8 @@ dependencies = [
     "evdev",
     "ros-rclpy[fastrtps]>=9.1.2",
     "ros-std-msgs>=5.5.1",
+    "ros-sensor-msgs>=5.5.1",
+    "ros-geometry-msgs>=5.5.1",
 ]
 
 # [project.scripts]
