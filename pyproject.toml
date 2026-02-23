@@ -1,0 +1,20 @@
+[project]
+name = "kiro-mobile-ai-sim"
+version = "0.1.0"
+description = "Trossen AI simulation workspace"
+requires-python = ">=3.11"
+dependencies = [
+    "trossen-ai-sim",
+    "gym-trossen-ai",
+]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+trossen-ai-sim = { workspace = true }
+gym-trossen-ai = { workspace = true }
+
+# [build-system]
+# requires = ["hatchling"]
+# build-backend = "hatchling.build"
