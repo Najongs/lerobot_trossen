@@ -31,7 +31,11 @@ def main():
     print("  Joystick:   arm control")
     print("  ESC:        quit")
 
-    with mujoco.viewer.launch_passive(sim.model, sim.data) as viewer:
+    with mujoco.viewer.launch_passive(
+        sim.model, sim.data,
+        show_left_ui=False,
+        show_right_ui=False,
+    ) as viewer:
         try:
             wall_start = time.time()
             sim_time = 0.0
