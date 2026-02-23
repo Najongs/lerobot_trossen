@@ -9,7 +9,9 @@ import numpy as np
 from icecream import ic
 
 from trossen_ai_sim.teleop.teleop_mobile import TeleopController
-from trossen_ai_sim.core.constants import CTRL_DT, BASE_MUJOCO_DIM
+from trossen_ai_sim.core.constants import BASE_MUJOCO_DIM
+
+DT = 0.002
 
 
 def main():
@@ -40,7 +42,7 @@ def main():
             step_start = time.time()
             # ic(step_start)
 
-            if not teleop.update(qpos, CTRL_DT):
+            if not teleop.update(qpos, DT):
                 break
 
             action = teleop.action
@@ -71,7 +73,7 @@ def main():
 
             elapsed = time.time() - step_start
             # ic(elapsed)
-            sleep_time = CTRL_DT - elapsed
+            sleep_time = DT - elapsed
             # ic(sleep_time)
             if sleep_time > 0:
                 time.sleep(sleep_time)

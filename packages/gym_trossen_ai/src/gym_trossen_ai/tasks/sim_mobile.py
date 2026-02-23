@@ -17,7 +17,7 @@ from dm_control.suite import base
 #     unnormalize_puppet_gripper_position,
 # )
 from trossen_ai_sim.core.constants import (
-    GYM_DT,
+    DT,
     START_ROBOT_POSE,
     START_ARM_POSE,
     normalize_gripper,
@@ -70,7 +70,7 @@ class MobileBimanualWidowXTask(base.Task):
         normalized_left_gripper_action = action[6]
         normalized_right_gripper_action = action[13]
         base_action = action[14:16]  # linear velocity + angular velocity
-        theta_des = action[15] * GYM_DT  # TODO: Check if this is correct
+        theta_des = action[15] * DT  # TODO: Check if this is correct
         base_action_world = np.array(body_to_world(
             base_action[0], base_action[1], theta_des))
 

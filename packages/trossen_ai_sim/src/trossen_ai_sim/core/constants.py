@@ -23,9 +23,7 @@ URDF_PATH = URDF_DIR / "wxai_base.urdf"
 # ---------------------------------------------------------------------------
 # Simulation timing
 # ---------------------------------------------------------------------------
-SIM_DT = 0.002     # MuJoCo physics timestep (500 Hz)
-CTRL_DT = 0.005    # teleop (200 Hz)
-GYM_DT = 0.02
+DT = 0.02  # timestep at gym env. ! this is different from model.opt.timestep
 
 
 # ---------------------------------------------------------------------------

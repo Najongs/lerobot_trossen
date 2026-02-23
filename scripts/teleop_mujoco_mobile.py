@@ -3,14 +3,16 @@
 
 import time
 
+from icecream import ic
+
 import mujoco.viewer
 
-from trossen_ai_sim.core.constants import CTRL_DT
 from trossen_ai_sim.sim.mujoco_mobile import MobileAISim
 from trossen_ai_sim.teleop.teleop_mobile import TeleopController
 
 
 def main():
+    # Initialize simulator
     sim = MobileAISim()
     sim.load_keyframe("home")
 
@@ -31,22 +33,25 @@ def main():
 
     with mujoco.viewer.launch_passive(sim.model, sim.data) as viewer:
         try:
-            while viewer.is_running():
-                step_start = time.time()
+            wall_start = time.time()
+            sim_time = 0.0
 
+            while viewer.is_running():
                 # Teleop: read inputs -> IK -> action
-                if not teleop.update(sim.qpos, CTRL_DT):
+                if not teleop.update(sim.qpos, sim.dt):
                     break
 
                 # Sim: action -> ctrl -> physics -> observation
                 sim.set_action(teleop.action)
                 sim.step()
+                sim_time += sim.dt
+                # ic(sim_time)
 
                 viewer.sync()
 
-                # Real-time sync
-                elapsed = time.time() - step_start
-                sleep_time = CTRL_DT - elapsed
+                # Real-time sync: sleep until wall-clock catches up to sim time
+                wall_elapsed = time.time() - wall_start
+                sleep_time = sim_time - wall_elapsed
                 if sleep_time > 0:
                     time.sleep(sleep_time)
 

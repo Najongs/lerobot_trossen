@@ -21,7 +21,6 @@ from trossen_ai_sim.core.constants import (
     BASE_LIN_SCALE,
     BASE_MUJOCO_DIM,
     BASE_SMOOTHING_ALPHA,
-    CTRL_DT,
     GRIPPER_CLOSE,
     GRIPPER_OPEN,
     IDX_BASE,
@@ -132,7 +131,7 @@ class TeleopController:
         self._right_ik.init_from_joints(q_right)
 
     # Main update loop
-    def update(self, qpos: np.ndarray, dt: float = CTRL_DT) -> bool:
+    def update(self, qpos: np.ndarray, dt: float) -> bool:
         """Read inputs, solve IK, and update action.
 
         Args:
