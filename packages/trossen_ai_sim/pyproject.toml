@@ -8,6 +8,7 @@ dependencies = [
     "pin",
     "numpy",
     "pygame",
+    "opencv-python",
     "icecream",
     # "evdev",
     # "ros-rclpy[fastrtps]>=9.1.2",
