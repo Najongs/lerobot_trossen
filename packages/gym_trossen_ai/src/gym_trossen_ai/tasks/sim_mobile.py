@@ -1,3 +1,7 @@
+# Originally derived from gym-aloha (https://github.com/huggingface/gym-aloha)
+# Copyright 2024 The Hugging Face team. Licensed under Apache License 2.0.
+# Modified for Trossen AI platform by [Jeongwoo Hong / KIRO].
+
 import collections
 
 import numpy as np
