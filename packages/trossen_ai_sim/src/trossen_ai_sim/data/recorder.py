@@ -99,29 +99,47 @@ class Recorder:
         image_writer_processes: int = 0,
         image_writer_threads: int = 1,
     ):
-        # Fill in video.fps from dataset fps
-        for feat in features.values():
-            if feat.get("video.fps") is None and feat.get("dtype") == "video":
-                feat["video.fps"] = fps
-
         # LeRobot treats `root` as the dataset directory itself.
         # We combine root + repo_id so multiple datasets can coexist.
         ds_root = Path(root) / repo_id if root is not None else None
 
-        # If a previous (incomplete) dataset exists, remove it so create() succeeds.
-        if ds_root is not None and ds_root.exists():
-            shutil.rmtree(ds_root)
+        # A dataset is valid if it has info.json AND at least one saved episode
+        # (episodes dir with parquet files). Otherwise it's incomplete/corrupt.
+        is_valid = False
+        if ds_root is not None and (ds_root / "meta" / "info.json").exists():
+            episodes_dir = ds_root / "meta" / "episodes"
+            is_valid = episodes_dir.exists() and any(episodes_dir.rglob("*.parquet"))
 
-        self._dataset = LeRobotDataset.create(
-            repo_id=repo_id,
-            fps=fps,
-            root=ds_root,
-            robot_type=robot_type,
-            features=features,
-            use_videos=use_videos,
-            image_writer_processes=image_writer_processes,
-            image_writer_threads=image_writer_threads,
-        )
+        if is_valid:
+            # Resume: load existing dataset and append new episodes.
+            self._dataset = LeRobotDataset(
+                repo_id=repo_id,
+                root=ds_root,
+            )
+            self._dataset.start_image_writer(
+                num_processes=image_writer_processes,
+                num_threads=image_writer_threads,
+            )
+        else:
+            # Clean up incomplete dataset if it exists.
+            if ds_root is not None and ds_root.exists():
+                shutil.rmtree(ds_root)
+
+            # Fill in video.fps from dataset fps
+            for feat in features.values():
+                if feat.get("video.fps") is None and feat.get("dtype") == "video":
+                    feat["video.fps"] = fps
+
+            self._dataset = LeRobotDataset.create(
+                repo_id=repo_id,
+                fps=fps,
+                root=ds_root,
+                robot_type=robot_type,
+                features=features,
+                use_videos=use_videos,
+                image_writer_processes=image_writer_processes,
+                image_writer_threads=image_writer_threads,
+            )
         self._camera_keys = [
             k for k in features if k.startswith("observation.images.")
         ]
