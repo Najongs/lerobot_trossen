@@ -4,13 +4,9 @@ Uses Pinocchio for FK and Jacobian computation. Each ArmIK instance
 manages one 6-DOF arm (left or right) with a desired end-effector pose
 that is integrated from twist commands.
 
-Ported from:
-  - C++ mobile_aloha_teleop.cpp (DLS IK, quaternion integration)
-  - Python teleop.py ArmIK class
-
 Usage:
     ik = ArmIK()
-    ik.init_from_joints(q_obs_8d)          # 8D: 6 joints + 2 gripper
+    ik.init_from_joints(q_obs_8d)          # 8-D: 6 joints + 2 gripper
     q_des_6d = ik.update(q_obs_8d, twist_6d, dt)
 """
 
@@ -43,6 +39,7 @@ class ArmIK:
         scale:     IK step scale factor.
     """
 
+    # * ----- Constructor --------------------------------------------------------------------------
     def __init__(
         self,
         urdf_path: str = str(URDF_PATH),
@@ -50,43 +47,87 @@ class ArmIK:
         damping: float = IK_DAMPING,
         scale: float = IK_SCALE,
     ):
-        self.model = pin.buildModelFromUrdf(urdf_path)
-        self.data = self.model.createData()
-        self.ee_frame_id = self.model.getFrameId(ee_frame)
-        self.damping = damping
-        self.scale = scale
+        self._model = pin.buildModelFromUrdf(urdf_path)
+        self._data = self._model.createData()
+        self._ee_frame_id = self._model.getFrameId(ee_frame)
+        self._damping = damping
+        self._scale = scale
 
         # Joint configuration: 6 revolute + 2 prismatic (gripper)
-        self.q = np.zeros(self.model.nq)
+        self._q = np.zeros(self._model.nq)
 
         # Desired EE pose (set on first init)
-        self.p_des = np.zeros(3)
-        self.quat_des = np.array([0.0, 0.0, 0.0, 1.0])  # [x, y, z, w]
+        self._p_des = np.zeros(3)
+        self._quat_des = np.array([0.0, 0.0, 0.0, 1.0])  # [x, y, z, w]
 
         # Current EE pose (from FK)
-        self.p_cur = np.zeros(3)
-        self.R_cur = np.eye(3)
+        self._p_cur = np.zeros(3)
+        self._R_cur = np.eye(3)
 
         self._initialized = False
 
-    def _compute_fk(self):
-        """Run FK and update current EE position/rotation."""
-        pin.forwardKinematics(self.model, self.data, self.q)
-        pin.updateFramePlacements(self.model, self.data)
-        oMf = self.data.oMf[self.ee_frame_id]
-        self.p_cur = oMf.translation.copy()
-        self.R_cur = oMf.rotation.copy()
+    # * ----- Getters ------------------------------------------------------------------------------
+    @property
+    def initialized(self) -> bool:
+        return self._initialized
 
-    def init_from_joints(self, q_obs: np.ndarray):
+    @property
+    def ee_position(self) -> np.ndarray:
+        """Current EE position from FK (read-only copy)."""
+        return self._p_cur.copy()
+
+    @property
+    def ee_rotation(self) -> np.ndarray:
+        """Current EE rotation matrix from FK (read-only copy)."""
+        return self._R_cur.copy()
+
+    @property
+    def desired_position(self) -> np.ndarray:
+        """Desired EE position (read-only copy)."""
+        return self._p_des.copy()
+
+    @property
+    def desired_quaternion(self) -> np.ndarray:
+        """Desired EE quaternion [x, y, z, w] (read-only copy)."""
+        return self._quat_des.copy()
+
+    # * ----- Methods (Internal) -------------------------------------------------------------------
+    def _compute_fk(self) -> None:
+        """Run FK and update current EE pose."""
+        pin.forwardKinematics(self._model, self._data, self._q)
+        pin.updateFramePlacements(self._model, self._data)
+        oMf = self._data.oMf[self._ee_frame_id]
+        self._p_cur = oMf.translation.copy()
+        self._R_cur = oMf.rotation.copy()
+
+    def _compute_error(self) -> np.ndarray:
+        """Compute 6D pose error between desired and current."""
+        pos_error = self._p_des - self._p_cur
+
+        q_current = rotation_to_quat(self._R_cur)
+        q_error = quat_multiply(self._quat_des, quat_conjugate(q_current))
+        ori_error = q_error[:3] * \
+            math.copysign(1.0, q_error[3])  # shortest path
+
+        return np.concatenate([pos_error, ori_error])
+
+    def _solve_dls(self, jacobian: np.ndarray, error: np.ndarray) -> np.ndarray:
+        """Solve Damped Least-Squares: dq = s * J^T (JJ^T + lambda^2 I)^{-1} e."""
+        damping_matrix = np.eye(6) * (self._damping ** 2)
+        JJT = jacobian @ jacobian.T + damping_matrix
+        return self._scale * jacobian.T @ np.linalg.solve(JJT, error)
+
+    # * ----- Methods (Public) ---------------------------------------------------------------------
+    def init_from_joints(self, q_obs: np.ndarray) -> None:
         """Initialize desired pose from observed joint angles.
 
         Args:
             q_obs: 8D joint observation (6 revolute + 2 gripper prismatic).
         """
-        self.q[:] = q_obs
+        self._q[:] = q_obs
         self._compute_fk()
-        self.p_des = self.p_cur.copy()
-        self.quat_des = rotation_to_quat(self.R_cur)
+        self._p_des = self._p_cur.copy()
+        self._quat_des = rotation_to_quat(self._R_cur)
         self._initialized = True
 
     def update(self, q_obs: np.ndarray, twist: np.ndarray, dt: float) -> np.ndarray:
@@ -100,37 +141,25 @@ class ArmIK:
         Returns:
             6D desired joint angles (excludes gripper).
         """
-        self.q[:] = q_obs
+        self._q[:] = q_obs
         self._compute_fk()
 
         if not self._initialized:
             self.init_from_joints(q_obs)
-            return self.q[:6].copy()
+            return self._q[:6].copy()
 
         # Integrate desired pose with twist
-        self.p_des += twist[:3] * dt
-        self.quat_des = integrate_quat(self.quat_des, twist[3:], dt)
+        self._p_des += twist[:3] * dt
+        self._quat_des = integrate_quat(self._quat_des, twist[3:], dt)
 
         # Compute Jacobian (6 x nv), take first 6 columns for 6-DOF joints
-        pin.computeJointJacobians(self.model, self.data, self.q)
+        pin.computeJointJacobians(self._model, self._data, self._q)
         J_full = pin.getFrameJacobian(
-            self.model, self.data, self.ee_frame_id, pin.LOCAL_WORLD_ALIGNED
+            self._model, self._data, self._ee_frame_id, pin.LOCAL_WORLD_ALIGNED
         )
-        J = J_full[:, :6]
+        jacobian = J_full[:, :6]
 
-        # 6D error: position + orientation
-        pos_error = self.p_des - self.p_cur
+        error = self._compute_error()
+        delta_q = self._solve_dls(jacobian, error)
 
-        q_current = rotation_to_quat(self.R_cur)
-        q_error = quat_multiply(self.quat_des, quat_conjugate(q_current))
-        ori_error = q_error[:3] * \
-            math.copysign(1.0, q_error[3])  # shortest path
-
-        error = np.concatenate([pos_error, ori_error])
-
-        # Damped Least-Squares: dq = s * J^T (JJ^T + lambda^2 I)^{-1} e
-        damping_matrix = np.eye(6) * (self.damping ** 2)
-        JJT = J @ J.T + damping_matrix
-        delta_q = self.scale * J.T @ np.linalg.solve(JJT, error)
-
-        return self.q[:6] + delta_q
+        return self._q[:6] + delta_q
