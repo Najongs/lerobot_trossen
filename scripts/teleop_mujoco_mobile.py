@@ -1,20 +1,61 @@
 #!/usr/bin/env python3
-"""Run MuJoCo teleop: keyboard (base) + joystick (arms) with viewer."""
+"""Run MuJoCo teleop: keyboard (base) + joystick (arms) with viewer.
 
+Usage:
+    python teleop_mujoco_mobile.py                  # teleop only (no recording)
+    python teleop_mujoco_mobile.py --record          # teleop + record to LeRobot dataset
+    python teleop_mujoco_mobile.py --record --task "transfer_cube"
+"""
+
+import argparse
 import math
+import signal
 import time
 
 from icecream import ic
 
+import cv2
 import mujoco
 import mujoco.viewer
 import numpy as np
 
+from trossen_ai_sim.core.constants import (
+    ACTION_DIM,
+    ALL_JOINT_NAMES,
+    CAMERA_FPS,
+    CAMERA_NAMES,
+)
 from trossen_ai_sim.sim.mujoco_mobile import MobileAISim
 from trossen_ai_sim.teleop.teleop_mobile import TeleopController
 
+VIEWPORT_SCALE = 0.5  # display at half resolution
+
+
+def show_camera_viewport(images: dict[str, np.ndarray], scale: float = VIEWPORT_SCALE) -> None:
+    """Stack camera images horizontally and display via OpenCV."""
+    frames = []
+    for name, img in images.items():
+        h, w = img.shape[:2]
+        small = cv2.resize(img, (int(w * scale), int(h * scale)))
+        cv2.putText(small, name, (5, 15), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 1)
+        frames.append(small)
+    combined = np.hstack(frames)
+    cv2.imshow("Cameras", cv2.cvtColor(combined, cv2.COLOR_RGB2BGR))
+    cv2.waitKey(1)
+
+
+def parse_args() -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="MuJoCo Mobile AI teleop")
+    parser.add_argument("--record", action="store_true", help="Record to LeRobot dataset")
+    parser.add_argument("--repo-id", default="trossen/mobile_ai_teleop", help="Dataset repo id")
+    parser.add_argument("--task", default="transfer_cube", help="Task description for recording")
+    parser.add_argument("--root", default="data", help="Dataset root directory")
+    return parser.parse_args()
+
 
 def main():
+    args = parse_args()
+
     # Initialize simulator
     sim = MobileAISim()
     sim.load_keyframe("home")
@@ -29,13 +70,48 @@ def main():
     teleop.init()
     teleop.init_from_qpos(sim.qpos)
 
+    # Initialize recorder (optional)
+    recorder = None
+    if args.record:
+        from trossen_ai_sim.data.recorder import Recorder, make_features
+
+        features = make_features(
+            state_dim=ACTION_DIM,
+            action_dim=ACTION_DIM,
+            camera_names=CAMERA_NAMES,
+            state_names=ALL_JOINT_NAMES,
+            action_names=ALL_JOINT_NAMES,
+        )
+        recorder = Recorder(
+            repo_id=args.repo_id,
+            fps=CAMERA_FPS,
+            features=features,
+            root=args.root,
+            robot_type="mobile_ai",
+        )
+        print(f"Recording to: {args.root}/{args.repo_id}")
+
     print("Teleop ready. Focus the pygame window.")
     print("  Arrow keys: base control")
     print("  Joystick:   arm control")
     print("  ESC:        quit")
+    if recorder:
+        print("  Recording is ON")
 
     base_body_id = mujoco.mj_name2id(
         sim.model, mujoco.mjtObj.mjOBJ_BODY, "mobile_base")
+
+    # Catch Ctrl+C gracefully so save_episode() can finish.
+    stop_requested = False
+
+    def _signal_handler(signum, frame):
+        nonlocal stop_requested
+        if stop_requested:
+            raise KeyboardInterrupt  # second Ctrl+C forces exit
+        stop_requested = True
+        print("\nStopping... (press Ctrl+C again to force quit)")
+
+    signal.signal(signal.SIGINT, _signal_handler)
 
     with mujoco.viewer.launch_passive(
         sim.model, sim.data,
@@ -50,8 +126,10 @@ def main():
         try:
             wall_start = time.time()
             sim_time = 0.0
+            step_count = 0
+            cam_interval = max(1, round(1.0 / (CAMERA_FPS * sim.dt)))
 
-            while viewer.is_running():
+            while viewer.is_running() and not stop_requested:
                 # Teleop: read inputs -> IK -> action
                 if not teleop.update(sim.qpos, sim.dt):
                     break
@@ -60,7 +138,7 @@ def main():
                 sim.set_action(teleop.action)
                 sim.step()
                 sim_time += sim.dt
-                # ic(sim_time)
+                step_count += 1
 
                 # Update camera to follow base
                 base_pos = sim.data.xpos[base_body_id]
@@ -72,6 +150,19 @@ def main():
 
                 viewer.sync()
 
+                # Camera viewport + recording at CAMERA_FPS
+                if step_count % cam_interval == 0:
+                    images = sim.render_cameras()
+                    show_camera_viewport(images)
+
+                    if recorder:
+                        recorder.add_frame(
+                            observation=sim.observation,
+                            action=teleop.action,
+                            images=images,
+                            task=args.task,
+                        )
+
                 # Real-time sync: sleep until wall-clock catches up to sim time
                 wall_elapsed = time.time() - wall_start
                 sleep_time = sim_time - wall_elapsed
@@ -79,6 +170,14 @@ def main():
                     time.sleep(sleep_time)
 
         finally:
+            if recorder and recorder.frame_count > 0:
+                print(f"Saving episode ({recorder.frame_count} frames)...")
+                recorder.save_episode()
+                print(f"Saved episode {recorder.num_episodes - 1} "
+                      f"({recorder.dataset.num_frames} total frames)")
+            elif recorder:
+                print("No frames recorded, skipping save.")
+            cv2.destroyAllWindows()
             teleop.cleanup()
 
 

@@ -31,9 +31,8 @@ DT = 0.02  # timestep at gym env. ! this is different from model.opt.timestep
 # ---------------------------------------------------------------------------
 CAMERA_NAMES = ["top_cam", "cam_left_wrist", "cam_right_wrist"]
 CAMERA_WIDTH = 640
-CAMERA_HEIGHT = 360
-CAMERA_FPS = 50       # camera publish rate
-# CONTROL_FPS = 50
+CAMERA_HEIGHT = 480
+CAMERA_FPS = 30
 
 
 # ---------------------------------------------------------------------------

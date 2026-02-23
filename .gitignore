@@ -4,8 +4,8 @@
 # build output
 build/ 
 
-# Data
-data/
+# Data (recorded datasets at project root)
+/data/
 *.mp4
 *.MP4
 

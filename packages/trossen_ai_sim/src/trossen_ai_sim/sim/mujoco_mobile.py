@@ -127,12 +127,12 @@ class MobileAISim:
         # Left arm
         self._mj_ctrl[MJ_IDX_LEFT_ARM] = self._action[IDX_LEFT_ARM]
         self._mj_ctrl[MJ_IDX_LEFT_GRIP_L] = self._action[IDX_LEFT_GRIP]
-        self._mj_ctrl[MJ_IDX_LEFT_GRIP_R] = -self._action[IDX_LEFT_GRIP]
+        self._mj_ctrl[MJ_IDX_LEFT_GRIP_R] = self._action[IDX_LEFT_GRIP]
 
         # Right arm
         self._mj_ctrl[MJ_IDX_RIGHT_ARM] = self._action[IDX_RIGHT_ARM]
         self._mj_ctrl[MJ_IDX_RIGHT_GRIP_L] = self._action[IDX_RIGHT_GRIP]
-        self._mj_ctrl[MJ_IDX_RIGHT_GRIP_R] = -self._action[IDX_RIGHT_GRIP]
+        self._mj_ctrl[MJ_IDX_RIGHT_GRIP_R] = self._action[IDX_RIGHT_GRIP]
 
     def _state_to_obs(self) -> None:
         """Convert MuJoCo state -> 16-D observation.
