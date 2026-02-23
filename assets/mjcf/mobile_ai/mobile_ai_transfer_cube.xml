@@ -6,8 +6,8 @@
 
 
     <asset>
-        <mesh file="tablelegs.obj"/>
-        <mesh file="tabletop.obj"/>
+        <mesh file="meshes/tablelegs.obj"/>
+        <mesh file="meshes/tabletop.obj"/>
         <material name="table" texture="small_meta_table_diffuse"/>
     </asset>
 

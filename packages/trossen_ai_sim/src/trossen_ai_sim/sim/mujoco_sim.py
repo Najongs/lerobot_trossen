@@ -23,7 +23,7 @@ GRIPPER_OPEN = 0.02
 GRIPPER_CLOSE = 0.015
 
 # Camera parameters (matching C++ mobile_aloha_mujoco.hpp)
-CAMERA_NAMES = ["top_cam", "wrist_cam_left", "wrist_cam_right"]
+CAMERA_NAMES = ["top_cam", "cam_left_wrist", "cam_right_wrist"]
 CAMERA_WIDTH = 320
 CAMERA_HEIGHT = 240
 
@@ -77,12 +77,14 @@ class MobileAISim:
         # Left arm (6 joints)
         self.observation[2:8] = self.mj_obs[3:9]
         # Left gripper (normalized)
-        self.observation[8] = (self.mj_obs[9] - GRIPPER_CLOSE) / (GRIPPER_OPEN - GRIPPER_CLOSE)
+        self.observation[8] = (
+            self.mj_obs[9] - GRIPPER_CLOSE) / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
         # Right arm (6 joints)
         self.observation[9:15] = self.mj_obs[11:17]
         # Right gripper (normalized)
-        self.observation[15] = (self.mj_obs[17] - GRIPPER_CLOSE) / (GRIPPER_OPEN - GRIPPER_CLOSE)
+        self.observation[15] = (
+            self.mj_obs[17] - GRIPPER_CLOSE) / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
     def read(self):
         """Read state from MuJoCo data."""

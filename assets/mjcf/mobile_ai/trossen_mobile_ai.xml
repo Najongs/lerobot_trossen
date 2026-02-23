@@ -1,15 +1,17 @@
 <mujoco model="trossen_mobile_ai">
-  <compiler angle="radian" meshdir="assets" texturedir="assets" autolimits="true" inertiafromgeom="auto" inertiagrouprange="4 5"/>
+  <!-- <compiler angle="radian" meshdir="assets" texturedir="assets" autolimits="true" inertiafromgeom="auto" inertiagrouprange="4 5"/> -->
+  <compiler angle="radian" meshdir="../../" texturedir="../../" autolimits="true" inertiafromgeom="auto" inertiagrouprange="4 5"/>
 
   <option cone="elliptic" impratio="10"/>
 
   <asset>
     <texture type="2d" file="materials/1k_textures/trossen_BaseColor.png"/>
+    <!-- <texture type="2d" file="1k_textures/trossen_BaseColor.png"/> -->
     <material name="trossen_material" texture="trossen_BaseColor"/>
     <material name="white" rgba="1 1 1 1"/>
     <material name="black" rgba="0.15 0.15 0.15 1"/>
 
-    <mesh name="mobile_base"        file="mobile_base.stl" scale="0.001 0.001 0.001" />
+    <mesh name="mobile_base"        file="meshes/mobile_base.stl" scale="0.001 0.001 0.001" />
     <mesh name="base_link"          file="meshes/base_link.obj" />
     <mesh name="link_1"             file="meshes/link_1.obj" />
     <mesh name="link_2"             file="meshes/link_2.obj" />
