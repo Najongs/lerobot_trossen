@@ -1,9 +1,6 @@
 """MuJoCo simulation for Trossen Mobile AI platform."""
 
-import time
-
 import mujoco
-import mujoco.viewer
 import numpy as np
 
 from trossen_ai_sim.core.constants import (
@@ -14,7 +11,6 @@ from trossen_ai_sim.core.constants import (
     CAMERA_HEIGHT,
     CAMERA_NAMES,
     CAMERA_WIDTH,
-    CTRL_DT,
     GRIPPER_CLOSE,
     GRIPPER_OPEN,
     IDX_BASE,
@@ -31,7 +27,6 @@ from trossen_ai_sim.core.constants import (
     MJ_IDX_RIGHT_GRIP_R,
 )
 from trossen_ai_sim.core.base_kinematics import body_to_world, world_to_body
-from trossen_ai_sim.teleop.teleop_mobile import TeleopController
 
 MODEL_XML = MJCF_DIR / "mobile_ai" / "mobile_ai_transfer_cube.xml"
 
@@ -163,54 +158,3 @@ class MobileAISim:
         self._observation[IDX_RIGHT_GRIP] = (
             self._data.qpos[BASE_MUJOCO_DIM + 14] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
-
-
-def main():
-    print(f"MuJoCo version: {mujoco.__version__}")
-    print(f"Loading model: {MODEL_XML}")
-
-    sim = MobileAISim()
-    sim.load_keyframe("home")
-
-    # Verify camera rendering
-    images = sim.render_cameras()
-    for name, img in images.items():
-        print(f"  Camera '{name}': {img.shape}")
-
-    # Initialize teleop
-    teleop = TeleopController()
-    teleop.init()
-    teleop.init_from_qpos(sim.qpos)
-
-    print("Teleop ready. Focus the pygame window.")
-    print("  Arrow keys: base control")
-    print("  Joystick: arm control")
-    print("  ESC: quit")
-
-    with mujoco.viewer.launch_passive(sim.model, sim.data) as viewer:
-        try:
-            while viewer.is_running():
-                step_start = time.time()
-
-                # Teleop: read inputs -> IK -> action
-                if not teleop.update(sim.qpos, CTRL_DT):
-                    break
-
-                # Sim: action -> ctrl -> physics -> observation
-                sim.set_action(teleop.action)
-                sim.step()
-
-                viewer.sync()
-
-                # Real-time sync
-                elapsed = time.time() - step_start
-                sleep_time = CTRL_DT - elapsed
-                if sleep_time > 0:
-                    time.sleep(sleep_time)
-
-        finally:
-            teleop.cleanup()
-
-
-if __name__ == "__main__":
-    main()
