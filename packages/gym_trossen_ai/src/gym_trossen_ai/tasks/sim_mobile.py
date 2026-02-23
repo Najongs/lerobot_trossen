@@ -13,7 +13,7 @@ from dm_control.suite import base
 #     unnormalize_puppet_gripper_position,
 # )
 from trossen_ai_sim.core.constants import (
-    CTRL_DT,
+    GYM_DT,
     START_ROBOT_POSE,
     START_ARM_POSE,
     normalize_gripper,
@@ -66,9 +66,9 @@ class MobileBimanualWidowXTask(base.Task):
         normalized_left_gripper_action = action[6]
         normalized_right_gripper_action = action[13]
         base_action = action[14:16]  # linear velocity + angular velocity
-        theta_des = action[15] * CTRL_DT  # TODO: Check if this is correct
-        base_action_world = body_to_world(
-            base_action[0], base_action[1], theta_des)
+        theta_des = action[15] * GYM_DT  # TODO: Check if this is correct
+        base_action_world = np.array(body_to_world(
+            base_action[0], base_action[1], theta_des))
 
         left_gripper_action = unnormalize_gripper(
             normalized_left_gripper_action)
@@ -145,8 +145,8 @@ class MobileBimanualWidowXTask(base.Task):
         base_qvel_raw = qvel_raw[:3]
         theta = qpos_raw[2]
         # TODO: Check if this is correct
-        base_vel_local = world_to_body(
-            base_qvel_raw[0], base_qvel_raw[1], base_qvel_raw[2], theta)
+        base_vel_local = np.array(world_to_body(
+            base_qvel_raw[0], base_qvel_raw[1], base_qvel_raw[2], theta))
         return base_vel_local
 
     @staticmethod
@@ -164,9 +164,9 @@ class MobileBimanualWidowXTask(base.Task):
         obs["images"]["top"] = physics.render(
             height=480, width=640, camera_id="top_cam")
         obs["images"]["left_wrist"] = physics.render(
-            height=480, width=640, camera_id="wrist_cam_left")
+            height=480, width=640, camera_id="cam_left_wrist")
         obs["images"]["right_wrist"] = physics.render(
-            height=480, width=640, camera_id="wrist_cam_right")
+            height=480, width=640, camera_id="cam_right_wrist")
 
         return obs
 

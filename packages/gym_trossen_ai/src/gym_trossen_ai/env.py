@@ -15,7 +15,7 @@ from dm_control.rl import control
 # )
 from trossen_ai_sim.core.constants import (
     MJCF_DIR,
-    CTRL_DT,
+    GYM_DT,
     BASE_JOINT_NAMES,
     ARM_JOINT_NAMES,
 )
@@ -159,7 +159,7 @@ class MobileAiEnv(gym.Env):
             raise NotImplementedError(task_name)
 
         env = control.Environment(
-            physics, task, time_limit, control_timestep=CTRL_DT, n_sub_steps=None, flat_observation=False)
+            physics, task, time_limit, control_timestep=GYM_DT, n_sub_steps=None, flat_observation=False)
         return env
 
     # TODO: Check if this is correct. --------------------------------------
