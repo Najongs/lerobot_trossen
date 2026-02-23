@@ -12,7 +12,7 @@ import pinocchio as pin
 import pygame
 from evdev import InputDevice, ecodes, list_devices
 
-from mobile_ai_sim.sim import (
+from trossen_ai_sim.sim import (
     ACTION_DIM,
     ASSETS_DIR,
     BASE_MUJOCO_DIM,
@@ -218,7 +218,8 @@ class ArmIK:
 
         # q_error = q_desired * q_current^{-1}
         # quaternion inverse: conjugate for unit quaternion [x,y,z,w] → [-x,-y,-z,w]
-        q_cur_inv = np.array([-q_current[0], -q_current[1], -q_current[2], q_current[3]])
+        q_cur_inv = np.array(
+            [-q_current[0], -q_current[1], -q_current[2], q_current[3]])
         q_error = _quat_multiply(q_desired, q_cur_inv)
 
         # Sign correction: ensure shortest path
@@ -262,47 +263,47 @@ class EvdevJoystick:
     Button indices match ROS2 joy node for PS3 controller.
     """
 
-    # evdev ABS codes → ROS2 joy axes index
-    _ABS_MAP = {
-        ecodes.ABS_X: 0,    # Left stick X
-        ecodes.ABS_Y: 1,    # Left stick Y
-        ecodes.ABS_RX: 2,   # Right stick X (code 3)
-        ecodes.ABS_RY: 3,   # Right stick Y (code 4)
-        ecodes.ABS_Z: 4,    # L2 trigger (code 2)
-        ecodes.ABS_RZ: 5,   # R2 trigger (code 5)
-    }
+    # # evdev ABS codes → ROS2 joy axes index
+    # _ABS_MAP = {
+    #     ecodes.ABS_X: 0,    # Left stick X
+    #     ecodes.ABS_Y: 1,    # Left stick Y
+    #     ecodes.ABS_RX: 2,   # Right stick X (code 3)
+    #     ecodes.ABS_RY: 3,   # Right stick Y (code 4)
+    #     ecodes.ABS_Z: 4,    # L2 trigger (code 2)
+    #     ecodes.ABS_RZ: 5,   # R2 trigger (code 5)
+    # }
 
-    # evdev BTN codes → ROS2 joy buttons index
-    # Generic HID gamepad (BTN_TRIGGER=288 series) and
-    # standard gamepad (BTN_SOUTH=304 series) both supported.
-    _BTN_MAP = {
-        # Generic HID gamepad (e.g. "USB Gamepad")
-        ecodes.BTN_TRIGGER: 0,   # 1 (Cross/A)       code 288
-        ecodes.BTN_THUMB: 1,     # 2 (Circle/B)      code 289
-        ecodes.BTN_THUMB2: 2,    # 3 (Square/X)      code 290
-        ecodes.BTN_TOP: 3,       # 4 (Triangle/Y)    code 291
-        ecodes.BTN_TOP2: 4,      # L1 (LB)           code 292
-        ecodes.BTN_PINKIE: 5,    # R1 (RB)           code 293
-        ecodes.BTN_BASE: 6,      # L2 digital        code 294
-        ecodes.BTN_BASE2: 7,     # R2 digital        code 295
-        ecodes.BTN_BASE3: 8,     # SELECT            code 296
-        ecodes.BTN_BASE4: 9,     # START             code 297
-        ecodes.BTN_BASE5: 10,    # L3                code 298
-        ecodes.BTN_BASE6: 11,    # R3                code 299
-        # Standard gamepad (e.g. DualShock, Xbox)
-        ecodes.BTN_SOUTH: 0,     # Cross/A           code 304
-        ecodes.BTN_EAST: 1,      # Circle/B          code 305
-        ecodes.BTN_WEST: 2,      # Square/X          code 308
-        ecodes.BTN_NORTH: 3,     # Triangle/Y        code 307
-        ecodes.BTN_TL: 4,        # L1 (LB)           code 310
-        ecodes.BTN_TR: 5,        # R1 (RB)           code 311
-        ecodes.BTN_TL2: 6,       # L2 digital        code 312
-        ecodes.BTN_TR2: 7,       # R2 digital        code 313
-        ecodes.BTN_SELECT: 8,    # SELECT            code 314
-        ecodes.BTN_START: 9,     # START             code 315
-        ecodes.BTN_THUMBL: 10,   # L3                code 317
-        ecodes.BTN_THUMBR: 11,   # R3                code 318
-    }
+    # # evdev BTN codes → ROS2 joy buttons index
+    # # Generic HID gamepad (BTN_TRIGGER=288 series) and
+    # # standard gamepad (BTN_SOUTH=304 series) both supported.
+    # _BTN_MAP = {
+    #     # Generic HID gamepad (e.g. "USB Gamepad")
+    #     ecodes.BTN_TRIGGER: 0,   # 1 (Cross/A)       code 288
+    #     ecodes.BTN_THUMB: 1,     # 2 (Circle/B)      code 289
+    #     ecodes.BTN_THUMB2: 2,    # 3 (Square/X)      code 290
+    #     ecodes.BTN_TOP: 3,       # 4 (Triangle/Y)    code 291
+    #     ecodes.BTN_TOP2: 4,      # L1 (LB)           code 292
+    #     ecodes.BTN_PINKIE: 5,    # R1 (RB)           code 293
+    #     ecodes.BTN_BASE: 6,      # L2 digital        code 294
+    #     ecodes.BTN_BASE2: 7,     # R2 digital        code 295
+    #     ecodes.BTN_BASE3: 8,     # SELECT            code 296
+    #     ecodes.BTN_BASE4: 9,     # START             code 297
+    #     ecodes.BTN_BASE5: 10,    # L3                code 298
+    #     ecodes.BTN_BASE6: 11,    # R3                code 299
+    #     # Standard gamepad (e.g. DualShock, Xbox)
+    #     ecodes.BTN_SOUTH: 0,     # Cross/A           code 304
+    #     ecodes.BTN_EAST: 1,      # Circle/B          code 305
+    #     ecodes.BTN_WEST: 2,      # Square/X          code 308
+    #     ecodes.BTN_NORTH: 3,     # Triangle/Y        code 307
+    #     ecodes.BTN_TL: 4,        # L1 (LB)           code 310
+    #     ecodes.BTN_TR: 5,        # R1 (RB)           code 311
+    #     ecodes.BTN_TL2: 6,       # L2 digital        code 312
+    #     ecodes.BTN_TR2: 7,       # R2 digital        code 313
+    #     ecodes.BTN_SELECT: 8,    # SELECT            code 314
+    #     ecodes.BTN_START: 9,     # START             code 315
+    #     ecodes.BTN_THUMBL: 10,   # L3                code 317
+    #     ecodes.BTN_THUMBR: 11,   # R3                code 318
+    # }
 
     def __init__(self, device_path: str | None = None):
         self.dev: InputDevice | None = None
@@ -326,7 +327,8 @@ class EvdevJoystick:
             self._read_absinfo()
             print(f"Joystick (evdev): {self.name}")
             print(f"  Device: {path}")
-            print(f"  Axes: {len(self._abs_min)}, Buttons: {sum(1 for c in self._BTN_MAP if self.dev.absinfo(c) is not None or True)}")
+            print(
+                f"  Axes: {len(self._abs_min)}, Buttons: {sum(1 for c in self._BTN_MAP if self.dev.absinfo(c) is not None or True)}")
         except (FileNotFoundError, PermissionError) as e:
             print(f"Failed to open {path}: {e}")
             self.dev = None
@@ -340,14 +342,16 @@ class EvdevJoystick:
                 has_abs = ecodes.EV_ABS in caps
                 has_key = ecodes.EV_KEY in caps
                 if has_abs and has_key:
-                    abs_codes = [a[0] if isinstance(a, tuple) else a for a in caps[ecodes.EV_ABS]]
+                    abs_codes = [a[0] if isinstance(
+                        a, tuple) else a for a in caps[ecodes.EV_ABS]]
                     # Must have at least sticks (ABS_X, ABS_Y)
                     if ecodes.ABS_X in abs_codes and ecodes.ABS_Y in abs_codes:
                         self.dev = dev
                         self.name = dev.name
                         self._read_absinfo()
                         n_axes = len(self._abs_min)
-                        n_btns = sum(1 for c in caps.get(ecodes.EV_KEY, []) if c in self._BTN_MAP)
+                        n_btns = sum(1 for c in caps.get(
+                            ecodes.EV_KEY, []) if c in self._BTN_MAP)
                         print(f"Joystick (evdev): {self.name}")
                         print(f"  Device: {path}")
                         print(f"  Axes: {n_axes}, Buttons: {n_btns}")
@@ -491,7 +495,8 @@ class TeleopController:
         js = self.joystick
         js.poll()
 
-        axes = js.axes       # 6 axes: [LStickX, LStickY, RStickX, RStickY, L2, R2]
+        # 6 axes: [LStickX, LStickY, RStickX, RStickY, L2, R2]
+        axes = js.axes
         buttons = js.buttons  # 12 buttons matching ROS2 joy node indices
 
         def signed_btn(i: int) -> float:

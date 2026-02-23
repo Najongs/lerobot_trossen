@@ -13,7 +13,7 @@ import numpy as np
 # Paths
 # ---------------------------------------------------------------------------
 # Project root: kiro-mobile-ai-sim/
-PROJECT_ROOT = Path(__file__).resolve().parents[3]
+PROJECT_ROOT = Path(__file__).resolve().parents[5]
 ASSETS_DIR = PROJECT_ROOT / "assets"
 MJCF_DIR = ASSETS_DIR / "mjcf"
 URDF_DIR = ASSETS_DIR / "urdf"
@@ -164,6 +164,11 @@ GRIPPER_CLOSE = 0.005
 def normalize_gripper(pos: float) -> float:
     """MuJoCo gripper position → normalized [0, 1] (0=close, 1=open)."""
     return (pos - GRIPPER_CLOSE) / (GRIPPER_OPEN - GRIPPER_CLOSE)
+
+
+def normalize_gripper_vel(vel: float) -> float:
+    """MuJoCo gripper velocity → normalized [0, 1] (0=close, 1=open)."""
+    return vel / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
 
 def unnormalize_gripper(norm: float) -> float:

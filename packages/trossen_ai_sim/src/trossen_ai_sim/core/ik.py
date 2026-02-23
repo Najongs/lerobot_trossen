@@ -19,8 +19,8 @@ import math
 import numpy as np
 import pinocchio as pin
 
-from mobile_ai_sim.core.constants import IK_DAMPING, IK_SCALE, URDF_PATH
-from mobile_ai_sim.core.orientation import (
+from trossen_ai_sim.core.constants import IK_DAMPING, IK_SCALE, URDF_PATH
+from trossen_ai_sim.core.orientation import (
     integrate_quat,
     quat_conjugate,
     quat_multiply,
@@ -123,7 +123,8 @@ class ArmIK:
 
         q_current = rotation_to_quat(self.R_cur)
         q_error = quat_multiply(self.quat_des, quat_conjugate(q_current))
-        ori_error = q_error[:3] * math.copysign(1.0, q_error[3])  # shortest path
+        ori_error = q_error[:3] * \
+            math.copysign(1.0, q_error[3])  # shortest path
 
         error = np.concatenate([pos_error, ori_error])
 
