@@ -1,8 +1,11 @@
-"""Constants for Trossen Mobile AI platform.
+"""Constants for Trossen AI platforms (Mobile AI + Stationary AI).
 
 Consolidates parameters from:
   - gym-mobile-aloha constants (joint names, action names)
   - sim.py / teleop.py (camera, IK, base control params)
+
+Mobile AI constants use bare names (ACTION_DIM, IDX_*, MJ_IDX_*).
+Stationary AI constants use ST_ prefix (ST_ACTION_DIM, ST_IDX_*, ST_MJ_IDX_*).
 """
 
 from pathlib import Path
@@ -190,3 +193,64 @@ IK_DAMPING = 0.05
 IK_SCALE = 1.0
 IK_LIN_SCALE = 0.1   # joystick linear velocity scaling
 IK_ANG_SCALE = 0.2   # joystick angular velocity scaling
+
+
+# ===========================================================================
+# Stationary AI platform constants
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# Camera parameters (Stationary AI)
+# ---------------------------------------------------------------------------
+ST_CAMERA_NAMES = ["top_cam", "bottom_cam", "cam_left_wrist", "cam_right_wrist"]
+
+# ---------------------------------------------------------------------------
+# Action / observation dimensions (Stationary AI — no base)
+# ---------------------------------------------------------------------------
+# Action space: 6(left arm) + 1(left gripper) + 6(right arm) + 1(right gripper) = 14
+ST_ACTION_DIM = 14
+
+# MuJoCo control space: 6(left arm) + 2(left gripper) + 6(right arm) + 2(right gripper) = 16
+ST_MUJOCO_DIM = 16
+
+# ---------------------------------------------------------------------------
+# Action vector layout (Stationary AI):
+#   [left_arm(6) | left_grip(1) | right_arm(6) | right_grip(1)]
+# ---------------------------------------------------------------------------
+# fmt: off
+ST_IDX_LEFT_ARM    = slice(0, 6)    # action[0:6]
+ST_IDX_LEFT_GRIP   = 6              # action[6]
+ST_IDX_RIGHT_ARM   = slice(7, 13)   # action[7:13]
+ST_IDX_RIGHT_GRIP  = 13             # action[13]
+# fmt: on
+
+# MuJoCo ctrl layout (Stationary AI):
+#   [left_arm(6) | left_grip_L(1) | left_grip_R(1) | right_arm(6) | right_grip_L(1) | right_grip_R(1)]
+# fmt: off
+ST_MJ_IDX_LEFT_ARM     = slice(0, 6)    # ctrl[0:6]
+ST_MJ_IDX_LEFT_GRIP_L  = 6              # ctrl[6]
+ST_MJ_IDX_LEFT_GRIP_R  = 7              # ctrl[7]
+ST_MJ_IDX_RIGHT_ARM    = slice(8, 14)   # ctrl[8:14]
+ST_MJ_IDX_RIGHT_GRIP_L = 14             # ctrl[14]
+ST_MJ_IDX_RIGHT_GRIP_R = 15             # ctrl[15]
+# fmt: on
+
+# ---------------------------------------------------------------------------
+# Joint names (Stationary AI — for LeRobot schema)
+# ---------------------------------------------------------------------------
+ST_ARM_JOINT_NAMES = [
+    "left_joint_0",
+    "left_joint_1",
+    "left_joint_2",
+    "left_joint_3",
+    "left_joint_4",
+    "left_joint_5",
+    "left_gripper",
+    "right_joint_0",
+    "right_joint_1",
+    "right_joint_2",
+    "right_joint_3",
+    "right_joint_4",
+    "right_joint_5",
+    "right_gripper",
+]

@@ -15,6 +15,6 @@
     <!-- TODO: Add sensors here if necessary -->
 
     <keyframe>
-        <key qpos="0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  0.15 0.0 0.05 1 0 0 0"/>
+        <key name="home" qpos="0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  0.15 0.0 0.05 1 0 0 0"/>
     </keyframe>
 </mujoco>
