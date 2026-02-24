@@ -1,0 +1,26 @@
+[project]
+name = "kiro-mobile-ai-sim"
+version = "0.1.0"
+description = "Trossen AI simulation workspace"
+requires-python = ">=3.11"
+dependencies = [
+    "trossen-ai-sim",
+    "gym-trossen-ai",
+    "lerobot>=0.4.3",
+]
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+trossen-ai-sim = { workspace = true }
+gym-trossen-ai = { workspace = true }
+
+# lerobot depends on opencv-python-headless (no GUI / no imshow).
+# Force it to resolve as opencv-python instead, which has GUI support.
+[tool.uv]
+override-dependencies = ["opencv-python-headless ; sys_platform == 'never'"]
+
+# [build-system]
+# requires = ["hatchling"]
+# build-backend = "hatchling.build"

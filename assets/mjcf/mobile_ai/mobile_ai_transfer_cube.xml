@@ -1,0 +1,61 @@
+<mujoco>
+    <!-- <include file="mobile_aloha.xml"/> -->
+    <include file="scene.xml"/>
+    <include file="trossen_mobile_ai.xml"/>
+    <!-- <include file="trossen_mobile_ai_scene.xml"/> -->
+
+
+    <asset>
+        <mesh file="meshes/tablelegs.obj"/>
+        <mesh file="meshes/tabletop.obj"/>
+        <material name="table" texture="small_meta_table_diffuse"/>
+    </asset>
+
+    <worldbody>
+        <!-- * Table -->
+        <!-- TODO: Increase table height -->
+        <geom type="box" size="0.8 0.5 0.2" pos="2 3 0.2" rgba="0.7 0.7 0.7 1" condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.005 0.0001" />
+        <geom mesh="tabletop" material="table" class="visual" pos="2 3 0.2" quat="1 0 0 1"/>
+        <geom mesh="tablelegs" material="table" class="visual" pos="2 3 0.2" quat="1 0 0 1"/>
+        <!-- <geom name="table" pos="0 0 -0.1009" size="0.61 0.37 0.1" type="box" class="collision"/> -->
+        <geom name="table" pos="2 3 0.93" size="0.61 0.37 0.02" type="box" class="collision"/>
+
+        <!-- * Objects on the table -->
+        <body name="box" pos="2.2 3 0.97">
+            <joint name="red_box_joint" type="free" frictionloss="0.01" />
+            <inertial pos="0 0 0" mass="0.05" diaginertia="0.002 0.002 0.002" />
+            <geom name="red_box" type="box" size="0.02 0.02 0.02" rgba="1 0 0 1" condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.005 0.0001" />
+        </body>
+    </worldbody>
+
+    <!-- <actuator>
+        <velocity ctrllimited="true" ctrlrange="-10 10"         joint="mobile_base/linvel_x"        kv="800"    user="1" forcelimited="true" forcerange="-150 150"/>
+        <velocity ctrllimited="true" ctrlrange="-10 10"         joint="mobile_base/linvel_y"        kv="800"    user="1" forcelimited="true" forcerange="-150 150"/>
+        <velocity ctrllimited="true" ctrlrange="-10 10"         joint="mobile_base/angvel_z"        kv="800"    user="1" forcelimited="true" forcerange="-150 150"/>
+
+        <position ctrllimited="true" ctrlrange="-3.1416 3.1416" joint="wxai_left/joint_0"           kp="800"    user="1" forcelimited="true" forcerange="-150 150"/>
+        <position ctrllimited="true" ctrlrange="0 3.1416"       joint="wxai_left/joint_1"           kp="1600"   user="1" forcelimited="true" forcerange="-300 300"/>
+        <position ctrllimited="true" ctrlrange="0 2.3562"       joint="wxai_left/joint_2"           kp="800"    user="1" forcelimited="true" forcerange="-100 100"/>
+        <position ctrllimited="true" ctrlrange="-1.5708 1.5708" joint="wxai_left/joint_3"           kp="10"     user="1"/>
+        <position ctrllimited="true" ctrlrange="-1.5708 1.5708" joint="wxai_left/joint_4"           kp="50"     user="1"/>
+        <position ctrllimited="true" ctrlrange="-3.1416 3.1416" joint="wxai_left/joint_5"           kp="20"     user="1"/>
+        <position ctrllimited="true" ctrlrange="0 0.02"         joint="wxai_left/gripper_left"      kp="200"    user="1"/>
+        <position ctrllimited="true" ctrlrange="-0.02 0"        joint="wxai_left/gripper_right"     kp="200"    user="1"/>
+
+        <position ctrllimited="true" ctrlrange="-3.1416 3.1416" joint="wxai_right/joint_0"          kp="800"    user="1" forcelimited="true" forcerange="-150 150"/>
+        <position ctrllimited="true" ctrlrange="0 3.1416"       joint="wxai_right/joint_1"          kp="1600"   user="1" forcelimited="true" forcerange="-300 300"/>
+        <position ctrllimited="true" ctrlrange="0 2.3562"       joint="wxai_right/joint_2"          kp="800"    user="1" forcelimited="true" forcerange="-100 100"/>
+        <position ctrllimited="true" ctrlrange="-1.5708 1.5708" joint="wxai_right/joint_3"          kp="10"     user="1" forcelimited="true" forcerange="-100 100"/>
+        <position ctrllimited="true" ctrlrange="-1.5708 1.5708" joint="wxai_right/joint_4"          kp="50"     user="1"/>
+        <position ctrllimited="true" ctrlrange="-3.1416 3.1416" joint="wxai_right/joint_5"          kp="20"     user="1"/>
+        <position ctrllimited="true" ctrlrange="0 0.02"         joint="wxai_right/gripper_left"     kp="200"    user="1"/>
+        <position ctrllimited="true" ctrlrange="-0.02 0"        joint="wxai_right/gripper_right"    kp="200"    user="1"/>
+    </actuator> -->
+
+    <!-- TODO: Add sensors here if necessary -->
+
+
+    <keyframe>
+        <key qpos="0 0 0 0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  2.2 3 0.97 1 0 0 0"/>
+    </keyframe>
+</mujoco>

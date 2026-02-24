@@ -1,0 +1,28 @@
+[project]
+name = "trossen-ai-sim"
+version = "0.1.0"
+description = " MuJoCo simulation package for Trossen Mobile AI including Joystick teleoperation"
+requires-python = ">=3.11"
+dependencies = [
+    "mujoco>=3.0",
+    "pin",
+    "numpy",
+    "pygame",
+    "opencv-python",
+    "icecream",
+    # "evdev",
+    # "ros-rclpy[fastrtps]>=9.1.2",
+    # "ros-std-msgs>=5.5.1",
+    # "ros-sensor-msgs>=5.5.1",
+    # "ros-geometry-msgs>=5.5.1",
+]
+
+# [project.scripts]
+# teleop = "trossen_ai_sim.main:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/trossen_ai_sim"]
