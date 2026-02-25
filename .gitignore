@@ -5,9 +5,12 @@
 build/ 
 
 # Data (recorded datasets at project root)
-/data/
 *.mp4
 *.MP4
+
+# data/ -> push to HuggingFace Hub
+# exclude data submodules e.g. packages/trossen_ai_sim/src/trossen_ai_sim/data/
+/data/ 
 
 # Python
 # Python이 .py 파일을 임포트할 때 자동 생성하는 바이트코드 캐시 디렉토리 (.pyc 파일들이 여기 저장됨)
