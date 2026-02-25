@@ -1,59 +1,60 @@
 <mujoco model="trossen_ai">
   <compiler angle="radian" eulerseq="ZYX" autolimits="true"/>
 
-  <option iterations="50" timestep="0.001" solver="Newton" gravity="0 0 -9.81" />
+  <option iterations="50" timestep="0.002" solver="Newton" gravity="0 0 -9.81" />
 
   <asset>
-    <texture type="2d" file="assets/materials/1k_textures/trossen_BaseColor.png"/>
+    <texture type="2d" file="materials/1k_textures/trossen_BaseColor.png"/>
     <material name="trossen_material" texture="trossen_BaseColor"/>
 
-    <mesh name="base_link" file="assets/meshes/base_link.obj" />
-    <mesh name="link_1" file="assets/meshes/link_1.obj" />
-    <mesh name="link_2" file="assets/meshes/link_2.obj" />
-    <mesh name="link_3" file="assets/meshes/link_3.obj" />
-    <mesh name="link_4" file="assets/meshes/link_4.obj" />
-    <mesh name="link_5" file="assets/meshes/link_5.obj" />
-    <mesh name="link_6" file="assets/meshes/link_6.obj" />
-    <mesh name="carriage_left" file="assets/meshes/carriage_left.obj" />
-    <mesh name="carriage_right" file="assets/meshes/carriage_right.obj" />
-    <mesh name="gripper_right" file="assets/meshes/gripper_right.obj" />
-    <mesh name="gripper_left" file="assets/meshes/gripper_left.obj" />
-    <mesh name="camera_mount_d405" file="assets/meshes/camera_mount_d405.obj" />
-    <mesh name="base_link_collision" file="assets/meshes/base_link_collision.obj" />
-    <mesh name="base_link_collision.001" file="assets/meshes/base_link_collision.001.obj" />
-    <mesh name="base_link_collision.002" file="assets/meshes/base_link_collision.002.obj" />
-    <mesh name="base_link_collision.003" file="assets/meshes/base_link_collision.003.obj" />
-    <mesh name="camera_mount_d405_collision" file="assets/meshes/camera_mount_d405_collision.obj" />
-    <mesh name="camera_mount_d405_collision.001" file="assets/meshes/camera_mount_d405_collision.001.obj" />
-    <mesh name="carriage_left_collision" file="assets/meshes/carriage_left_collision.obj" />
-    <mesh name="carriage_right_collision" file="assets/meshes/carriage_right_collision.obj" />
-    <mesh name="gripper_left_collision" file="assets/meshes/gripper_left_collision.obj" />
-    <mesh name="gripper_right_collision" file="assets/meshes/gripper_right_collision.obj" />
-    <mesh name="link_1_collision" file="assets/meshes/link_1_collision.obj" />
-    <mesh name="link_1_collision.001" file="assets/meshes/link_1_collision.001.obj" />
-    <mesh name="link_1_collision.002" file="assets/meshes/link_1_collision.002.obj" />
-    <mesh name="link_1_collision.003" file="assets/meshes/link_1_collision.003.obj" />
-    <mesh name="link_2_collision" file="assets/meshes/link_2_collision.obj" />
-    <mesh name="link_2_collision.001" file="assets/meshes/link_2_collision.001.obj" />
-    <mesh name="link_2_collision.002" file="assets/meshes/link_2_collision.002.obj" />
-    <mesh name="link_2_collision.003" file="assets/meshes/link_2_collision.003.obj" />
-    <mesh name="link_3_collision" file="assets/meshes/link_3_collision.obj" />
-    <mesh name="link_3_collision.001" file="assets/meshes/link_3_collision.001.obj" />
-    <mesh name="link_3_collision.002" file="assets/meshes/link_3_collision.002.obj" />
-    <mesh name="link_3_collision.003" file="assets/meshes/link_3_collision.003.obj" />
-    <mesh name="link_3_collision.004" file="assets/meshes/link_3_collision.004.obj" />
-    <mesh name="link_4_collision" file="assets/meshes/link_4_collision.obj" />
-    <mesh name="link_4_collision.001" file="assets/meshes/link_4_collision.001.obj" />
-    <mesh name="link_4_collision.002" file="assets/meshes/link_4_collision.002.obj" />
-    <mesh name="link_5_collision" file="assets/meshes/link_5_collision.obj" />
-    <mesh name="link_6_collision" file="assets/meshes/link_6_collision.obj" />
+    <mesh name="base_link" file="meshes/base_link.obj" />
+    <mesh name="link_1" file="meshes/link_1.obj" />
+    <mesh name="link_2" file="meshes/link_2.obj" />
+    <mesh name="link_3" file="meshes/link_3.obj" />
+    <mesh name="link_4" file="meshes/link_4.obj" />
+    <mesh name="link_5" file="meshes/link_5.obj" />
+    <mesh name="link_6" file="meshes/link_6.obj" />
+    <mesh name="carriage_left" file="meshes/carriage_left.obj" />
+    <mesh name="carriage_right" file="meshes/carriage_right.obj" />
+    <mesh name="gripper_right" file="meshes/gripper_right.obj" />
+    <mesh name="gripper_left" file="meshes/gripper_left.obj" />
+    <mesh name="camera_mount_d405" file="meshes/camera_mount_d405.obj" />
+    <mesh name="base_link_collision" file="meshes/base_link_collision.obj" />
+    <mesh name="base_link_collision.001" file="meshes/base_link_collision.001.obj" />
+    <mesh name="base_link_collision.002" file="meshes/base_link_collision.002.obj" />
+    <mesh name="base_link_collision.003" file="meshes/base_link_collision.003.obj" />
+    <mesh name="camera_mount_d405_collision" file="meshes/camera_mount_d405_collision.obj" />
+    <mesh name="camera_mount_d405_collision.001" file="meshes/camera_mount_d405_collision.001.obj" />
+    <mesh name="carriage_left_collision" file="meshes/carriage_left_collision.obj" />
+    <mesh name="carriage_right_collision" file="meshes/carriage_right_collision.obj" />
+    <mesh name="gripper_left_collision" file="meshes/gripper_left_collision.obj" />
+    <mesh name="gripper_right_collision" file="meshes/gripper_right_collision.obj" />
+    <mesh name="link_1_collision" file="meshes/link_1_collision.obj" />
+    <mesh name="link_1_collision.001" file="meshes/link_1_collision.001.obj" />
+    <mesh name="link_1_collision.002" file="meshes/link_1_collision.002.obj" />
+    <mesh name="link_1_collision.003" file="meshes/link_1_collision.003.obj" />
+    <mesh name="link_2_collision" file="meshes/link_2_collision.obj" />
+    <mesh name="link_2_collision.001" file="meshes/link_2_collision.001.obj" />
+    <mesh name="link_2_collision.002" file="meshes/link_2_collision.002.obj" />
+    <mesh name="link_2_collision.003" file="meshes/link_2_collision.003.obj" />
+    <mesh name="link_3_collision" file="meshes/link_3_collision.obj" />
+    <mesh name="link_3_collision.001" file="meshes/link_3_collision.001.obj" />
+    <mesh name="link_3_collision.002" file="meshes/link_3_collision.002.obj" />
+    <mesh name="link_3_collision.003" file="meshes/link_3_collision.003.obj" />
+    <mesh name="link_3_collision.004" file="meshes/link_3_collision.004.obj" />
+    <mesh name="link_4_collision" file="meshes/link_4_collision.obj" />
+    <mesh name="link_4_collision.001" file="meshes/link_4_collision.001.obj" />
+    <mesh name="link_4_collision.002" file="meshes/link_4_collision.002.obj" />
+    <mesh name="link_5_collision" file="meshes/link_5_collision.obj" />
+    <mesh name="link_6_collision" file="meshes/link_6_collision.obj" />
 
   </asset>
   <default>
     <default class="wxai">
       <mesh scale="1.0 1.0 1.0"/>
       <joint axis="0 1 0" frictionloss="0.1" armature="0.1"/>
-      <position kp="450" dampratio="0.95" forcerange="-55 55"/>
+      <!-- <position kp="450" dampratio="0.95" forcerange="-55 55"/> -->
+      <position kp="100" dampratio="0.95" forcerange="-55 55"/>
       <default class="visual">
         <geom type="mesh" contype="0" conaffinity="0" density="0" group="2" material="trossen_material"/>
       </default>
@@ -239,24 +240,23 @@
   </contact>
 
   <actuator>
-    <position name="left/joint_0" joint="left/joint_0" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="left/joint_1" joint="left/joint_1" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="left/joint_2" joint="left/joint_2" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="left/joint_3" joint="left/joint_3" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="left/joint_4" joint="left/joint_4" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="left/joint_5" joint="left/joint_5" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="left/joint_gl" joint="left/left_carriage_joint" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="left/joint_gr" joint="left/right_carriage_joint" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
+    <position name="left/joint_0" joint="left/joint_0" class="wxai" ctrllimited="true" ctrlrange="-3.05433 3.05433"/>
+    <position name="left/joint_1" joint="left/joint_1" class="wxai" ctrllimited="true" ctrlrange="0 3.14159"/>
+    <position name="left/joint_2" joint="left/joint_2" class="wxai" ctrllimited="true" ctrlrange="0 2.35619"/>
+    <position name="left/joint_3" joint="left/joint_3" class="wxai" ctrllimited="true" ctrlrange="-1.5708 1.5708"/>
+    <position name="left/joint_4" joint="left/joint_4" class="wxai" ctrllimited="true" ctrlrange="-1.5708 1.5708"/>
+    <position name="left/joint_5" joint="left/joint_5" class="wxai" ctrllimited="true" ctrlrange="-3.14159 3.14159"/>
+    <position name="left/joint_gl" joint="left/left_carriage_joint" class="wxai" ctrllimited="true" ctrlrange="0 0.044"/>
+    <position name="left/joint_gr" joint="left/right_carriage_joint" class="wxai" ctrllimited="true" ctrlrange="0 0.044"/>
 
-
-    <position name="right/joint_0" joint="right/joint_0" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="right/joint_1" joint="right/joint_1" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="right/joint_2" joint="right/joint_2" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="right/joint_3" joint="right/joint_3" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="right/joint_4" joint="right/joint_4" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="right/joint_5" joint="right/joint_5" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="right/joint_gl" joint="right/left_carriage_joint" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
-    <position name="right/joint_gr" joint="right/right_carriage_joint" class="wxai" ctrllimited="true" ctrlrange="-1.0 1.0"/>
+    <position name="right/joint_0" joint="right/joint_0" class="wxai" ctrllimited="true" ctrlrange="-3.05433 3.05433"/>
+    <position name="right/joint_1" joint="right/joint_1" class="wxai" ctrllimited="true" ctrlrange="0 3.14159"/>
+    <position name="right/joint_2" joint="right/joint_2" class="wxai" ctrllimited="true" ctrlrange="0 2.35619"/>
+    <position name="right/joint_3" joint="right/joint_3" class="wxai" ctrllimited="true" ctrlrange="-1.5708 1.5708"/>
+    <position name="right/joint_4" joint="right/joint_4" class="wxai" ctrllimited="true" ctrlrange="-1.5708 1.5708"/>
+    <position name="right/joint_5" joint="right/joint_5" class="wxai" ctrllimited="true" ctrlrange="-3.14159 3.14159"/>
+    <position name="right/joint_gl" joint="right/left_carriage_joint" class="wxai" ctrllimited="true" ctrlrange="0 0.044"/>
+    <position name="right/joint_gr" joint="right/right_carriage_joint" class="wxai" ctrllimited="true" ctrlrange="0 0.044"/>
 
   </actuator>
 
