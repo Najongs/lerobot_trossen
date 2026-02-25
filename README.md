@@ -68,11 +68,16 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 ## Prerequisites
 
 - Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- Enroll your SSH key for GitHub account
 
 ## Build and Run
 
 ```bash
-uv sync
+$ cd ~/<your-project-workspace>
+$ git clone git@github.com:jwhong1209/trossen-ai-simulation.git
+
+$ cd trossen-ai-simulation
+$ uv sync
 ```
 
 > [!NOTE]
