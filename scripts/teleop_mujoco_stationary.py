@@ -36,7 +36,8 @@ def show_camera_viewport(images: dict[str, np.ndarray], scale: float = VIEWPORT_
     for name, img in images.items():
         h, w = img.shape[:2]
         small = cv2.resize(img, (int(w * scale), int(h * scale)))
-        cv2.putText(small, name, (5, 15), cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 1)
+        cv2.putText(small, name, (5, 15),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.4, (0, 255, 0), 1)
         frames.append(small)
 
     # 2x2 grid: [top_cam, bottom_cam] / [cam_left_wrist, cam_right_wrist]
@@ -48,11 +49,13 @@ def show_camera_viewport(images: dict[str, np.ndarray], scale: float = VIEWPORT_
 
 
 def parse_args() -> argparse.Namespace:
+    # fmt: off
     parser = argparse.ArgumentParser(description="MuJoCo Stationary AI teleop")
     parser.add_argument("--record", action="store_true", help="Record to LeRobot dataset")
-    parser.add_argument("--repo-id", default="trossen/stationary_ai_teleop", help="Dataset repo id")
+    parser.add_argument("--repo-id", default="stationary_ai_teleop", help="Dataset repo id")
     parser.add_argument("--task", default="transfer_cube", help="Task description for recording")
     parser.add_argument("--root", default="data", help="Dataset root directory")
+    # fmt: on
     return parser.parse_args()
 
 
