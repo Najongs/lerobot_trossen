@@ -178,8 +178,8 @@ class StationaryTeleopController:
 
         # Left arm twist
         twist_left = np.array([
-            -axis(1),          # LStickY -> vx
-            -axis(0),          # LStickX -> vy
+            axis(0),          # LStickY -> vx
+            -axis(1),          # LStickX -> vy
             hat(0, 1),         # D-PAD up/down (y-axis) -> vz
             -hat(0, 0),        # D-PAD left/right (x-axis) -> roll (inverted)
             signed(4),         # L1 -> pitch
@@ -190,8 +190,8 @@ class StationaryTeleopController:
 
         # Right arm twist
         twist_right = np.array([
-            -axis(2),          # RStickX -> vx
-            -axis(3),          # RStickY -> vy
+            -axis(3),          # RStickX -> vx
+            axis(2),          # RStickY -> vy
             btn_pair(0, 2),    # 1/3 -> vz
             btn_pair(3, 1),    # 4/2 -> roll
             signed(5),         # R1 -> pitch
