@@ -30,6 +30,10 @@ from trossen_ai_sim.teleop.teleop_mobile import TeleopController
 
 VIEWPORT_SCALE = 0.5  # display at half resolution
 
+# Create the window once upfront so moveWindow works reliably.
+cv2.namedWindow("Cameras", cv2.WINDOW_AUTOSIZE)
+cv2.moveWindow("Cameras", 0, 0)
+
 
 def show_camera_viewport(images: dict[str, np.ndarray], scale: float = VIEWPORT_SCALE) -> None:
     """Stack camera images horizontally and display via OpenCV."""
@@ -127,15 +131,23 @@ def main():
         viewer.cam.elevation = -35.0
 
         try:
+            # Physics: 500 Hz (dt=0.002), Viewer: 60 Hz, Cameras: CAMERA_FPS (30 Hz)
+            viewer_fps = 60
+            viewer_interval = max(1, round(1.0 / (viewer_fps * sim.dt)))
+            cam_interval = max(1, round(1.0 / (CAMERA_FPS * sim.dt)))
+
+            # Teleop (IK) runs at viewer_fps (60 Hz), not every physics step.
+            teleop_interval = viewer_interval
+
             wall_start = time.time()
             sim_time = 0.0
             step_count = 0
-            cam_interval = max(1, round(1.0 / (CAMERA_FPS * sim.dt)))
 
             while viewer.is_running() and not stop_requested:
-                # Teleop: read inputs -> IK -> action
-                if not teleop.update(sim.qpos, sim.dt):
-                    break
+                # Teleop: update at 60 Hz, reuse last action otherwise
+                if step_count % teleop_interval == 0:
+                    if not teleop.update(sim.qpos, sim.dt * teleop_interval):
+                        break
 
                 # Sim: action -> ctrl -> physics -> observation
                 sim.set_action(teleop.action)
@@ -143,17 +155,32 @@ def main():
                 sim_time += sim.dt
                 step_count += 1
 
-                # Update camera to follow base
-                base_pos = sim.data.xpos[base_body_id]
-                base_yaw = sim.qpos[2]
-                viewer.cam.lookat[0] = base_pos[0]
-                viewer.cam.lookat[1] = base_pos[1]
-                viewer.cam.lookat[2] = base_pos[2] + 1.0
-                viewer.cam.azimuth = math.degrees(base_yaw)
+                # Viewer sync at viewer_fps (60 Hz)
+                if step_count % viewer_interval == 0:
+                    # Update camera to follow base
+                    base_pos = sim.data.xpos[base_body_id]
+                    base_yaw = sim.qpos[2]
+                    viewer.cam.lookat[0] = base_pos[0]
+                    viewer.cam.lookat[1] = base_pos[1]
+                    viewer.cam.lookat[2] = base_pos[2] + 1.0
+                    viewer.cam.azimuth = math.degrees(base_yaw)
 
-                viewer.sync()
+                    texts = [(
+                        mujoco.mjtFont.mjFONT_NORMAL,
+                        mujoco.mjtGridPos.mjGRID_TOPLEFT,
+                        "Time", f"{sim.data.time:.1f}s",
+                    )]
+                    if recorder:
+                        texts.append((
+                            mujoco.mjtFont.mjFONT_NORMAL,
+                            mujoco.mjtGridPos.mjGRID_TOPRIGHT,
+                            f"Episode {recorder.num_episodes}",
+                            f"{recorder.frame_count} frames",
+                        ))
+                    viewer.set_texts(texts)
+                    viewer.sync()
 
-                # Camera viewport + recording at CAMERA_FPS
+                # Camera viewport + recording at CAMERA_FPS (30 Hz)
                 if step_count % cam_interval == 0:
                     images = sim.render_cameras()
                     show_camera_viewport(images)

@@ -29,6 +29,10 @@ from trossen_ai_sim.teleop.teleop_stationary import StationaryTeleopController
 
 VIEWPORT_SCALE = 0.5  # display at half resolution
 
+# Create the window once upfront so moveWindow works reliably.
+cv2.namedWindow("Cameras", cv2.WINDOW_AUTOSIZE)
+cv2.moveWindow("Cameras", 0, 0)
+
 
 def show_camera_viewport(images: dict[str, np.ndarray], scale: float = VIEWPORT_SCALE) -> None:
     """Stack camera images in a 2x2 grid and display via OpenCV."""
@@ -125,17 +129,26 @@ def main():
             sim.model, mujoco.mjtObj.mjOBJ_CAMERA, "teleoperator_pov")
         viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FIXED
         viewer.cam.fixedcamid = teleop_cam_id
-
         try:
+            # Physics: 500 Hz (dt=0.002), Viewer: 60 Hz, Cameras: CAMERA_FPS (30 Hz)
+            # viewer.sync() is expensive for heavy scenes, so don't call it every step.
+            viewer_fps = 60
+            viewer_interval = max(1, round(1.0 / (viewer_fps * sim.dt)))
+            cam_interval = max(1, round(1.0 / (CAMERA_FPS * sim.dt)))
+
+            # Teleop (IK) runs at viewer_fps (60 Hz), not every physics step.
+            # Between teleop updates, the last action is reused.
+            teleop_interval = viewer_interval
+
             wall_start = time.time()
             sim_time = 0.0
             step_count = 0
-            cam_interval = max(1, round(1.0 / (CAMERA_FPS * sim.dt)))
 
             while viewer.is_running() and not stop_requested:
-                # Teleop: read inputs -> IK -> action
-                if not teleop.update(sim.qpos, sim.dt):
-                    break
+                # Teleop: update at 60 Hz, reuse last action otherwise
+                if step_count % teleop_interval == 0:
+                    if not teleop.update(sim.qpos, sim.dt * teleop_interval):
+                        break
 
                 # Sim: action -> ctrl -> physics -> observation
                 sim.set_action(teleop.action)
@@ -143,9 +156,24 @@ def main():
                 sim_time += sim.dt
                 step_count += 1
 
-                viewer.sync()
+                # Viewer sync at viewer_fps (60 Hz)
+                if step_count % viewer_interval == 0:
+                    texts = [(
+                        mujoco.mjtFont.mjFONT_NORMAL,
+                        mujoco.mjtGridPos.mjGRID_TOPLEFT,
+                        "Time", f"{sim.data.time:.1f}s",
+                    )]
+                    if recorder:
+                        texts.append((
+                            mujoco.mjtFont.mjFONT_NORMAL,
+                            mujoco.mjtGridPos.mjGRID_TOPRIGHT,
+                            f"Episode {recorder.num_episodes}",
+                            f"{recorder.frame_count} frames",
+                        ))
+                    viewer.set_texts(texts)
+                    viewer.sync()
 
-                # Camera viewport + recording at CAMERA_FPS
+                # Camera viewport + recording at CAMERA_FPS (30 Hz)
                 if step_count % cam_interval == 0:
                     images = sim.render_cameras()
                     show_camera_viewport(images)
