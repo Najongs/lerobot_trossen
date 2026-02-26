@@ -114,12 +114,24 @@ uv run scripts/teleop_mujoco_stationary.py --record
 Datasets are saved to `data/` in [LeRobot](https://github.com/huggingface/lerobot) format (parquet + mp4).
 
 ### Push Dataset to HuggingFace Hub
+First login to HuggingFace Hub
+```bash
+uv run huggingface-cli login
+```
 
 ```bash
 uv run scripts/push_dataset.py \
   --repo-id <hf-username>/<dataset-name> \
   --root data/<dataset-dir>
 ```
+
+For example,
+```bash
+uv run scripts/push_dataset.py \
+  --repo-id jwhong1209/trossen-stationary-ai-teleop \
+  --root data/stationary_ai_teleop
+```
+
 
 ### Visualize Dataset (Local)
 
@@ -132,27 +144,113 @@ uv run python -m lerobot.scripts.lerobot_dataset_viz \
   --display-compressed-images 0
 ```
 
+For example,
+```bash
+uv run python -m lerobot.scripts.lerobot_dataset_viz \
+  --repo-id stationary_ai_teleop \
+  --root data/stationary_ai_teleop \
+  --episode-index 9 \
+  --display-compressed-images 0
+```
+
 ## 2. Training
 
 Policy training uses the [LeRobot](https://github.com/huggingface/lerobot) framework. PI0, ACT, Diffusion Policy, and other models are supported out of the box.
 
 ```bash
-# ACT (lightweight, ~10M params, 12GB VRAM sufficient)
+# ACT (lightweight, ~10M params)
 uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=act \
-  --dataset.repo_id=stationary_ai_teleop \
-  --dataset.root=data/stationary_ai_teleop
+  --policy.repo_id=<hf-username>/act-stationary-ai \
+  --dataset.repo_id=<hf-username>/<dataset-name> \
+  --output_dir=outputs/act_stationary
 
-# PI0 (~3B params, 40GB VRAM recommended — use Colab A100)
+# PI0 (~3B params, 40GB+ VRAM recommended — use Colab A100)
 uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=pi0 \
-  --dataset.repo_id=stationary_ai_teleop \
-  --dataset.root=data/stationary_ai_teleop
+  --policy.repo_id=<hf-username>/pi0-stationary-ai \
+  --dataset.repo_id=<hf-username>/<dataset-name> \
+  --output_dir=outputs/pi0_stationary
 ```
 
+> [!IMPORTANT]
+> - `--policy.repo_id` is required (used as the Hub model name after training).
+> - `--dataset.repo_id` should match the Hub dataset name (e.g., `jwhong1209/trossen-stationary-ai-teleop`).
+> - To use a local dataset instead of Hub, add `--dataset.root=data/<dataset-dir>`.
+
 > [!TIP]
+> **VRAM requirements**: ACT with 4 cameras at 480x640 needs ~12GB VRAM at default settings.
+> If you encounter CUDA OOM on smaller GPUs (e.g., 6GB), try reducing batch size:
+> ```bash
+> --batch_size=4    # default is 8
+> ```
 > For PI0 training, upload dataset to HuggingFace Hub first and use Google Colab (A100 GPU).
 > ACT is recommended for initial pipeline validation on local hardware.
+
+
+>[!warning] When GPU out-of-memory happens,
+```bash
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 536, in <module>
+    main()
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 532, in main
+    train()
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 233, in wrapper_inner
+    response = fn(cfg, *args, **kwargs)
+               ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 403, in train
+    train_tracker, output_dict = update_policy(
+                                 ^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 115, in update_policy
+    loss, output_dict = policy.forward(batch)
+                        ^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 142, in forward
+    actions_hat, (mu_hat, log_sigma_x2_hat) = self.model(batch)
+                                              ^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 491, in forward
+    encoder_out = self.encoder(encoder_in_tokens, pos_embed=encoder_in_pos_embed)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 527, in forward
+    x = layer(x, pos_embed=pos_embed, key_padding_mask=key_padding_mask)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 555, in forward
+    x = self.self_attn(q, k, value=x, key_padding_mask=key_padding_mask)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+    return forward_call(*args, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/activation.py", line 1373, in forward
+    attn_output, attn_output_weights = F.multi_head_attention_forward(
+                                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/functional.py", line 6373, in multi_head_attention_forward
+    attn_output_weights = torch.bmm(q_scaled, k.transpose(-2, -1))
+                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 354.00 MiB. GPU 0 has a total capacity of 5.67 GiB of which 158.94 MiB is free. Including non-PyTorch memory, this process has 5.48 GiB memory in use. Of the allocated memory 5.26 GiB is allocated by PyTorch, and 81.53 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
+```
+
 
 ## 3. Evaluation
 
