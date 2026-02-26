@@ -55,6 +55,7 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
         |- teleop_stationary.py
     |- pyproject.toml
 |- scripts
+  |- pull_dataset.py
   |- push_dataset.py
   |- teleop_mujoco_mobile.py
   |- teleop_mujoco_stationary.py
@@ -68,6 +69,11 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 ## Prerequisites
 
 - Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- Install FFmpeg (required by `torchcodec` for video decoding during training)
+  ```bash
+  sudo apt update && sudo apt install -y ffmpeg
+  ```
+- Install [HuggingFace Hub](https://huggingface.co/docs/huggingface_hub/ko/quick-start) and login with your personal token
 - Enroll your SSH key for GitHub account
 
 ## Build and Run
@@ -133,6 +139,25 @@ uv run scripts/push_dataset.py \
 ```
 
 
+### Pull Dataset from HuggingFace Hub (Optional)
+
+```bash
+uv run scripts/pull_dataset.py \
+  --repo-id <hf-username>/<dataset-name> \
+  --root data/<dataset-dir>
+```
+
+For example,
+```bash
+uv run scripts/pull_dataset.py \
+  --repo-id jwhong1209/trossen-stationary-ai-teleop \
+  --root data/stationary_ai_teleop
+```
+
+> [!NOTE]
+> Training (`lerobot_train`) downloads Hub datasets automatically via `--dataset.repo_id`.
+> This script is only needed when you want to download a dataset to a specific local path.
+
 ### Visualize Dataset (Local)
 
 ```bash
@@ -164,7 +189,195 @@ uv run python -m lerobot.scripts.lerobot_train \
   --policy.repo_id=<hf-username>/act-stationary-ai \
   --dataset.repo_id=<hf-username>/<dataset-name> \
   --output_dir=outputs/act_stationary
+```
 
+For example,
+```bash
+uv run python -m lerobot.scripts.lerobot_train \
+  --policy.type=act \
+  --policy.repo_id=jwhong1209/trossent-stationary-ai-act \
+  --dataset.repo_id=jwhong1209/trossen-stationary-ai-teleop \
+  --output_dir=outputs/act_stationary \
+  --steps=6000
+```
+
+>[!tip] You don't necessarily pull datasets from HuggingFace Hub in your local directory.
+
+When training starts, you may confirm the following lines in your terminal
+```bash
+$ uv run python -m lerobot.scripts.lerobot_train \
+  --policy.type=act \
+  --policy.repo_id=jwhong1209/trossent-stationary-ai-act \
+  --dataset.repo_id=jwhong1209/trossen-stationary-ai-teleop \
+  --output_dir=outputs/act_stationary \
+  --steps=6000
+WARNING:lerobot.configs.policies:Device 'None' is not available. Switching to 'cuda'.
+INFO 2026-02-26 20:57:47 ot_train.py:195 {'batch_size': 8,
+ 'checkpoint_path': None,
+ 'dataset': {'episodes': None,
+             'image_transforms': {'enable': False,
+                                  'max_num_transforms': 3,
+                                  'random_order': False,
+                                  'tfs': {'affine': {'kwargs': {'degrees': [-5.0,
+                                                                            5.0],
+                                                                'translate': [0.05,
+                                                                              0.05]},
+                                                     'type': 'RandomAffine',
+                                                     'weight': 1.0},
+                                          'brightness': {'kwargs': {'brightness': [0.8,
+                                                                                   1.2]},
+                                                         'type': 'ColorJitter',
+                                                         'weight': 1.0},
+                                          'contrast': {'kwargs': {'contrast': [0.8,
+                                                                               1.2]},
+                                                       'type': 'ColorJitter',
+                                                       'weight': 1.0},
+                                          'hue': {'kwargs': {'hue': [-0.05,
+                                                                     0.05]},
+                                                  'type': 'ColorJitter',
+                                                  'weight': 1.0},
+                                          'saturation': {'kwargs': {'saturation': [0.5,
+                                                                                   1.5]},
+                                                         'type': 'ColorJitter',
+                                                         'weight': 1.0},
+                                          'sharpness': {'kwargs': {'sharpness': [0.5,
+                                                                                 1.5]},
+                                                        'type': 'SharpnessJitter',
+                                                        'weight': 1.0}}},
+             'repo_id': 'jwhong1209/trossen-stationary-ai-teleop',
+             'revision': None,
+             'root': None,
+             'streaming': False,
+             'use_imagenet_stats': True,
+             'video_backend': 'torchcodec'},
+ 'env': None,
+ 'eval': {'batch_size': 50, 'n_episodes': 50, 'use_async_envs': False},
+ 'eval_freq': 20000,
+ 'job_name': 'act',
+ 'log_freq': 200,
+ 'num_workers': 4,
+ 'optimizer': {'betas': [0.9, 0.999],
+               'eps': 1e-08,
+               'grad_clip_norm': 10.0,
+               'lr': 1e-05,
+               'type': 'adamw',
+               'weight_decay': 0.0001},
+ 'output_dir': 'outputs/act_stationary',
+ 'peft': None,
+ 'policy': {'chunk_size': 100,
+            'device': 'cuda',
+            'dim_feedforward': 3200,
+            'dim_model': 512,
+            'dropout': 0.1,
+            'feedforward_activation': 'relu',
+            'input_features': {},
+            'kl_weight': 10.0,
+            'latent_dim': 32,
+            'license': None,
+            'n_action_steps': 100,
+            'n_decoder_layers': 1,
+            'n_encoder_layers': 4,
+            'n_heads': 8,
+            'n_obs_steps': 1,
+            'n_vae_encoder_layers': 4,
+            'normalization_mapping': {'ACTION': <NormalizationMode.MEAN_STD: 'MEAN_STD'>,
+                                      'STATE': <NormalizationMode.MEAN_STD: 'MEAN_STD'>,
+                                      'VISUAL': <NormalizationMode.MEAN_STD: 'MEAN_STD'>},
+            'optimizer_lr': 1e-05,
+            'optimizer_lr_backbone': 1e-05,
+            'optimizer_weight_decay': 0.0001,
+            'output_features': {},
+            'pre_norm': False,
+            'pretrained_backbone_weights': 'ResNet18_Weights.IMAGENET1K_V1',
+            'pretrained_path': None,
+            'private': None,
+            'push_to_hub': True,
+            'replace_final_stride_with_dilation': False,
+            'repo_id': 'jwhong1209/trossent-stationary-ai-act',
+            'tags': None,
+            'temporal_ensemble_coeff': None,
+            'type': 'act',
+            'use_amp': False,
+            'use_peft': False,
+            'use_vae': True,
+            'vision_backbone': 'resnet18'},
+ 'rabc_epsilon': 1e-06,
+ 'rabc_head_mode': 'sparse',
+ 'rabc_kappa': 0.01,
+ 'rabc_progress_path': None,
+ 'rename_map': {},
+ 'resume': False,
+ 'save_checkpoint': True,
+ 'save_freq': 20000,
+ 'scheduler': None,
+ 'seed': 1000,
+ 'steps': 6000,
+ 'tolerance_s': 0.0001,
+ 'use_policy_training_preset': True,
+ 'use_rabc': False,
+ 'wandb': {'disable_artifact': False,
+           'enable': False,
+           'entity': None,
+           'mode': None,
+           'notes': None,
+           'project': 'lerobot',
+           'run_id': None}}
+INFO 2026-02-26 20:57:47 ot_train.py:203 Logs will be saved locally.
+INFO 2026-02-26 20:57:47 ot_train.py:215 Creating dataset
+INFO 2026-02-26 20:57:47 ot_train.py:233 Creating policy
+INFO 2026-02-26 20:57:48 ot_train.py:288 Creating optimizer and scheduler
+INFO 2026-02-26 20:57:48 ot_train.py:323 Output dir: outputs/act_stationary
+INFO 2026-02-26 20:57:48 ot_train.py:330 cfg.steps=6000 (6K)
+INFO 2026-02-26 20:57:48 ot_train.py:331 dataset.num_frames=7248 (7K)
+INFO 2026-02-26 20:57:48 ot_train.py:332 dataset.num_episodes=10
+INFO 2026-02-26 20:57:48 ot_train.py:335 Effective batch size: 8 x 1 = 8
+INFO 2026-02-26 20:57:48 ot_train.py:336 num_learnable_params=51613582 (52M)
+INFO 2026-02-26 20:57:48 ot_train.py:337 num_total_params=51613582 (52M)
+INFO 2026-02-26 20:57:48 ot_train.py:393 Start offline training on a fixed dataset, with effective batch size: 8
+INFO 2026-02-26 20:59:47 ot_train.py:423 step:200 smpl:2K ep:2 epch:0.22 loss:7.400 grdn:160.037 lr:1.0e-05 updt_s:0.585 data_s:0.012
+INFO 2026-02-26 21:01:45 ot_train.py:423 step:400 smpl:3K ep:4 epch:0.44 loss:3.077 grdn:88.455 lr:1.0e-05 updt_s:0.581 data_s:0.009
+INFO 2026-02-26 21:03:42 ot_train.py:423 step:600 smpl:5K ep:7 epch:0.66 loss:2.538 grdn:76.842 lr:1.0e-05 updt_s:0.577 data_s:0.009
+INFO 2026-02-26 21:05:41 ot_train.py:423 step:800 smpl:6K ep:9 epch:0.88 loss:2.227 grdn:69.182 lr:1.0e-05 updt_s:0.587 data_s:0.009
+INFO 2026-02-26 21:07:43 ot_train.py:423 step:1K smpl:8K ep:11 epch:1.10 loss:2.016 grdn:64.689 lr:1.0e-05 updt_s:0.594 data_s:0.011
+```
+
+
+
+- (Optional) You may check GPU resource status online
+
+```bash
+$ watch -n 1 nvidia-smi
+Every 1.0s: nvidia-smi                                                                                                                                                 kirojwhong-MS-7D99: Thu Feb 26 20:59:45 2026
+
+Thu Feb 26 20:59:45 2026
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 570.211.01             Driver Version: 570.211.01     CUDA Version: 12.8     |
+|-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA GeForce RTX 3060        Off |   00000000:01:00.0  On |                  N/A |
+| 53%   69C    P0            156W /  170W |    9941MiB /  12288MiB |     99%      Default |
+|                                         |                        |                  N/A |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|    0   N/A  N/A            2199      G   /usr/lib/xorg/Xorg                      210MiB |
+|    0   N/A  N/A            2368      G   /usr/bin/gnome-shell                     42MiB |
+|    0   N/A  N/A            4284      G   ...rack-uuid=3190708988185955192         29MiB |
+|    0   N/A  N/A            5137      G   /snap/obsidian/56/obsidian               67MiB |
+|    0   N/A  N/A            7668      G   ...aFmgk/usr/share/cursor/cursor         83MiB |
+|    0   N/A  N/A           11967      C   ...-simulation/.venv/bin/python3       9464MiB |
++-----------------------------------------------------------------------------------------+
+```
+
+
+```bash
 # PI0 (~3B params, 40GB+ VRAM recommended — use Colab A100)
 uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=pi0 \
@@ -186,6 +399,10 @@ uv run python -m lerobot.scripts.lerobot_train \
 > ```
 > For PI0 training, upload dataset to HuggingFace Hub first and use Google Colab (A100 GPU).
 > ACT is recommended for initial pipeline validation on local hardware.
+>
+> **Training time estimate**: Default `steps=100000` takes ~16 hours on RTX 3060. For quick iterations, use `--steps=6000` (~1 hour, ~7 epochs on 10 episodes).
+>
+> **GPU monitoring**: Use `watch -n 1 nvidia-smi` to monitor GPU usage, memory, and temperature in real time.
 
 
 >[!warning] When GPU out-of-memory happens,
@@ -276,3 +493,49 @@ See [docs/](docs/) for detailed guides:
 - [LeRobot & HuggingFace Hub Guide](docs/lerobot_huggingface_guide.md)
 - [Training & Evaluation Workflow](docs/training_evaluation_workflow.md)
 - [Policy Pipeline Workflow](docs/policy_pipeline_workflow.md)
+
+
+
+# Troubleshooting 
+## Out-of-Memory
+
+## FFmpeg
+```bash
+INFO 2026-02-26 20:49:53 ot_train.py:393 Start offline training on a fixed dataset, with effective batch size: 8
+Traceback (most recent call last):
+  File "<frozen runpy>", line 198, in _run_module_as_main
+  
+  ...
+
+  File "/home/kiro-jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.11/site-packages/torch/_utils.py", line 750, in reraise
+    raise exception
+RuntimeError: Caught RuntimeError in DataLoader worker process 0.
+Original Traceback (most recent call last):
+  File "/home/kiro-jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.11/site-packages/torch/utils/data/_utils/worker.py", line 349, in _worker_loop
+    data = fetcher.fetch(index)  # type: ignore[possibly-undefined]
+           ^^^^^^^^^^^^^^^^^^^^
+  ...
+
+  File "/home/kiro-jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.11/site-packages/torchcodec/_core/ops.py", line 69, in load_torchcodec_shared_libraries
+    raise RuntimeError(
+RuntimeError: Could not load libtorchcodec. Likely causes:
+          1. FFmpeg is not properly installed in your environment. We support
+             versions 4, 5, 6 and 7.
+          2. The PyTorch version (2.7.1+cu126) is not compatible with
+             this version of TorchCodec. Refer to the version compatibility
+             table:
+             https://github.com/pytorch/torchcodec?tab=readme-ov-file#installing-torchcodec.
+          3. Another runtime dependency; see exceptions below.
+        The following exceptions were raised as we tried to load libtorchcodec:
+        
+[start of libtorchcodec loading traceback]
+FFmpeg version 7: libavutil.so.59: cannot open shared object file: No such file or directory
+FFmpeg version 6: libavutil.so.58: cannot open shared object file: No such file or directory
+FFmpeg version 5: libavutil.so.57: cannot open shared object file: No such file or directory
+FFmpeg version 4: libavdevice.so.58: cannot open shared object file: No such file or directory
+[end of libtorchcodec loading traceback].
+```
+
+```bash
+sudo apt update && sudo apt install -y ffmpeg
+```
