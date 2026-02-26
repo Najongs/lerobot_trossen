@@ -339,6 +339,25 @@ INFO 2026-02-26 21:01:45 ot_train.py:423 step:400 smpl:3K ep:4 epch:0.44 loss:3.
 INFO 2026-02-26 21:03:42 ot_train.py:423 step:600 smpl:5K ep:7 epch:0.66 loss:2.538 grdn:76.842 lr:1.0e-05 updt_s:0.577 data_s:0.009
 INFO 2026-02-26 21:05:41 ot_train.py:423 step:800 smpl:6K ep:9 epch:0.88 loss:2.227 grdn:69.182 lr:1.0e-05 updt_s:0.587 data_s:0.009
 INFO 2026-02-26 21:07:43 ot_train.py:423 step:1K smpl:8K ep:11 epch:1.10 loss:2.016 grdn:64.689 lr:1.0e-05 updt_s:0.594 data_s:0.011
+INFO 2026-02-26 21:09:42 ot_train.py:423 step:1K smpl:10K ep:13 epch:1.32 loss:1.815 grdn:59.718 lr:1.0e-05 updt_s:0.586 data_s:0.009
+INFO 2026-02-26 21:11:40 ot_train.py:423 step:1K smpl:11K ep:15 epch:1.55 loss:1.682 grdn:58.235 lr:1.0e-05 updt_s:0.584 data_s:0.009
+INFO 2026-02-26 21:13:39 ot_train.py:423 step:2K smpl:13K ep:18 epch:1.77 loss:1.533 grdn:54.973 lr:1.0e-05 updt_s:0.586 data_s:0.009
+
+# ...
+
+INFO 2026-02-26 21:57:22 ot_train.py:423 step:6K smpl:48K ep:66 epch:6.62 loss:0.270 grdn:20.240 lr:1.0e-05 updt_s:0.586 data_s:0.009
+INFO 2026-02-26 21:57:22 ot_train.py:443 Checkpoint policy after step 6000
+INFO 2026-02-26 21:57:23 ot_train.py:514 End of training
+Processing Files (1 / 1)      : 100%|███████████████████████████████████████|  207MB /  207MB, 9.64MB/s  
+New Data Upload               : 100%|███████████████████████████████████████|  207MB /  207MB, 9.64MB/s  
+  ...-ai-act/model.safetensors: 100%|███████████████████████████████████████|  207MB /  207MB            
+INFO 2026-02-26 21:57:46 etrained.py:246 Model pushed to https://huggingface.co/jwhong1209/trossent-stationary-ai-act
+Processing Files (1 / 1)      : 100%|███████████████████████████████████████| 10.5kB / 10.5kB, 17.4kB/s  
+New Data Upload               : 100%|███████████████████████████████████████| 10.5kB / 10.5kB, 17.4kB/s  
+  ...zer_processor.safetensors: 100%|███████████████████████████████████████| 10.5kB / 10.5kB            
+Processing Files (1 / 1)      : 100%|███████████████████████████████████████| 10.5kB / 10.5kB,  0.00B/s  
+New Data Upload               : |                                           |  0.00B /  0.00B,  0.00B/s  
+  ...zer_processor.safetensors: 100%|███████████████████████████████████████| 10.5kB / 10.5kB 
 ```
 
 
