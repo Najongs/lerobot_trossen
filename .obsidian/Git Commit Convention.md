@@ -3,14 +3,12 @@ created:
 updated: 
 tags:
 ---
->[!abstract] Summary
-
->[!info] Keywords
 
 >[!question]
 
 >[!quote] References
 [Blog | Git Commit Message Convention](https://velog.io/@archivvonjang/Git-Commit-Message-Convention)
+
 # Commit Format
 ```git
 <title> Type: Subject
