@@ -37,10 +37,14 @@ kiro-mobile-ai-sim/                         # uv workspace root
 │       ├── pyproject.toml
 │       ├── LICENSE                         ✅ Apache 2.0 (gym-aloha 유래)
 │       └── src/gym_trossen_ai/
-│           ├── __init__.py                 ✅ 완료
-│           ├── env.py                      ✅ 완료
-│           ├── utils.py                    ✅ 완료
-│           └── tasks/sim_mobile.py         ✅ 완료
+│           ├── __init__.py                 ✅ 완료 (MobileAi/StationaryAi 환경 등록)
+│           ├── env.py                      ✅ 완료 (MobileAiEnv, StationaryAiEnv)
+│           ├── utils.py                    ✅ 완료 (sample_box_pose, sample_stationary_box_pose)
+│           ├── tasks/
+│           │   ├── sim_mobile.py           ✅ 완료
+│           │   └── sim_stationary.py       ✅ 완료
+│           └── lerobot_plugin/
+│               └── __init__.py             ✅ 완료 (TrossenAiEnv EnvConfig)
 │
 ├── scripts/
 │   └── teleop_mujoco_mobile.py             ✅ 완료 (teleop + recording)
@@ -84,15 +88,41 @@ Root workspace:
 | 15 | 그리퍼 미러링 버그 수정 | GRIP_R에 음수값 전달하던 문제 → 양쪽 모두 양수값 |
 | 16 | Ctrl+C graceful 종료 | signal handler로 save_episode() 완료 보장 |
 
-## 5. 남은 TODO
+## 5. 완료된 TODO (이전)
+
+| # | 작업 | 설명 | 상태 |
+|---|------|------|------|
+| 1 | LeRobot ACT 학습 테스트 | 녹화 데이터로 lerobot_train 실행 검증 (6K 스텝) | ✅ 완료 |
+| 2 | LeRobot 평가 연동 | gym_trossen_ai + lerobot_eval 플러그인 통합 | ✅ 완료 |
+| 3 | Stationary AI 텔레옵 | 고정형 로봇 teleop + 데이터 수집 + HF Hub 업로드 | ✅ 완료 |
+| 4 | StationaryAiEnv 구현 | Gymnasium 환경 등록, obs/action space, reward | ✅ 완료 |
+| 5 | LeRobot EnvConfig 플러그인 | `trossen_ai` EnvConfig 서브클래스 등록 | ✅ 완료 |
+
+## 6. 남은 TODO
+
+### 즉시 (이번 주)
 
 | # | 작업 | 설명 | 우선순위 |
 |---|------|------|---------|
-| 1 | 멀티 에피소드 녹화 | 에피소드 간 리셋 + 연속 녹화 지원 (현재: 단일 에피소드) | 높음 |
-| 2 | LeRobot PI0 학습 테스트 | 녹화 데이터로 lerobot-train 실행 검증 | 높음 |
-| 3 | LeRobot 평가 연동 | gym_trossen_ai 환경과 lerobot-eval 통합 | 높음 |
-| 4 | Stationary AI 텔레옵 | 고정형 로봇 teleop 스크립트 (recorder 재사용) | 중간 |
-| 5 | MJCF 시각적 개선 | material 시스템 활용, 불필요한 rgba 하드코딩 제거 | 낮음 |
+| 1 | ACT 100K 스텝 본학습 | 기존 데이터셋으로 100K 스텝 학습 (~16시간, RTX 3060) | **높음** |
+| 2 | 100K 학습 후 eval | eval 영상으로 로봇 행동 확인, 성공률 측정 | **높음** |
+
+### 단기 (결과 보고 후)
+
+| # | 작업 | 설명 | 우선순위 |
+|---|------|------|---------|
+| 3 | 학습 결과 분석 및 판단 | 성공률 기반으로 다음 행동 결정 (데이터 추가 or 하이퍼파라미터 조정) | 높음 |
+| 4 | 에피소드 추가 수집 | 성공률 부족 시 50→100+ 에피소드로 데이터 확장 | 조건부 |
+| 5 | 멀티 에피소드 녹화 | 에피소드 간 리셋 + 연속 녹화 지원 (현재: 단일 에피소드) | 중간 |
+
+### 중기 (ACT 파이프라인 안정화 후)
+
+| # | 작업 | 설명 | 우선순위 |
+|---|------|------|---------|
+| 6 | PI0 학습 | Colab A100에서 PI0 학습 (3B 파라미터, VRAM 40GB 필요) | 중간 |
+| 7 | Mobile AI eval 지원 | MobileAiEnv용 lerobot_plugin 추가 (base_vel 포함) | 중간 |
+| 8 | GitHub 워크플로우 정비 | PR 템플릿, CI 기본 설정 (.github/) | 낮음 |
+| 9 | MJCF 시각적 개선 | material 시스템 활용, 불필요한 rgba 하드코딩 제거 | 낮음 |
 
 ## 6. Troubleshooting 기록
 

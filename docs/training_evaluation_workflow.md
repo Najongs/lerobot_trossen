@@ -22,9 +22,9 @@ LeRobot Dataset  ──→  PI0/ACT 학습  ──→  Checkpoint로 정책 평�
 | 텔레옵 (조이스틱) | ✅ 완성 | 조이스틱 IK 제어 |
 | 데이터 수집 (LeRobot 포맷) | ✅ 완성 | recorder.py, push_dataset.py |
 | PI0 모델 코드 | ✅ 이미 있음 | LeRobot 패키지에 포함 (별도 작성 불필요) |
-| 학습 (training) | ⬜ 아직 | lerobot_train CLI 사용 |
-| gym 환경 | 🔧 진행중 | gym-trossen-ai 패키지 |
-| 평가 (evaluation) | ⬜ 아직 | lerobot_eval CLI 사용 |
+| 학습 (training) | ✅ 완성 | lerobot_train CLI 사용 (ACT 검증 완료) |
+| gym 환경 | ✅ 완성 | gym-trossen-ai 패키지 (StationaryAiEnv) |
+| 평가 (evaluation) | ✅ 완성 | lerobot_eval CLI 사용 (플러그인 연동 완료) |
 
 ## PI0 모델은 어디에 있나?
 
@@ -169,18 +169,25 @@ gym-aloha                 gym-trossen-ai
 
 ### LeRobot eval로 평가
 
-LeRobot의 `lerobot_eval`이 gym 환경을 호출하여 학습된 정책을 자동 평가:
+LeRobot의 `lerobot_eval`이 gym 환경을 호출하여 학습된 정책을 자동 평가.
+
+> **주의**: `--env.type=gym_manipulator`는 사용 불가 (`gym_gym_manipulator`로 잘못 매핑됨).
+> 대신 `trossen_ai` EnvConfig 플러그인을 사용한다.
+> 자세한 내용은 [act_training_eval_troubleshooting.md](act_training_eval_troubleshooting.md) 참고.
 
 ```bash
-python -m lerobot.scripts.lerobot_eval \
-  --policy.path=outputs/train/.../checkpoints/last/pretrained_model \
-  --env.type=gym_manipulator \
-  --env.name=gym_trossen_ai/StationaryAI-v0
+uv run python -m lerobot.scripts.lerobot_eval \
+  --policy.path=outputs/act_stationary/checkpoints/last/pretrained_model \
+  --env.discover_packages_path=gym_trossen_ai.lerobot_plugin \
+  --env.type=trossen_ai \
+  --env.task=StationaryAiTransferCube-v0 \
+  --eval.n_episodes=10 \
+  --eval.batch_size=1
 ```
 
 내부 동작:
 ```python
-env = gym.make("gym_trossen_ai/StationaryAI-v0")
+env = gym.make("gym_trossen_ai/StationaryAiTransferCube-v0")
 obs = env.reset()
 while not done:
     action = policy.predict(obs)    # 학습된 checkpoint
@@ -189,10 +196,12 @@ while not done:
 
 ## 남은 작업 요약
 
-1. **데이터 수집** — teleop으로 50 에피소드 수집 후 HF Hub 업로드
-2. **학습** — ACT로 파이프라인 검증 (로컬 12GB) → PI0 스케일업 (Colab A100)
-3. **gym 환경 완성** — `gym-trossen-ai/StationaryAIEnv` Gymnasium 등록
-4. **평가** — `lerobot_eval` CLI로 gym 환경에서 checkpoint 검증
+1. ~~**데이터 수집**~~ ✅ — teleop으로 에피소드 수집 후 HF Hub 업로드 완료
+2. ~~**학습**~~ ✅ — ACT로 파이프라인 검증 완료 (로컬 12GB)
+3. ~~**gym 환경 완성**~~ ✅ — `gym_trossen_ai/StationaryAiTransferCube-v0` 등록 완료
+4. ~~**평가**~~ ✅ — `lerobot_eval` CLI로 gym 환경에서 checkpoint 검증 완료
+5. **100K 스텝 본학습** — ACT 100K 스텝 학습 후 성능 평가
+6. **PI0 스케일업** — Colab A100에서 PI0 학습
 
 ## 전체 데이터 흐름
 
