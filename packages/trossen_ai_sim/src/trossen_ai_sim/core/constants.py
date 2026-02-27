@@ -26,7 +26,7 @@ URDF_PATH = URDF_DIR / "wxai_base.urdf"
 # ---------------------------------------------------------------------------
 # Simulation timing
 # ---------------------------------------------------------------------------
-DT = 0.02  # timestep at gym env. ! this is different from model.opt.timestep
+DT = 1 / 30  # control timestep (30Hz) matching teleop data collection FPS. Different from model.opt.timestep
 
 
 # ---------------------------------------------------------------------------

@@ -9,8 +9,8 @@ from lerobot.utils.constants import ACTION, OBS_IMAGES, OBS_STATE
 @dataclass
 class TrossenAiEnv(EnvConfig):
     task: str | None = "StationaryAiTransferCube-v0"
-    fps: int = 50
-    episode_length: int = 300
+    fps: int = 30
+    episode_length: int = 1000
     obs_type: str = "pixels_agent_pos"
     observation_height: int = 480
     observation_width: int = 640
