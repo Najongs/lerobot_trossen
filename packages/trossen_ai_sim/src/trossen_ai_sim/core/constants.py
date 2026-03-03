@@ -26,7 +26,7 @@ URDF_PATH = URDF_DIR / "wxai_base.urdf"
 # ---------------------------------------------------------------------------
 # Simulation timing
 # ---------------------------------------------------------------------------
-DT = 1 / 30  # control timestep (30Hz) matching teleop data collection FPS. Different from model.opt.timestep
+DT = 0.02  # control timestep (50Hz). Different from model.opt.timestep
 
 
 # ---------------------------------------------------------------------------
@@ -202,7 +202,8 @@ IK_ANG_SCALE = 0.2   # joystick angular velocity scaling
 # ---------------------------------------------------------------------------
 # Camera parameters (Stationary AI)
 # ---------------------------------------------------------------------------
-ST_CAMERA_NAMES = ["top_cam", "bottom_cam", "cam_left_wrist", "cam_right_wrist"]
+ST_CAMERA_NAMES = ["top_cam", "bottom_cam",
+                   "cam_left_wrist", "cam_right_wrist"]
 
 # ---------------------------------------------------------------------------
 # Action / observation dimensions (Stationary AI — no base)
