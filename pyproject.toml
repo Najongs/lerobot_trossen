@@ -2,12 +2,20 @@
 name = "kiro-mobile-ai-sim"
 version = "0.1.0"
 description = "Trossen AI simulation workspace"
-requires-python = ">=3.11"
+# requires-python = ">=3.11"
+requires-python = "==3.11.*"
 dependencies = [
     "trossen-ai-sim",
     "gym-trossen-ai",
-    "lerobot>=0.4.3",
+    # "lerobot>=0.4.3",  # NOTE: lerobot_env/로 분리됨
+    "isaacsim[all,extscache]==5.1.0",
+    # "isaaclab[all]==2.3.2.post1",
 ]
+
+[[tool.uv.index]]
+name = "nvidia"
+url = "https://pypi.nvidia.com"
+explicit = true
 
 [tool.uv.workspace]
 members = ["packages/*"]
@@ -15,11 +23,21 @@ members = ["packages/*"]
 [tool.uv.sources]
 trossen-ai-sim = { workspace = true }
 gym-trossen-ai = { workspace = true }
+isaacsim = { index = "nvidia" }
+# isaaclab = { index = "nvidia" }
 
-# lerobot depends on opencv-python-headless (no GUI / no imshow).
+# isaacsim (and lerobot) depends on opencv-python-headless (no GUI / no imshow).
 # Force it to resolve as opencv-python instead, which has GUI support.
+
 [tool.uv]
-override-dependencies = ["opencv-python-headless ; sys_platform == 'never'"]
+# Linux에서만 빌드 — Windows 전용 패키지(pywin32 등)가 resolve되지 않도록 제한
+environments = ["sys_platform == 'linux'"]
+override-dependencies = [
+    "packaging>=24.2",
+    # pywin32는 Windows 전용 — Linux에서 설치 불가하므로 제외
+    "pywin32 ; sys_platform == 'never'",
+    "opencv-python-headless ; sys_platform == 'never'",
+]
 
 # [build-system]
 # requires = ["hatchling"]
