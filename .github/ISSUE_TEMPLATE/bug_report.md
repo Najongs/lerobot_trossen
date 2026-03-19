@@ -27,7 +27,7 @@ labels: bug
   - RAM:
   - NVIDIA Driver 버전:
   - CUDA 버전:
-- 플랫폼 (e.g. UR5e, Digit):
+- 플랫폼 (e.g. FR3, Mobile AI):
 - 관련 브랜치/커밋: 
 
 ## 문제 상황
