@@ -10,14 +10,13 @@ labels: bug
 
 ## 환경
 >[!note]
-> 실행 환경을 명시해주세요. (아래 리눅스 터미널 CLI 명령어 활용)
-> - PC 정보 확인:
->   - OS: `cat /etc/os-release` 또는 `lsb_release -a`
->   - 커널: `uname -r`
->   - ROS: `echo $ROS_DISTRO`
->   - CPU: `lscpu`
->   - Driver/CUDA: `nvidia-smi`
->   - RAM: `free -h`
+> 실행 환경을 명시해주세요. PC 사양 확인은 아래 리눅스 터미널 CLI 명령어 활용:
+> - OS: `cat /etc/os-release` 또는 `lsb_release -a`
+> - 커널: `uname -r`
+> - ROS: `echo $ROS_DISTRO`
+> - CPU: `lscpu`
+> - Driver/CUDA: `nvidia-smi`
+> - RAM: `free -h`
 
 - PC 사양
   - OS: 
