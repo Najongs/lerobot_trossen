@@ -255,3 +255,30 @@ ST_ARM_JOINT_NAMES = [
     "right_joint_5",
     "right_gripper",
 ]
+
+
+# ===========================================================================
+# Isaac Sim Stationary AI constants
+# ===========================================================================
+
+# ---------------------------------------------------------------------------
+# Isaac DOF layout (interleaved left/right arms + gripper block)
+# ---------------------------------------------------------------------------
+# fmt: off
+ST_ISAAC_IDX_LEFT_ARM    = [0, 2, 4, 6, 8, 10]
+ST_ISAAC_IDX_RIGHT_ARM   = [1, 3, 5, 7, 9, 11]
+ST_ISAAC_IDX_LEFT_GRIP_L = 12
+ST_ISAAC_IDX_LEFT_GRIP_R = 13
+ST_ISAAC_IDX_RIGHT_GRIP_L = 14
+ST_ISAAC_IDX_RIGHT_GRIP_R = 15
+# fmt: on
+
+# Isaac interleaved DOFs → sequential teleop qpos layout (16-D)
+# teleop expects: [left_arm(6), left_grip_L, left_grip_R, right_arm(6), right_grip_L, right_grip_R]
+ST_ISAAC_TO_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
+
+# Default DOF positions (all arms at 0, all grippers open at 0.044)
+ST_ISAAC_DEFAULT_DOF = [0.0] * 12 + [0.044] * 4
+
+# USD asset path
+ST_USD_PATH = USD_DIR / "stationary_ai" / "stationary_ai.usd"
