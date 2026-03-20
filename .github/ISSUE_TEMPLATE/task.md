@@ -10,13 +10,9 @@ labels: ''
 - 
 
 
-## 작업 내용
+## 작업 내용 (Definition of Done)
 >[!note]
 > 구체적으로 무엇을 할 것인지 설명해주세요.
-- 
-
-## 완료 조건 (Definition of Done)
-- [ ] 
 - [ ] 
 
 ## 참고 자료
