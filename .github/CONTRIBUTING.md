@@ -12,11 +12,11 @@
 - 새 작업 시작 시 → `Task` 템플릿 사용
 
 ## 브랜치
-- 브랜치 전략 → [branch_strategy.md](https://github.com/kiro-ai-division/kiro-github-guideline/blob/main/01_git-github/branch_strategy.md)
+- 브랜치 전략 → [branch_strategy.md](https://github.com/kiro-ai-division/kiro-github-guideline/blob/main/01_git_github/branch_strategy.md)
 - 브랜치명 규칙: `feature/#issueNo-brief-description`
 
 ## 커밋
-- 커밋 컨벤션 → [commit_convention.md](https://github.com/kiro-ai-division/kiro-github-guideline/blob/main/01_git-github/commit_convention.md)
+- 커밋 컨벤션 → [commit_convention.md](https://github.com/kiro-ai-division/kiro-github-guideline/blob/main/01_git_github/commit_convention.md)
 
 ## PR
 - PR 전 셀프 리뷰 필수
