@@ -39,6 +39,9 @@
   </asset>
 
   <worldbody>
+    <!-- old (archive): <camera name="teleoperator_pov" pos="0 -1.354 0.685" xyaxes="1 0 0 0 0.2 .8" fovy="53.13" mode="targetbody"/> -->
+    <camera name="teleoperator_pov" pos="-1.354 0 0.685" xyaxes="0 -1 0 0.2 0 0.8" fovy="53.13" mode="fixed"/>
+    
     <body name="tabletop_link" pos="0 0 0">
       <inertial pos="-0.0053748816 -0.00042686842 0.014104691" quat="0.135549 0.672695 0.710793 0.154534" mass="15.2" diaginertia="0.301156 0.287827 0.165329"/>
       <geom class="visual" mesh="tabletop_link" material="maple"/>
