@@ -17,11 +17,9 @@ from trossen_ai_sim.core.constants import (
     ST_IDX_RIGHT_ARM,
     ST_IDX_RIGHT_GRIP,
     ST_MJ_IDX_LEFT_ARM,
-    ST_MJ_IDX_LEFT_GRIP_L,
-    ST_MJ_IDX_LEFT_GRIP_R,
+    ST_MJ_IDX_LEFT_GRIP,
     ST_MJ_IDX_RIGHT_ARM,
-    ST_MJ_IDX_RIGHT_GRIP_L,
-    ST_MJ_IDX_RIGHT_GRIP_R,
+    ST_MJ_IDX_RIGHT_GRIP,
 )
 
 MODEL_XML = TASKS_DIR / "stationary_transfer_cube.xml"
@@ -31,8 +29,8 @@ class StationaryAISim:
     """MuJoCo simulation wrapper for Trossen Stationary AI.
 
     Handles:
-    - 14-D action -> 16-D MuJoCo ctrl conversion (gripper mirroring)
-    - 16-D MuJoCo state -> 14-D observation conversion
+    - 14-D action -> 14-D MuJoCo ctrl (1:1, gripper L/R linked by equality constraint)
+    - 16-D MuJoCo qpos -> 14-D observation conversion
     - Camera rendering (4 cameras)
     - Physics stepping
     """
@@ -93,7 +91,7 @@ class StationaryAISim:
     def step(self) -> None:
         """Action -> ctrl -> physics -> observation."""
         self._action_to_ctrl()
-        self._data.ctrl[:ST_MUJOCO_DIM] = self._mj_ctrl
+        self._data.ctrl[:] = self._mj_ctrl
         mujoco.mj_step(self._model, self._data)
         self._state_to_obs()
 
@@ -107,20 +105,17 @@ class StationaryAISim:
 
     # * ----- Methods (Internal) -------------------------------------------------------------------
     def _action_to_ctrl(self) -> None:
-        """Convert 14-D action -> 16-D MuJoCo ctrl.
+        """Convert 14-D action -> 14-D MuJoCo ctrl (1:1 mapping).
 
-        Arms: direct pass-through
-        Grippers: single value -> mirrored pair
+        Gripper L/R carriages are linked by equality constraint, so one actuator suffices.
         """
-        # Left arm
+        # Left arm + gripper
         self._mj_ctrl[ST_MJ_IDX_LEFT_ARM] = self._action[ST_IDX_LEFT_ARM]
-        self._mj_ctrl[ST_MJ_IDX_LEFT_GRIP_L] = self._action[ST_IDX_LEFT_GRIP]
-        self._mj_ctrl[ST_MJ_IDX_LEFT_GRIP_R] = self._action[ST_IDX_LEFT_GRIP]
+        self._mj_ctrl[ST_MJ_IDX_LEFT_GRIP] = self._action[ST_IDX_LEFT_GRIP]
 
-        # Right arm
+        # Right arm + gripper
         self._mj_ctrl[ST_MJ_IDX_RIGHT_ARM] = self._action[ST_IDX_RIGHT_ARM]
-        self._mj_ctrl[ST_MJ_IDX_RIGHT_GRIP_L] = self._action[ST_IDX_RIGHT_GRIP]
-        self._mj_ctrl[ST_MJ_IDX_RIGHT_GRIP_R] = self._action[ST_IDX_RIGHT_GRIP]
+        self._mj_ctrl[ST_MJ_IDX_RIGHT_GRIP] = self._action[ST_IDX_RIGHT_GRIP]
 
     def _state_to_obs(self) -> None:
         """Convert MuJoCo state -> 14-D observation.

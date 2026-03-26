@@ -32,7 +32,7 @@ DT = 0.02  # control timestep (50Hz). Different from model.opt.timestep
 # ---------------------------------------------------------------------------
 # Camera parameters
 # ---------------------------------------------------------------------------
-CAMERA_NAMES = ["top_cam", "cam_left_wrist", "cam_right_wrist"]
+CAMERA_NAMES = ["cam_high", "cam_left_wrist", "cam_right_wrist"]
 CAMERA_WIDTH = 640
 CAMERA_HEIGHT = 480
 CAMERA_FPS = 30
@@ -202,7 +202,7 @@ IK_ANG_SCALE = 0.2   # joystick angular velocity scaling
 # ---------------------------------------------------------------------------
 # Camera parameters (Stationary AI)
 # ---------------------------------------------------------------------------
-ST_CAMERA_NAMES = ["top_cam", "bottom_cam",
+ST_CAMERA_NAMES = ["cam_high", "cam_low",
                    "cam_left_wrist", "cam_right_wrist"]
 
 # ---------------------------------------------------------------------------
@@ -211,8 +211,9 @@ ST_CAMERA_NAMES = ["top_cam", "bottom_cam",
 # Action space: 6(left arm) + 1(left gripper) + 6(right arm) + 1(right gripper) = 14
 ST_ACTION_DIM = 14
 
-# MuJoCo control space: 6(left arm) + 2(left gripper) + 6(right arm) + 2(right gripper) = 16
-ST_MUJOCO_DIM = 16
+# MuJoCo control space: 6(left arm) + 1(left gripper) + 6(right arm) + 1(right gripper) = 14
+# Gripper L/R carriages are linked via equality constraint, so only one actuator per gripper.
+ST_MUJOCO_DIM = 14
 
 # ---------------------------------------------------------------------------
 # Action vector layout (Stationary AI):
@@ -226,14 +227,12 @@ ST_IDX_RIGHT_GRIP  = 13             # action[13]
 # fmt: on
 
 # MuJoCo ctrl layout (Stationary AI):
-#   [left_arm(6) | left_grip_L(1) | left_grip_R(1) | right_arm(6) | right_grip_L(1) | right_grip_R(1)]
+#   [left_arm(6) | left_grip(1) | right_arm(6) | right_grip(1)]
 # fmt: off
-ST_MJ_IDX_LEFT_ARM     = slice(0, 6)    # ctrl[0:6]
-ST_MJ_IDX_LEFT_GRIP_L  = 6              # ctrl[6]
-ST_MJ_IDX_LEFT_GRIP_R  = 7              # ctrl[7]
-ST_MJ_IDX_RIGHT_ARM    = slice(8, 14)   # ctrl[8:14]
-ST_MJ_IDX_RIGHT_GRIP_L = 14             # ctrl[14]
-ST_MJ_IDX_RIGHT_GRIP_R = 15             # ctrl[15]
+ST_MJ_IDX_LEFT_ARM   = slice(0, 6)    # ctrl[0:6]
+ST_MJ_IDX_LEFT_GRIP  = 6              # ctrl[6]
+ST_MJ_IDX_RIGHT_ARM  = slice(7, 13)   # ctrl[7:13]
+ST_MJ_IDX_RIGHT_GRIP = 13             # ctrl[13]
 # fmt: on
 
 # ---------------------------------------------------------------------------

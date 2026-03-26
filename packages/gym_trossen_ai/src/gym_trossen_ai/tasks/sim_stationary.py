@@ -131,10 +131,10 @@ class BimanualWidowXTask(base.Task):
         # obs["effort"] = self.get_effort(physics)
         obs["env_state"] = self.get_env_state(physics)
         obs["images"] = {}
-        obs["images"]["top_cam"] = physics.render(
-            height=480, width=640, camera_id="top_cam")
-        obs["images"]["bottom_cam"] = physics.render(
-            height=480, width=640, camera_id="bottom_cam")
+        obs["images"]["cam_high"] = physics.render(
+            height=480, width=640, camera_id="cam_high")
+        obs["images"]["cam_low"] = physics.render(
+            height=480, width=640, camera_id="cam_low")
         obs["images"]["left_wrist"] = physics.render(
             height=480, width=640, camera_id="cam_left_wrist")
         obs["images"]["right_wrist"] = physics.render(

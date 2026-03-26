@@ -24,8 +24,8 @@ class TrossenAiEnv(EnvConfig):
         default_factory=lambda: {
             ACTION: ACTION,
             "agent_pos": OBS_STATE,
-            "pixels/top_cam": f"{OBS_IMAGES}.top_cam",
-            "pixels/bottom_cam": f"{OBS_IMAGES}.bottom_cam",
+            "pixels/cam_high": f"{OBS_IMAGES}.cam_high",
+            "pixels/cam_low": f"{OBS_IMAGES}.cam_low",
             "pixels/cam_left_wrist": f"{OBS_IMAGES}.cam_left_wrist",
             "pixels/cam_right_wrist": f"{OBS_IMAGES}.cam_right_wrist",
         }
@@ -35,11 +35,11 @@ class TrossenAiEnv(EnvConfig):
         if self.obs_type == "pixels_agent_pos":
             self.features["agent_pos"] = PolicyFeature(
                 type=FeatureType.STATE, shape=(14,))
-            self.features["pixels/top_cam"] = PolicyFeature(
+            self.features["pixels/cam_high"] = PolicyFeature(
                 type=FeatureType.VISUAL,
                 shape=(self.observation_height, self.observation_width, 3),
             )
-            self.features["pixels/bottom_cam"] = PolicyFeature(
+            self.features["pixels/cam_low"] = PolicyFeature(
                 type=FeatureType.VISUAL,
                 shape=(self.observation_height, self.observation_width, 3),
             )
