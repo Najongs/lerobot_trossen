@@ -47,9 +47,16 @@ BASE_ACTION_DIM = 2
 ARM_ACTION_DIM = 6
 GRIPPER_ACTION_DIM = 1
 
-# MuJoCo control space: 3(base) + 6(left arm) + 2(left gripper) + 6(right arm) + 2(right gripper)
-MUJOCO_DIM = 19
-BASE_MUJOCO_DIM = 3
+# MuJoCo control space: 2(wheels) + 6(left arm) + 1(left gripper) + 6(right arm) + 1(right gripper)
+# Gripper L/R carriages linked by equality constraint → one actuator per gripper.
+MUJOCO_DIM = 16
+BASE_MUJOCO_DIM = 2
+
+# Differential-drive wheel geometry (from mobile_ai.xml)
+# ω_left  = (v - ω_z × WHEEL_TRACK/2) / WHEEL_RADIUS  [rad/s]
+# ω_right = (v + ω_z × WHEEL_TRACK/2) / WHEEL_RADIUS  [rad/s]
+WHEEL_RADIUS = 0.085   # m  (wheel collision sphere size)
+WHEEL_TRACK  = 0.384   # m  (2 × 0.192, wheel Y-axis offset)
 
 # Isaac base dim: Caster wheels + swivel (4+4=8), Drive wheels (L/R) (1+1=2)
 ISAAC_DIM = 26
@@ -57,7 +64,7 @@ BASE_ISAAC_DIM = 10
 
 # ---------------------------------------------------------------------------
 # Action vector layout:  [base(2) | left_arm(6) | left_grip(1) | right_arm(6) | right_grip(1)]
-# Index slices for convenience
+# base = [x.vel (m/s), theta.vel (rad/s)] in body frame  ← matches HW set_cmd_vel()
 # ---------------------------------------------------------------------------
 # fmt: off
 IDX_BASE        = slice(0, 2)    # action[0:2]
@@ -67,40 +74,38 @@ IDX_RIGHT_ARM   = slice(9, 15)   # action[9:15]
 IDX_RIGHT_GRIP  = 15             # action[15]
 # fmt: on
 
-# MuJoCo ctrl vector layout: [base(3) | left_arm(6) | left_grip(1) | right_arm(6) | right_grip(1)]
+# MuJoCo ctrl layout: [left_wheel | right_wheel | left_arm(6) | left_grip | right_arm(6) | right_grip]
 # fmt: off
-MJ_IDX_BASE         = slice(0, 3)     # ctrl[0:3]
-MJ_IDX_LEFT_ARM     = slice(3, 9)     # ctrl[3:9]
-MJ_IDX_LEFT_GRIP_L  = 9              # ctrl[9]
-MJ_IDX_LEFT_GRIP_R  = 10             # ctrl[10]
-MJ_IDX_RIGHT_ARM    = slice(11, 17)  # ctrl[11:17]
-MJ_IDX_RIGHT_GRIP_L = 17             # ctrl[17]
-MJ_IDX_RIGHT_GRIP_R = 18             # ctrl[18]
+MJ_IDX_BASE       = slice(0, 2)    # ctrl[0:2]  — wheel angular velocities [rad/s]
+MJ_IDX_LEFT_ARM   = slice(2, 8)    # ctrl[2:8]
+MJ_IDX_LEFT_GRIP  = 8              # ctrl[8]
+MJ_IDX_RIGHT_ARM  = slice(9, 15)   # ctrl[9:15]
+MJ_IDX_RIGHT_GRIP = 15             # ctrl[15]
 # fmt: on
 
 # ---------------------------------------------------------------------------
 # Joint names (for LeRobot schema / observation labels)
 # ---------------------------------------------------------------------------
 BASE_JOINT_NAMES = [
-    "base_linvel_x",
-    "base_angvel_z",
+    "x.vel",
+    "theta.vel",
 ]
 
 ARM_JOINT_NAMES = [
-    "left_joint_0",
-    "left_joint_1",
-    "left_joint_2",
-    "left_joint_3",
-    "left_joint_4",
-    "left_joint_5",
-    "left_gripper",
-    "right_joint_0",
-    "right_joint_1",
-    "right_joint_2",
-    "right_joint_3",
-    "right_joint_4",
-    "right_joint_5",
-    "right_gripper",
+    "left_joint_0.pos",
+    "left_joint_1.pos",
+    "left_joint_2.pos",
+    "left_joint_3.pos",
+    "left_joint_4.pos",
+    "left_joint_5.pos",
+    "left_left_carriage_joint.pos",
+    "right_joint_0.pos",
+    "right_joint_1.pos",
+    "right_joint_2.pos",
+    "right_joint_3.pos",
+    "right_joint_4.pos",
+    "right_joint_5.pos",
+    "right_left_carriage_joint.pos",
 ]
 
 ALL_JOINT_NAMES = BASE_JOINT_NAMES + ARM_JOINT_NAMES  # 16 names
