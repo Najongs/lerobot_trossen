@@ -1,7 +1,10 @@
 <mujoco>
-    <include file="scene.xml"/>
-    <include file="trossen_ai_bimanual.xml"/>
+    <compiler angle="radian" meshdir="../meshes" texturedir="../materials" autolimits="true"/>
 
+    <!-- <include file="../scenes/base.xml"/> -->
+    <include file="../scenes/base_dark.xml"/>
+    <include file="../robots/stationary_ai/stationary_ai.xml"/>
+    <!-- <include file="../objects/cube.xml"/> -->
 
     <worldbody>
         <!-- * Objects on the table -->
@@ -15,6 +18,7 @@
     <!-- TODO: Add sensors here if necessary -->
 
     <keyframe>
-        <key name="home" qpos="0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  0.05 0.0 0.05 1 0 0 0"/>
+        <key name="home" qpos="0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  0.05 0.0 0.05 1 0 0 0"
+        ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
     </keyframe>
 </mujoco>

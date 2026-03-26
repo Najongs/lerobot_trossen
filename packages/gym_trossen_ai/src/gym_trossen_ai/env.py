@@ -18,7 +18,7 @@ from dm_control.rl import control
 #     BASE_ACTION,
 # )
 from trossen_ai_sim.core.constants import (
-    MJCF_DIR,
+    TASKS_DIR,
     DT,
     BASE_JOINT_NAMES,
     ARM_JOINT_NAMES,
@@ -158,7 +158,7 @@ class MobileAiEnv(gym.Env):
         time_limit = float("inf")
 
         if task_name == "transfer_cube":
-            xml_path = MJCF_DIR / "mobile_ai" / "mobile_ai_transfer_cube.xml"
+            xml_path = TASKS_DIR / "mobile_transfer_cube.xml"
             physics = mujoco.Physics.from_xml_path(str(xml_path))
             task = MobileTransferCubeTask()
         else:
@@ -358,7 +358,7 @@ class StationaryAiEnv(gym.Env):
         time_limit = float("inf")
 
         if task_name == "transfer_cube":
-            xml_path = MJCF_DIR / "stationary_ai" / "stationary_ai_transfer_cube.xml"
+            xml_path = TASKS_DIR / "stationary_transfer_cube.xml"
             physics = mujoco.Physics.from_xml_path(str(xml_path))
             task = StationaryTransferCubeTask()
         else:

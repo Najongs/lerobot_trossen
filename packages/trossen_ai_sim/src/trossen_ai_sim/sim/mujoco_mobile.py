@@ -4,7 +4,7 @@ import mujoco
 import numpy as np
 
 from trossen_ai_sim.core.constants import (
-    MJCF_DIR,
+    TASKS_DIR,
     ACTION_DIM,
     MUJOCO_DIM,
     BASE_MUJOCO_DIM,
@@ -28,7 +28,7 @@ from trossen_ai_sim.core.constants import (
 )
 from trossen_ai_sim.core.base_kinematics import body_to_world, world_to_body
 
-MODEL_XML = MJCF_DIR / "mobile_ai" / "mobile_ai_transfer_cube.xml"
+MODEL_XML = TASKS_DIR / "mobile_transfer_cube.xml"
 
 
 class MobileAISim:

@@ -4,7 +4,7 @@ import mujoco
 import numpy as np
 
 from trossen_ai_sim.core.constants import (
-    MJCF_DIR,
+    TASKS_DIR,
     ST_ACTION_DIM,
     ST_MUJOCO_DIM,
     ST_CAMERA_NAMES,
@@ -24,7 +24,7 @@ from trossen_ai_sim.core.constants import (
     ST_MJ_IDX_RIGHT_GRIP_R,
 )
 
-MODEL_XML = MJCF_DIR / "stationary_ai" / "stationary_ai_transfer_cube.xml"
+MODEL_XML = TASKS_DIR / "stationary_transfer_cube.xml"
 
 
 class StationaryAISim:

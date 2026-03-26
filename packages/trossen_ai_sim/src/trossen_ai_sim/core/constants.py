@@ -18,10 +18,10 @@ import numpy as np
 # Project root: kiro-mobile-ai-sim/
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 ASSETS_DIR = PROJECT_ROOT / "assets"
-MJCF_DIR = ASSETS_DIR / "mjcf"
-URDF_DIR = ASSETS_DIR / "urdf"
-USD_DIR = ASSETS_DIR / "usd"
-URDF_PATH = URDF_DIR / "wxai_base.urdf"
+TASKS_DIR = ASSETS_DIR / "tasks"
+ROBOTS_DIR = ASSETS_DIR / "robots"
+URDF_PATH = ROBOTS_DIR / "wxai" / "wxai_base.urdf"
+ST_USD_PATH = ROBOTS_DIR / "stationary_ai" / "stationary_ai.usd"
 
 # ---------------------------------------------------------------------------
 # Simulation timing
@@ -280,5 +280,4 @@ ST_ISAAC_TO_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
 # Default DOF positions (all arms at 0, all grippers open at 0.044)
 ST_ISAAC_DEFAULT_DOF = [0.0] * 12 + [0.044] * 4
 
-# USD asset path
-ST_USD_PATH = USD_DIR / "stationary_ai" / "stationary_ai.usd"
+# USD asset path (defined in Paths section above)
