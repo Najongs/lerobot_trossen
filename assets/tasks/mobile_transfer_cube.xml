@@ -1,0 +1,40 @@
+<mujoco>
+    <compiler angle="radian" meshdir="../meshes" texturedir="../materials" autolimits="true"/>
+
+    <!-- <include file="../scenes/base.xml"/> -->
+    <include file="../scenes/base_dark.xml"/>
+    <include file="../robots/mobile_ai/mobile_ai.xml"/>
+
+    <asset>
+        <material name="table" rgba="0.6 0.4 0.2 1"/>
+    </asset>
+
+    <worldbody>
+        <!-- * Table for manipulation -->
+        <body name="table" pos="2.0 3 0" euler="0 0 1.57">
+            <!-- Table top -->
+            <geom name="table_top" type="box" size="0.4 0.6 0.02" pos="0 0 0.8" rgba="0.6 0.4 0.2 1" friction="1.0 0.05 0.01"/>
+            <!-- Table legs -->
+            <geom name="table_leg_fl" type="cylinder" size="0.03 0.4" pos="0.35 0.55 0.4" rgba="0.5 0.35 0.15 1"/>
+            <geom name="table_leg_fr" type="cylinder" size="0.03 0.4" pos="0.35 -0.55 0.4" rgba="0.5 0.35 0.15 1"/>
+            <geom name="table_leg_bl" type="cylinder" size="0.03 0.4" pos="-0.35 0.55 0.4" rgba="0.5 0.35 0.15 1"/>
+            <geom name="table_leg_br" type="cylinder" size="0.03 0.4" pos="-0.35 -0.55 0.4" rgba="0.5 0.35 0.15 1"/>
+        </body>        
+
+        <!-- * Objects on the table -->
+        <body name="box" pos="2.2 3 0.97">
+            <joint name="red_box_joint" type="free" frictionloss="0.01" />
+            <inertial pos="0 0 0" mass="0.05" diaginertia="0.002 0.002 0.002" />
+            <geom name="red_box" type="box" size="0.02 0.02 0.02" rgba="1 0 0 1" condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.005 0.0001" />
+        </body>
+    </worldbody>
+
+    <!-- TODO: Add sensors here if necessary -->
+
+    <!-- DOF: base (7) + left/right wheel (2) + caster swivel (4) + caster wheel (4)
+    + left arm (6) + left gripper (2) + right arm (6) + right gripper (2) + red box (7) -->
+    <keyframe>
+        <key qpos="0 0 0 0 0 0 0  0 0  0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  2.2 3 0.97 1 0 0 0"
+        ctrl="0 0  0 0 0 0 0 0 0  0 0 0 0 0 0 0"/>
+    </keyframe>
+</mujoco>

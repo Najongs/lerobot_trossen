@@ -16,20 +16,21 @@ import pygame
 from icecream import ic
 
 from trossen_ai_sim.core.constants import (
-    ACTION_DIM,
+    MB_ACTION_DIM,
     BASE_ANG_SCALE,
     BASE_LIN_SCALE,
-    BASE_MUJOCO_DIM,
     BASE_SMOOTHING_ALPHA,
     GRIPPER_CLOSE,
     GRIPPER_OPEN,
-    IDX_BASE,
-    IDX_LEFT_ARM,
-    IDX_LEFT_GRIP,
-    IDX_RIGHT_ARM,
-    IDX_RIGHT_GRIP,
+    MB_IDX_BASE,
+    MB_IDX_LEFT_ARM,
+    MB_IDX_LEFT_GRIP,
+    MB_IDX_RIGHT_ARM,
+    MB_IDX_RIGHT_GRIP,
     IK_ANG_SCALE,
     IK_LIN_SCALE,
+    MJ_QPOS_LEFT_FULL,
+    MJ_QPOS_RIGHT_FULL,
 )
 from trossen_ai_sim.core.ik import ArmIK
 
@@ -68,7 +69,7 @@ class TeleopController:
         self._twist_right = np.zeros(6)
 
         # Output action
-        self._action = np.zeros(ACTION_DIM)
+        self._action = np.zeros(MB_ACTION_DIM)
 
     # * ----- Getters ------------------------------------------------------------------------------
     @property
@@ -123,10 +124,10 @@ class TeleopController:
         """Initialize IK solvers from MuJoCo qpos.
 
         Args:
-            qpos: full MuJoCo qpos (19-D: base(3) + left(8) + right(8))
+            qpos: full MuJoCo qpos (freejoint model)
         """
-        q_left = qpos[BASE_MUJOCO_DIM:BASE_MUJOCO_DIM + 8].copy()
-        q_right = qpos[BASE_MUJOCO_DIM + 8:BASE_MUJOCO_DIM + 16].copy()
+        q_left = qpos[MJ_QPOS_LEFT_FULL].copy()
+        q_right = qpos[MJ_QPOS_RIGHT_FULL].copy()
         self._left_ik.init_from_joints(q_left)
         self._right_ik.init_from_joints(q_right)
 
@@ -173,7 +174,7 @@ class TeleopController:
 
         alpha = BASE_SMOOTHING_ALPHA
         self._v_base = alpha * v_raw + (1.0 - alpha) * self._v_base
-        self._action[IDX_BASE] = self._v_base
+        self._action[MB_IDX_BASE] = self._v_base
 
     # Arm IK control
     def _update_arms(self, qpos: np.ndarray, dt: float) -> None:
@@ -243,17 +244,17 @@ class TeleopController:
         self._gripper_right = GRIPPER_CLOSE if btn(7) else GRIPPER_OPEN
 
         # IK solve
-        q_left = qpos[BASE_MUJOCO_DIM:BASE_MUJOCO_DIM + 8]
-        q_right = qpos[BASE_MUJOCO_DIM + 8:BASE_MUJOCO_DIM + 16]
+        q_left = qpos[MJ_QPOS_LEFT_FULL]
+        q_right = qpos[MJ_QPOS_RIGHT_FULL]
 
         q_left_des = self._left_ik.update(q_left, twist_left, dt)
         q_right_des = self._right_ik.update(q_right, twist_right, dt)
 
         # Pack action
-        self._action[IDX_LEFT_ARM] = q_left_des
-        self._action[IDX_LEFT_GRIP] = self._gripper_left
-        self._action[IDX_RIGHT_ARM] = q_right_des
-        self._action[IDX_RIGHT_GRIP] = self._gripper_right
+        self._action[MB_IDX_LEFT_ARM] = q_left_des
+        self._action[MB_IDX_LEFT_GRIP] = self._gripper_left
+        self._action[MB_IDX_RIGHT_ARM] = q_right_des
+        self._action[MB_IDX_RIGHT_GRIP] = self._gripper_right
 
     # UI
     def _draw_status(self) -> None:

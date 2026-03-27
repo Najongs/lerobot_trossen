@@ -9,7 +9,7 @@ import numpy as np
 from icecream import ic
 
 from trossen_ai_sim.teleop.teleop_mobile import TeleopController
-from trossen_ai_sim.core.constants import BASE_MUJOCO_DIM
+from trossen_ai_sim.core.constants import MJ_QPOS_LEFT_FULL, MJ_QPOS_RIGHT_FULL
 
 DT = 0.002
 
@@ -20,16 +20,12 @@ def main():
     try:
         teleop.init()
 
-        # Dummy qpos: base(3) + left_arm(6) + left_gripper(2) + right_arm(6) + right_gripper(2) = 19
-        qpos = np.zeros(19)
-        # base: x, y, theta
-        qpos[:3] = [0.0, 0.0, 0.0]
-        qpos[BASE_MUJOCO_DIM:BASE_MUJOCO_DIM + 6] = 0.1      # left arm joints
-        qpos[BASE_MUJOCO_DIM + 6:BASE_MUJOCO_DIM +
-             8] = [0.02, -0.02]  # left gripper
-        qpos[BASE_MUJOCO_DIM + 8:BASE_MUJOCO_DIM + 14] = 0.1  # right arm joints
-        qpos[BASE_MUJOCO_DIM + 14:BASE_MUJOCO_DIM +
-             16] = [0.02, -0.02]  # right gripper
+        # Dummy qpos matching freejoint model layout (33 values):
+        #   [0:7]  freejoint (xyz + quat), [7:9] drive wheels, [9:17] casters,
+        #   [17:25] left arm(6) + carriages(2), [25:33] right arm(6) + carriages(2)
+        qpos = np.zeros(33)
+        qpos[MJ_QPOS_LEFT_FULL] = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.02, -0.02]
+        qpos[MJ_QPOS_RIGHT_FULL] = [0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.02, -0.02]
 
         teleop.init_from_qpos(qpos)
 

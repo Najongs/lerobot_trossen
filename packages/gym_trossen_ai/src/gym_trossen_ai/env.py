@@ -18,7 +18,7 @@ from dm_control.rl import control
 #     BASE_ACTION,
 # )
 from trossen_ai_sim.core.constants import (
-    MJCF_DIR,
+    TASKS_DIR,
     DT,
     BASE_JOINT_NAMES,
     ARM_JOINT_NAMES,
@@ -150,7 +150,7 @@ class MobileAiEnv(gym.Env):
         )
 
         image = self._env.physics.render(
-            height=height, width=width, camera_id="top_cam")
+            height=height, width=width, camera_id="cam_high")
         return image
 
     def _make_env_task(self, task_name):
@@ -158,7 +158,7 @@ class MobileAiEnv(gym.Env):
         time_limit = float("inf")
 
         if task_name == "transfer_cube":
-            xml_path = MJCF_DIR / "mobile_ai" / "mobile_ai_transfer_cube.xml"
+            xml_path = TASKS_DIR / "mobile_transfer_cube.xml"
             physics = mujoco.Physics.from_xml_path(str(xml_path))
             task = MobileTransferCubeTask()
         else:
@@ -294,14 +294,14 @@ class StationaryAiEnv(gym.Env):
                 {
                     "pixels": spaces.Dict(
                         {
-                            "top_cam": spaces.Box(
+                            "cam_high": spaces.Box(
                                 low=0,
                                 high=255,
                                 shape=(self.observation_height,
                                        self.observation_width, 3),
                                 dtype=np.uint8,
                             ),
-                            "bottom_cam": spaces.Box(
+                            "cam_low": spaces.Box(
                                 low=0,
                                 high=255,
                                 shape=(self.observation_height,
@@ -350,7 +350,7 @@ class StationaryAiEnv(gym.Env):
         )
 
         image = self._env.physics.render(
-            height=height, width=width, camera_id="top_cam")
+            height=height, width=width, camera_id="cam_high")
         return image
 
     def _make_env_task(self, task_name):
@@ -358,7 +358,7 @@ class StationaryAiEnv(gym.Env):
         time_limit = float("inf")
 
         if task_name == "transfer_cube":
-            xml_path = MJCF_DIR / "stationary_ai" / "stationary_ai_transfer_cube.xml"
+            xml_path = TASKS_DIR / "stationary_transfer_cube.xml"
             physics = mujoco.Physics.from_xml_path(str(xml_path))
             task = StationaryTransferCubeTask()
         else:
@@ -380,7 +380,7 @@ class StationaryAiEnv(gym.Env):
             }
         elif self.obs_type == "pixels_agent_pos_base_vel":
             obs = {
-                "pixels": {"top_cam": raw_obs["images"]["top_cam"].copy(),
+                "pixels": {"cam_high": raw_obs["images"]["cam_high"].copy(),
                            "cam_left_wrist": raw_obs["images"]["left_wrist"].copy(),
                            "cam_right_wrist": raw_obs["images"]["right_wrist"].copy()},
                 "agent_pos": raw_obs["qpos"],
@@ -388,8 +388,8 @@ class StationaryAiEnv(gym.Env):
             }
         elif self.obs_type == "pixels_agent_pos":
             obs = {
-                "pixels": {"top_cam": raw_obs["images"]["top_cam"].copy(),
-                           "bottom_cam": raw_obs["images"]["bottom_cam"].copy(),
+                "pixels": {"cam_high": raw_obs["images"]["cam_high"].copy(),
+                           "cam_low": raw_obs["images"]["cam_low"].copy(),
                            "cam_left_wrist": raw_obs["images"]["left_wrist"].copy(),
                            "cam_right_wrist": raw_obs["images"]["right_wrist"].copy()},
                 "agent_pos": raw_obs["qpos"],

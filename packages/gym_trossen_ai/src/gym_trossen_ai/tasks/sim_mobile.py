@@ -166,7 +166,7 @@ class MobileBimanualWidowXTask(base.Task):
         obs["env_state"] = self.get_env_state(physics)
         obs["images"] = {}
         obs["images"]["top"] = physics.render(
-            height=480, width=640, camera_id="top_cam")
+            height=480, width=640, camera_id="cam_high")
         obs["images"]["left_wrist"] = physics.render(
             height=480, width=640, camera_id="cam_left_wrist")
         obs["images"]["right_wrist"] = physics.render(

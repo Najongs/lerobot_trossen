@@ -1,0 +1,24 @@
+<mujoco>
+    <compiler angle="radian" meshdir="../meshes" texturedir="../materials" autolimits="true"/>
+
+    <!-- <include file="../scenes/base.xml"/> -->
+    <include file="../scenes/base_dark.xml"/>
+    <include file="../robots/stationary_ai/stationary_ai.xml"/>
+    <!-- <include file="../objects/cube.xml"/> -->
+
+    <worldbody>
+        <!-- * Objects on the table -->
+        <body name="box" pos="0.05 0.0 0.05">
+            <joint name="red_box_joint" type="free" frictionloss="0.01" />
+            <inertial pos="0 0 0" mass="0.05" diaginertia="0.002 0.002 0.002" />
+            <geom name="red_box" type="box" size="0.02 0.02 0.02" rgba="1 0 0 1" condim="4" solimp="2 1 0.01" solref="0.01 1" friction="1 0.005 0.0001" />
+        </body>
+    </worldbody>
+
+    <!-- TODO: Add sensors here if necessary -->
+
+    <keyframe>
+        <key name="home" qpos="0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  0.05 0.0 0.05 1 0 0 0"
+        ctrl="0 0 0 0 0 0 0 0 0 0 0 0 0 0"/>
+    </keyframe>
+</mujoco>

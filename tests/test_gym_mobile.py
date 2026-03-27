@@ -8,7 +8,7 @@ import gym_trossen_ai
 env = gym.make("gym_trossen_ai/MobileAiTransferCube-v0")
 observation, info = env.reset()
 frames = []
-cameras = ["top_cam", "cam_left_wrist", "cam_right_wrist"]
+cameras = ["cam_high", "cam_left_wrist", "cam_right_wrist"]
 
 # print(f"Observation space: {env.observation_space}")
 # print(f"Action space: {env.action_space}")

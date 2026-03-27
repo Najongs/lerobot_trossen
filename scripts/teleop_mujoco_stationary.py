@@ -124,11 +124,15 @@ def main():
         show_left_ui=False,
         show_right_ui=False,
     ) as viewer:
-        # Camera: lock to teleoperator_pov defined in MJCF
-        teleop_cam_id = mujoco.mj_name2id(
-            sim.model, mujoco.mjtObj.mjOBJ_CAMERA, "teleoperator_pov")
-        viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FIXED
-        viewer.cam.fixedcamid = teleop_cam_id
+        # Lock viewer to a fixed camera; prefer teleoperator_pov, fall back to cam_high
+        for _cam_name in ("teleoperator_pov", "cam_high"):
+            teleop_cam_id = mujoco.mj_name2id(
+                sim.model, mujoco.mjtObj.mjOBJ_CAMERA, _cam_name)
+            if teleop_cam_id >= 0:
+                break
+        if teleop_cam_id >= 0:
+            viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FIXED
+            viewer.cam.fixedcamid = teleop_cam_id
         try:
             # Physics: 500 Hz (dt=0.002), Viewer: 60 Hz, Cameras: CAMERA_FPS (30 Hz)
             # viewer.sync() is expensive for heavy scenes, so don't call it every step.
