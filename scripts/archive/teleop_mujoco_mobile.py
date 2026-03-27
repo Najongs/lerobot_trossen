@@ -21,12 +21,12 @@ import numpy as np
 
 from trossen_ai_sim.core.constants import (
     MB_ACTION_DIM,
-    ALL_JOINT_NAMES,
+    MB_JOINT_NAMES,
     CAMERA_FPS,
     MB_CAMERA_NAMES,
 )
 from trossen_ai_sim.sim.mujoco_mobile import MobileAISim
-from trossen_ai_sim.teleop.teleop_mobile import TeleopController
+from trossen_ai_sim.teleop.teleop_mobile import MobileTeleopController
 
 VIEWPORT_SCALE = 0.5  # display at half resolution
 
@@ -73,7 +73,7 @@ def main():
         print(f"  Camera '{name}': {img.shape}")
 
     # Initialize teleop
-    teleop = TeleopController()
+    teleop = MobileTeleopController()
     teleop.init()
     teleop.init_from_qpos(sim.qpos)
 
@@ -86,8 +86,8 @@ def main():
             state_dim=MB_ACTION_DIM,
             action_dim=MB_ACTION_DIM,
             camera_names=MB_CAMERA_NAMES,
-            state_names=ALL_JOINT_NAMES,
-            action_names=ALL_JOINT_NAMES,
+            state_names=MB_JOINT_NAMES,
+            action_names=MB_JOINT_NAMES,
         )
         recorder = Recorder(
             repo_id=args.repo_id,

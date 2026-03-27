@@ -22,7 +22,7 @@ from trossen_ai_sim.core.constants import (
     DT,
     BASE_JOINT_NAMES,
     ARM_JOINT_NAMES,
-    ST_ARM_JOINT_NAMES,
+    ST_JOINT_NAMES,
 )
 
 from gym_trossen_ai.tasks.sim_mobile import BOX_POSE as MOBILE_BOX_POSE, MobileTransferCubeTask
@@ -327,7 +327,7 @@ class StationaryAiEnv(gym.Env):
                     "agent_pos": spaces.Box(
                         low=-1000.0,
                         high=1000.0,
-                        shape=(len(ST_ARM_JOINT_NAMES),),
+                        shape=(len(ST_JOINT_NAMES),),
                         dtype=np.float64,
                     )
                 }
@@ -335,7 +335,7 @@ class StationaryAiEnv(gym.Env):
 
         # Action space initialization
         self.action_space = spaces.Box(
-            low=-1, high=1, shape=(len(ST_ARM_JOINT_NAMES),), dtype=np.float32)
+            low=-1, high=1, shape=(len(ST_JOINT_NAMES),), dtype=np.float32)
 
     def render(self):
         return self._render(visualize=True)
@@ -406,7 +406,8 @@ class StationaryAiEnv(gym.Env):
 
         # TODO(rcadene): do not use global variable for this
         if self.task == "transfer_cube":
-            STATIONARY_BOX_POSE[0] = sample_stationary_box_pose(seed)  # used in sim reset
+            STATIONARY_BOX_POSE[0] = sample_stationary_box_pose(
+                seed)  # used in sim reset
         else:
             raise ValueError(self.task)
 
