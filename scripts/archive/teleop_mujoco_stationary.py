@@ -20,7 +20,7 @@ import numpy as np
 
 from trossen_ai_sim.core.constants import (
     ST_ACTION_DIM,
-    ST_ARM_JOINT_NAMES,
+    ST_JOINT_NAMES,
     CAMERA_FPS,
     ST_CAMERA_NAMES,
 )
@@ -89,8 +89,8 @@ def main():
             state_dim=ST_ACTION_DIM,
             action_dim=ST_ACTION_DIM,
             camera_names=ST_CAMERA_NAMES,
-            state_names=ST_ARM_JOINT_NAMES,
-            action_names=ST_ARM_JOINT_NAMES,
+            state_names=ST_JOINT_NAMES,
+            action_names=ST_JOINT_NAMES,
         )
         recorder = Recorder(
             repo_id=args.repo_id,

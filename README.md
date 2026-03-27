@@ -19,12 +19,16 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 
 ```
 |- assets
-  |- materials                # texture files
-  |- meshes                   # mesh files
-  |- mjcf                     # XML files for MuJoCo
-  |- urdf                     # URDF files for Pinocchio, ...
-  |- usd                      # USD files for Isaac Sim
-|- data                       # LeRobot datasets (.gitignore, push to HuggingFace Hub)
+  |- materials            # texture files
+  |- meshes               # mesh files
+  |- robots               # MJCF/URDF/USD files for mobile/stationary/widowx robots
+  |- scenes               # MJCF background scene files
+  |- tasks                # MJCF task files
+|- configs
+  |- robots               # robot config files
+  |- tasks                # task config files
+  |- config.yaml          # default robot & task & camera settings
+|- data                  # LeRobot datasets (.gitignore, push to HuggingFace Hub)
   |- mobile_ai_teleop
   |- stationary_ai_teleop
 |- docs
@@ -57,8 +61,7 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 |- scripts
   |- pull_dataset.py
   |- push_dataset.py
-  |- teleop_mujoco_mobile.py
-  |- teleop_mujoco_stationary.py
+  |- teleop_mujoco.py
 |- tests
 |- .gitignore
 |- pyproject.toml
@@ -67,6 +70,8 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 ```
 
 ## Prerequisites
+>[!note]
+> Due to `glibc` version dependency of Isaac Sim, `uv sync` works on Ubuntu 22.04
 
 - Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
 - Install FFmpeg (required by `torchcodec` for video decoding during training)
@@ -100,21 +105,25 @@ $ uv sync
 ### Teleop Only
 
 ```bash
-# Mobile AI
-uv run scripts/teleop_mujoco_mobile.py
+# Mobile AI (default)
+uv run scripts/teleop_mujoco.py
+
+# or 
+uv run scripts/teleop_mujoco.py robots=mobile
 
 # Stationary AI
-uv run scripts/teleop_mujoco_stationary.py
+uv run scripts/teleop_mujoco.py robots=stationary
 ```
 
 ### Teleop + Recording (LeRobot Dataset)
 
 ```bash
+# TODO: update bashes
 # Mobile AI
-uv run scripts/teleop_mujoco_mobile.py --record
+# uv run scripts/teleop_mujoco_mobile.py --record
 
 # Stationary AI
-uv run scripts/teleop_mujoco_stationary.py --record
+# uv run scripts/teleop_mujoco_stationary.py --record
 ```
 
 Datasets are saved to `data/` in [LeRobot](https://github.com/huggingface/lerobot) format (parquet + mp4).

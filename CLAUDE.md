@@ -84,7 +84,7 @@ Source root: `packages/trossen_ai_sim/src/trossen_ai_sim/`
 - **`sim/mujoco_mobile.py`** — `MobileAISim`: converts 16D actions → 19D MuJoCo ctrl, renders cameras
 - **`sim/mujoco_stationary.py`** — `StationaryAISim`: fixed-base variant
 - **`sim/isaac_*.py`** — Isaac Sim variants (requires `isaacsim==5.1.0` from NVIDIA PyPI)
-- **`teleop/teleop_mobile.py`** — `TeleopController`: PS3 gamepad + keyboard → action vectors
+- **`teleop/teleop_mobile.py`** — `MobileTeleopController`: PS3 gamepad + keyboard → action vectors
 - **`data/recorder.py`** — Wraps `LeRobotDataset` for trajectory recording; `make_features()` builds the feature schema
 
 ### Package: `gym_trossen_ai`

@@ -121,7 +121,7 @@ ARM_JOINT_NAMES = [
     "right_left_carriage_joint.pos",
 ]
 
-ALL_JOINT_NAMES = BASE_JOINT_NAMES + ARM_JOINT_NAMES  # 16 names
+MB_JOINT_NAMES = BASE_JOINT_NAMES + ARM_JOINT_NAMES  # 16 names
 
 
 # ---------------------------------------------------------------------------
@@ -239,7 +239,7 @@ ST_IDX_RIGHT_GRIP  = 13             # action/ctrl[13]
 # ---------------------------------------------------------------------------
 # Joint names (Stationary AI — for LeRobot schema)
 # ---------------------------------------------------------------------------
-ST_ARM_JOINT_NAMES = ARM_JOINT_NAMES  # identical content; alias for stationary consumers
+ST_JOINT_NAMES = ARM_JOINT_NAMES  # identical content; alias for stationary consumers
 
 
 # ===========================================================================
