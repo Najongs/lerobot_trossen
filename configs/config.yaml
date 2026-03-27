@@ -1,0 +1,9 @@
+defaults:
+  - robot: mobile
+  - task: transfer_cube
+  - _self_
+
+record:
+  enabled: false
+  repo_id: ""   # empty = auto-derive: "{robot.type}_ai_teleop"
+  root: data

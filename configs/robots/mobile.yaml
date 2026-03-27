@@ -1,0 +1,4 @@
+type: mobile
+# action_dim: 16
+# camera_names: [cam_high, cam_left_wrist, cam_right_wrist]
+# TODO: remove duplicated propoerties at constants.py
