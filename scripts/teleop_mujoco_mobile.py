@@ -159,7 +159,8 @@ def main():
                 if step_count % viewer_interval == 0:
                     # Update camera to follow base
                     base_pos = sim.data.xpos[base_body_id]
-                    base_yaw = sim.qpos[2]
+                    qw, qx, qy, qz = sim.qpos[3:7]
+                    base_yaw = math.atan2(2.0*(qw*qz + qx*qy), 1.0 - 2.0*(qy*qy + qz*qz))
                     viewer.cam.lookat[0] = base_pos[0]
                     viewer.cam.lookat[1] = base_pos[1]
                     viewer.cam.lookat[2] = base_pos[2] + 1.0

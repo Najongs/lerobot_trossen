@@ -19,7 +19,6 @@ from trossen_ai_sim.core.constants import (
     ACTION_DIM,
     BASE_ANG_SCALE,
     BASE_LIN_SCALE,
-    BASE_MUJOCO_DIM,
     BASE_SMOOTHING_ALPHA,
     GRIPPER_CLOSE,
     GRIPPER_OPEN,
@@ -30,6 +29,8 @@ from trossen_ai_sim.core.constants import (
     IDX_RIGHT_GRIP,
     IK_ANG_SCALE,
     IK_LIN_SCALE,
+    MJ_QPOS_LEFT_FULL,
+    MJ_QPOS_RIGHT_FULL,
 )
 from trossen_ai_sim.core.ik import ArmIK
 
@@ -123,10 +124,10 @@ class TeleopController:
         """Initialize IK solvers from MuJoCo qpos.
 
         Args:
-            qpos: full MuJoCo qpos (19-D: base(3) + left(8) + right(8))
+            qpos: full MuJoCo qpos (freejoint model)
         """
-        q_left = qpos[BASE_MUJOCO_DIM:BASE_MUJOCO_DIM + 8].copy()
-        q_right = qpos[BASE_MUJOCO_DIM + 8:BASE_MUJOCO_DIM + 16].copy()
+        q_left = qpos[MJ_QPOS_LEFT_FULL].copy()
+        q_right = qpos[MJ_QPOS_RIGHT_FULL].copy()
         self._left_ik.init_from_joints(q_left)
         self._right_ik.init_from_joints(q_right)
 
@@ -243,8 +244,8 @@ class TeleopController:
         self._gripper_right = GRIPPER_CLOSE if btn(7) else GRIPPER_OPEN
 
         # IK solve
-        q_left = qpos[BASE_MUJOCO_DIM:BASE_MUJOCO_DIM + 8]
-        q_right = qpos[BASE_MUJOCO_DIM + 8:BASE_MUJOCO_DIM + 16]
+        q_left = qpos[MJ_QPOS_LEFT_FULL]
+        q_right = qpos[MJ_QPOS_RIGHT_FULL]
 
         q_left_des = self._left_ik.update(q_left, twist_left, dt)
         q_right_des = self._right_ik.update(q_right, twist_right, dt)

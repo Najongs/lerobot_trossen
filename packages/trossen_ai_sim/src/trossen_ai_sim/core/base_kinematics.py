@@ -6,8 +6,8 @@ The mobile base uses a unicycle model:
   - Body frame:   (v, w)       — linear velocity forward, angular velocity
   - World frame:  (vx, vy, wz) — velocities in MuJoCo global frame
 
-The yaw angle (theta) from MuJoCo qpos[2] (measured yaw, not desired)
-is used for the rotation.
+The yaw angle (theta) is extracted from the freejoint quaternion in qpos[3:7]
+using quat_to_yaw(), then passed to these functions.
 
 Coordinate frames:
   - World frame: MuJoCo global frame (x-forward at theta=0)
@@ -15,6 +15,18 @@ Coordinate frames:
 """
 
 import math
+
+
+def quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
+    """Extract yaw angle from a unit quaternion (MuJoCo freejoint convention).
+
+    Args:
+        qw, qx, qy, qz: quaternion components (MuJoCo stores as w,x,y,z in qpos)
+
+    Returns:
+        yaw angle in radians
+    """
+    return math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz))
 
 
 def body_to_world(v: float, w: float, theta: float) -> tuple[float, float, float]:

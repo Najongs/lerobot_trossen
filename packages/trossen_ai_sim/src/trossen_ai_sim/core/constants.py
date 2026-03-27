@@ -56,7 +56,7 @@ BASE_MUJOCO_DIM = 2
 # ω_left  = (v - ω_z × WHEEL_TRACK/2) / WHEEL_RADIUS  [rad/s]
 # ω_right = (v + ω_z × WHEEL_TRACK/2) / WHEEL_RADIUS  [rad/s]
 WHEEL_RADIUS = 0.085   # m  (wheel collision sphere size)
-WHEEL_TRACK  = 0.384   # m  (2 × 0.192, wheel Y-axis offset)
+WHEEL_TRACK = 0.384   # m  (2 × 0.192, wheel Y-axis offset)
 
 # Isaac base dim: Caster wheels + swivel (4+4=8), Drive wheels (L/R) (1+1=2)
 ISAAC_DIM = 26
@@ -81,6 +81,26 @@ MJ_IDX_LEFT_ARM   = slice(2, 8)    # ctrl[2:8]
 MJ_IDX_LEFT_GRIP  = 8              # ctrl[8]
 MJ_IDX_RIGHT_ARM  = slice(9, 15)   # ctrl[9:15]
 MJ_IDX_RIGHT_GRIP = 15             # ctrl[15]
+# fmt: on
+
+# MuJoCo qpos layout (freejoint model):
+#   [0:7]  freejoint (xyz + quat wxyz)
+#   [7]    left_wheel,  [8]  right_wheel
+#   [9:17] casters (4 swivel + 4 wheel joints)
+#   [17:23] follower_left_joint_0..5
+#   [23]   follower_left_right_carriage_joint
+#   [24]   follower_left_left_carriage_joint  ← gripper actuator target
+#   [25:31] follower_right_joint_0..5
+#   [31]   follower_right_right_carriage_joint
+#   [32]   follower_right_left_carriage_joint ← gripper actuator target
+# fmt: off
+MJ_QPOS_LEFT_ARM   = slice(17, 23)
+MJ_QPOS_LEFT_GRIP  = 24             # follower_left_left_carriage_joint
+MJ_QPOS_RIGHT_ARM  = slice(25, 31)
+MJ_QPOS_RIGHT_GRIP = 32             # follower_right_left_carriage_joint
+# Full 8-DOF arm slices (6 joints + 2 gripper carriages) used by IK solver
+MJ_QPOS_LEFT_FULL  = slice(17, 25)  # follower_left_joint_0..5 + carriages
+MJ_QPOS_RIGHT_FULL = slice(25, 33)  # follower_right_joint_0..5 + carriages
 # fmt: on
 
 # ---------------------------------------------------------------------------
@@ -244,20 +264,20 @@ ST_MJ_IDX_RIGHT_GRIP = 13             # ctrl[13]
 # Joint names (Stationary AI — for LeRobot schema)
 # ---------------------------------------------------------------------------
 ST_ARM_JOINT_NAMES = [
-    "left_joint_0",
-    "left_joint_1",
-    "left_joint_2",
-    "left_joint_3",
-    "left_joint_4",
-    "left_joint_5",
-    "left_gripper",
-    "right_joint_0",
-    "right_joint_1",
-    "right_joint_2",
-    "right_joint_3",
-    "right_joint_4",
-    "right_joint_5",
-    "right_gripper",
+    "left_joint_0.pos",
+    "left_joint_1.pos",
+    "left_joint_2.pos",
+    "left_joint_3.pos",
+    "left_joint_4.pos",
+    "left_joint_5.pos",
+    "left_left_carriage_joint.pos",
+    "right_joint_0.pos",
+    "right_joint_1.pos",
+    "right_joint_2.pos",
+    "right_joint_3.pos",
+    "right_joint_4.pos",
+    "right_joint_5.pos",
+    "right_left_carriage_joint.pos",
 ]
 
 
