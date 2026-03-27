@@ -106,7 +106,7 @@ def main():
         print("  Recording is ON")
 
     base_body_id = mujoco.mj_name2id(
-        sim.model, mujoco.mjtObj.mjOBJ_BODY, "mobile_base")
+        sim.model, mujoco.mjtObj.mjOBJ_BODY, "mobile_base_link")
 
     # Catch Ctrl+C gracefully so save_episode() can finish.
     stop_requested = False
@@ -125,11 +125,13 @@ def main():
         show_left_ui=False,
         show_right_ui=False,
     ) as viewer:
-        # Camera: FREE mode following mobile_base
+        # FREE camera tracking mobile base — lookat follows base each frame,
+        # azimuth/distance stay fixed so the operator can still orbit manually.
         viewer.cam.type = mujoco.mjtCamera.mjCAMERA_FREE
-        viewer.cam.distance = 1.8
-        viewer.cam.elevation = -35.0
-
+        viewer.cam.distance = 1.2   # m behind robot
+        viewer.cam.elevation = -35.0  # slightly above eye level, looking down
+        # behind robot (adjusted per-frame with yaw)
+        viewer.cam.azimuth = 0.0
         try:
             # Physics: 500 Hz (dt=0.002), Viewer: 60 Hz, Cameras: CAMERA_FPS (30 Hz)
             viewer_fps = 60
@@ -157,15 +159,15 @@ def main():
 
                 # Viewer sync at viewer_fps (60 Hz)
                 if step_count % viewer_interval == 0:
-                    # Update camera to follow base
+                    # Track base: lookat follows position, azimuth follows yaw (camera behind robot)
                     base_pos = sim.data.xpos[base_body_id]
-                    qw, qx, qy, qz = sim.qpos[3:7]
-                    base_yaw = math.atan2(
-                        2.0*(qw*qz + qx*qy), 1.0 - 2.0*(qy*qy + qz*qz))
                     viewer.cam.lookat[0] = base_pos[0]
                     viewer.cam.lookat[1] = base_pos[1]
                     viewer.cam.lookat[2] = base_pos[2] + 1.0
-                    viewer.cam.azimuth = math.degrees(base_yaw)
+                    qw, qx, qy, qz = sim.qpos[3:7]
+                    yaw = math.atan2(2.0*(qw*qz + qx*qy),
+                                     1.0 - 2.0*(qy*qy + qz*qz))
+                    viewer.cam.azimuth = math.degrees(yaw)
 
                     texts = [(
                         mujoco.mjtFont.mjFONT_NORMAL,

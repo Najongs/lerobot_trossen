@@ -39,7 +39,6 @@
   </asset>
 
   <worldbody>
-    <!-- old (archive): <camera name="teleoperator_pov" pos="0 -1.354 0.685" xyaxes="1 0 0 0 0.2 .8" fovy="53.13" mode="targetbody"/> -->
     <camera name="teleoperator_pov" pos="-1.354 0 0.685" xyaxes="0 -1 0 0.2 0 0.8" fovy="53.13" mode="fixed"/>
     
     <body name="tabletop_link" pos="0 0 0">
