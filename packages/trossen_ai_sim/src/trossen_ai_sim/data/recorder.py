@@ -76,8 +76,8 @@ class Recorder:
             state_dim=16,
             action_dim=16,
             camera_names=["top_cam", "cam_left_wrist", "cam_right_wrist"],
-            state_names=ALL_JOINT_NAMES,
-            action_names=ALL_JOINT_NAMES,
+            state_names=MB_JOINT_NAMES,
+            action_names=MB_JOINT_NAMES,
         )
         rec = Recorder("user/mobile_ai_teleop", fps=30, features=features)
 

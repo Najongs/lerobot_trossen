@@ -35,7 +35,7 @@ from trossen_ai_sim.core.constants import (
 from trossen_ai_sim.core.ik import ArmIK
 
 
-class TeleopController:
+class MobileTeleopController:
     """Keyboard + joystick teleoperation controller.
 
     Input:

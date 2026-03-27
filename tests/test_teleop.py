@@ -8,14 +8,14 @@ import time
 import numpy as np
 from icecream import ic
 
-from trossen_ai_sim.teleop.teleop_mobile import TeleopController
+from trossen_ai_sim.teleop.teleop_mobile import MobileTeleopController
 from trossen_ai_sim.core.constants import MJ_QPOS_LEFT_FULL, MJ_QPOS_RIGHT_FULL
 
 DT = 0.002
 
 
 def main():
-    teleop = TeleopController()
+    teleop = MobileTeleopController()
 
     try:
         teleop.init()

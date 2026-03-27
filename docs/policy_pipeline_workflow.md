@@ -41,7 +41,7 @@ Stationary AI 플랫폼에서 먼저 전체 파이프라인(데이터 수집 →
 - `ST_CAMERA_NAMES = ["top_cam", "bottom_cam", "cam_left_wrist", "cam_right_wrist"]` (4개)
 - `ST_IDX_*` action 인덱스 슬라이스 (0-based, base offset 없음)
 - `ST_MJ_IDX_*` MuJoCo ctrl 인덱스 슬라이스
-- `ST_ARM_JOINT_NAMES` (14개 joint names)
+- `ST_JOINT_NAMES` (14개 joint names)
 
 공유 상수 (GRIPPER_OPEN/CLOSE, IK params, JOINT_LIMITS, CAMERA_WIDTH/HEIGHT/FPS)는 그대로 재사용.
 
