@@ -67,6 +67,8 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 ```
 
 ## Prerequisites
+>[!note]
+> Due to `glibc` version dependency of Isaac Sim, `uv sync` works on Ubuntu 22.04
 
 - Install [uv](https://docs.astral.sh/uv/getting-started/installation/)
 - Install FFmpeg (required by `torchcodec` for video decoding during training)
