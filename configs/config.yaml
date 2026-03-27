@@ -1,6 +1,6 @@
 defaults:
-  - robot: mobile
-  - task: transfer_cube
+  - robots: mobile
+  - tasks: transfer_cube
   - _self_
 
 record:
