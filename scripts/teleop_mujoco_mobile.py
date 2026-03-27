@@ -20,10 +20,10 @@ import mujoco.viewer
 import numpy as np
 
 from trossen_ai_sim.core.constants import (
-    ACTION_DIM,
+    MB_ACTION_DIM,
     ALL_JOINT_NAMES,
     CAMERA_FPS,
-    CAMERA_NAMES,
+    MB_CAMERA_NAMES,
 )
 from trossen_ai_sim.sim.mujoco_mobile import MobileAISim
 from trossen_ai_sim.teleop.teleop_mobile import TeleopController
@@ -83,9 +83,9 @@ def main():
         from trossen_ai_sim.data.recorder import Recorder, make_features
 
         features = make_features(
-            state_dim=ACTION_DIM,
-            action_dim=ACTION_DIM,
-            camera_names=CAMERA_NAMES,
+            state_dim=MB_ACTION_DIM,
+            action_dim=MB_ACTION_DIM,
+            camera_names=MB_CAMERA_NAMES,
             state_names=ALL_JOINT_NAMES,
             action_names=ALL_JOINT_NAMES,
         )
@@ -160,7 +160,8 @@ def main():
                     # Update camera to follow base
                     base_pos = sim.data.xpos[base_body_id]
                     qw, qx, qy, qz = sim.qpos[3:7]
-                    base_yaw = math.atan2(2.0*(qw*qz + qx*qy), 1.0 - 2.0*(qy*qy + qz*qz))
+                    base_yaw = math.atan2(
+                        2.0*(qw*qz + qx*qy), 1.0 - 2.0*(qy*qy + qz*qz))
                     viewer.cam.lookat[0] = base_pos[0]
                     viewer.cam.lookat[1] = base_pos[1]
                     viewer.cam.lookat[2] = base_pos[2] + 1.0

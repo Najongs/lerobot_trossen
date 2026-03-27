@@ -72,7 +72,7 @@ Two robot platforms with distinct action/observation dimensions:
 | Mobile AI | 16D (2 base + 6+1 left + 6+1 right) | 19D | 3 (top, left wrist, right wrist) |
 | Stationary AI | 14D (6+1 left + 6+1 right) | 17D | 4 |
 
-**Naming convention in `constants.py`:** Mobile AI uses bare names (`ACTION_DIM`, `IDX_*`, `MJ_IDX_*`); Stationary AI uses `ST_` prefix (`ST_ACTION_DIM`, `ST_IDX_*`, `ST_MJ_IDX_*`).
+**Naming convention in `constants.py`:** Mobile AI uses bare names (`MB_ACTION_DIM`, `IDX_*`, `MJ_IDX_*`); Stationary AI uses `ST_` prefix (`ST_ACTION_DIM`, `ST_IDX_*`, `ST_MJ_IDX_*`).
 
 ### Package: `trossen_ai_sim`
 

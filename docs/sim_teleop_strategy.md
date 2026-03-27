@@ -196,7 +196,7 @@ kiro-mobile-ai/                          # 새 repo (uv workspace)
 │   ├── kiro-core/                       # 공통 타입, 상수, IK
 │   │   ├── pyproject.toml               # deps: numpy, pinocchio
 │   │   └── src/kiro_core/
-│   │       ├── constants.py             # ACTION_DIM=16, joint names/limits
+│   │       ├── constants.py             # MB_ACTION_DIM=16, joint names/limits
 │   │       ├── types.py                 # Action, Observation
 │   │       ├── ik.py                    # Pinocchio damped LS IK
 │   │       └── base_kinematics.py       # (v,w) ↔ (vx,vy,wz)

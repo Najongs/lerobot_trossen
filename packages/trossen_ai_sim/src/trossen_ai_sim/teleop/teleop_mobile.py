@@ -16,17 +16,17 @@ import pygame
 from icecream import ic
 
 from trossen_ai_sim.core.constants import (
-    ACTION_DIM,
+    MB_ACTION_DIM,
     BASE_ANG_SCALE,
     BASE_LIN_SCALE,
     BASE_SMOOTHING_ALPHA,
     GRIPPER_CLOSE,
     GRIPPER_OPEN,
-    IDX_BASE,
-    IDX_LEFT_ARM,
-    IDX_LEFT_GRIP,
-    IDX_RIGHT_ARM,
-    IDX_RIGHT_GRIP,
+    MB_IDX_BASE,
+    MB_IDX_LEFT_ARM,
+    MB_IDX_LEFT_GRIP,
+    MB_IDX_RIGHT_ARM,
+    MB_IDX_RIGHT_GRIP,
     IK_ANG_SCALE,
     IK_LIN_SCALE,
     MJ_QPOS_LEFT_FULL,
@@ -69,7 +69,7 @@ class TeleopController:
         self._twist_right = np.zeros(6)
 
         # Output action
-        self._action = np.zeros(ACTION_DIM)
+        self._action = np.zeros(MB_ACTION_DIM)
 
     # * ----- Getters ------------------------------------------------------------------------------
     @property
@@ -174,7 +174,7 @@ class TeleopController:
 
         alpha = BASE_SMOOTHING_ALPHA
         self._v_base = alpha * v_raw + (1.0 - alpha) * self._v_base
-        self._action[IDX_BASE] = self._v_base
+        self._action[MB_IDX_BASE] = self._v_base
 
     # Arm IK control
     def _update_arms(self, qpos: np.ndarray, dt: float) -> None:
@@ -251,10 +251,10 @@ class TeleopController:
         q_right_des = self._right_ik.update(q_right, twist_right, dt)
 
         # Pack action
-        self._action[IDX_LEFT_ARM] = q_left_des
-        self._action[IDX_LEFT_GRIP] = self._gripper_left
-        self._action[IDX_RIGHT_ARM] = q_right_des
-        self._action[IDX_RIGHT_GRIP] = self._gripper_right
+        self._action[MB_IDX_LEFT_ARM] = q_left_des
+        self._action[MB_IDX_LEFT_GRIP] = self._gripper_left
+        self._action[MB_IDX_RIGHT_ARM] = q_right_des
+        self._action[MB_IDX_RIGHT_GRIP] = self._gripper_right
 
     # UI
     def _draw_status(self) -> None:

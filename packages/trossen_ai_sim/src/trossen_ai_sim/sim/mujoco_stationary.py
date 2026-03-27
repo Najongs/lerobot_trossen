@@ -6,7 +6,6 @@ import numpy as np
 from trossen_ai_sim.core.constants import (
     TASKS_DIR,
     ST_ACTION_DIM,
-    ST_MUJOCO_DIM,
     ST_CAMERA_NAMES,
     CAMERA_HEIGHT,
     CAMERA_WIDTH,
@@ -16,10 +15,6 @@ from trossen_ai_sim.core.constants import (
     ST_IDX_LEFT_GRIP,
     ST_IDX_RIGHT_ARM,
     ST_IDX_RIGHT_GRIP,
-    ST_MJ_IDX_LEFT_ARM,
-    ST_MJ_IDX_LEFT_GRIP,
-    ST_MJ_IDX_RIGHT_ARM,
-    ST_MJ_IDX_RIGHT_GRIP,
 )
 
 MODEL_XML = TASKS_DIR / "stationary_transfer_cube.xml"
@@ -42,7 +37,7 @@ class StationaryAISim:
         self._data = mujoco.MjData(self._model)
 
         self._action = np.zeros(ST_ACTION_DIM)
-        self._mj_ctrl = np.zeros(ST_MUJOCO_DIM)
+        self._mj_ctrl = np.zeros(ST_ACTION_DIM)
         self._observation = np.zeros(ST_ACTION_DIM)
 
         self._renderer = mujoco.Renderer(self._model, CAMERA_HEIGHT, CAMERA_WIDTH)
@@ -109,13 +104,13 @@ class StationaryAISim:
 
         Gripper L/R carriages are linked by equality constraint, so one actuator suffices.
         """
-        # Left arm + gripper
-        self._mj_ctrl[ST_MJ_IDX_LEFT_ARM] = self._action[ST_IDX_LEFT_ARM]
-        self._mj_ctrl[ST_MJ_IDX_LEFT_GRIP] = self._action[ST_IDX_LEFT_GRIP]
+        # Left arm + gripper (ctrl layout == action layout: direct pass-through)
+        self._mj_ctrl[ST_IDX_LEFT_ARM] = self._action[ST_IDX_LEFT_ARM]
+        self._mj_ctrl[ST_IDX_LEFT_GRIP] = self._action[ST_IDX_LEFT_GRIP]
 
         # Right arm + gripper
-        self._mj_ctrl[ST_MJ_IDX_RIGHT_ARM] = self._action[ST_IDX_RIGHT_ARM]
-        self._mj_ctrl[ST_MJ_IDX_RIGHT_GRIP] = self._action[ST_IDX_RIGHT_GRIP]
+        self._mj_ctrl[ST_IDX_RIGHT_ARM] = self._action[ST_IDX_RIGHT_ARM]
+        self._mj_ctrl[ST_IDX_RIGHT_GRIP] = self._action[ST_IDX_RIGHT_GRIP]
 
     def _state_to_obs(self) -> None:
         """Convert MuJoCo state -> 14-D observation.

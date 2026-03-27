@@ -4,24 +4,26 @@ Consolidates parameters from:
   - gym-mobile-aloha constants (joint names, action names)
   - sim.py / teleop.py (camera, IK, base control params)
 
-Mobile AI constants use bare names (ACTION_DIM, IDX_*, MJ_IDX_*).
-Stationary AI constants use ST_ prefix (ST_ACTION_DIM, ST_IDX_*, ST_MJ_IDX_*).
+Mobile AI constants use bare names (MB_ACTION_DIM, IDX_*, MJ_IDX_BASE, MJ_QPOS_*).
+Stationary AI constants use ST_ prefix (ST_ACTION_DIM, ST_IDX_*, ST_ISAAC_*).
 """
 
 from pathlib import Path
 
 import numpy as np
 
+# fmt: off
+
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
 # Project root: kiro-mobile-ai-sim/
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
-ASSETS_DIR = PROJECT_ROOT / "assets"
-TASKS_DIR = ASSETS_DIR / "tasks"
-ROBOTS_DIR = ASSETS_DIR / "robots"
-URDF_PATH = ROBOTS_DIR / "wxai" / "wxai_base.urdf"
-ST_USD_PATH = ROBOTS_DIR / "stationary_ai" / "stationary_ai.usd"
+ASSETS_DIR   = PROJECT_ROOT / "assets"
+TASKS_DIR    = ASSETS_DIR / "tasks"
+ROBOTS_DIR   = ASSETS_DIR / "robots"
+URDF_PATH    = ROBOTS_DIR / "wxai" / "wxai_base.urdf"
+ST_USD_PATH  = ROBOTS_DIR / "stationary_ai" / "stationary_ai.usd"
 
 # ---------------------------------------------------------------------------
 # Simulation timing
@@ -32,25 +34,26 @@ DT = 0.02  # control timestep (50Hz). Different from model.opt.timestep
 # ---------------------------------------------------------------------------
 # Camera parameters
 # ---------------------------------------------------------------------------
-CAMERA_NAMES = ["cam_high", "cam_left_wrist", "cam_right_wrist"]
-CAMERA_WIDTH = 640
+# Mobile AI
+MB_CAMERA_NAMES  = ["cam_high", "cam_left_wrist", "cam_right_wrist"]
+
+# Stationary AI
+ST_CAMERA_NAMES = ["cam_high", "cam_low",
+                   "cam_left_wrist", "cam_right_wrist"]
+
+CAMERA_WIDTH  = 640
 CAMERA_HEIGHT = 480
-CAMERA_FPS = 30
+CAMERA_FPS    = 30
 
 
 # ---------------------------------------------------------------------------
 # Action / observation dimensions
 # ---------------------------------------------------------------------------
 # Action space: 2(base) + 6(left arm) + 1(left gripper) + 6(right arm) + 1(right gripper) = 16
-ACTION_DIM = 16
-BASE_ACTION_DIM = 2
-ARM_ACTION_DIM = 6
-GRIPPER_ACTION_DIM = 1
-
-# MuJoCo control space: 2(wheels) + 6(left arm) + 1(left gripper) + 6(right arm) + 1(right gripper)
-# Gripper L/R carriages linked by equality constraint → one actuator per gripper.
-MUJOCO_DIM = 16
-BASE_MUJOCO_DIM = 2
+MB_ACTION_DIM         = 16
+MB_BASE_ACTION_DIM    = 2
+MB_ARM_ACTION_DIM     = 6
+MB_GRIPPER_ACTION_DIM = 1
 
 # Differential-drive wheel geometry (from mobile_ai.xml)
 # ω_left  = (v - ω_z × WHEEL_TRACK/2) / WHEEL_RADIUS  [rad/s]
@@ -58,30 +61,21 @@ BASE_MUJOCO_DIM = 2
 WHEEL_RADIUS = 0.085   # m  (wheel collision sphere size)
 WHEEL_TRACK = 0.384   # m  (2 × 0.192, wheel Y-axis offset)
 
-# Isaac base dim: Caster wheels + swivel (4+4=8), Drive wheels (L/R) (1+1=2)
-ISAAC_DIM = 26
-BASE_ISAAC_DIM = 10
-
 # ---------------------------------------------------------------------------
 # Action vector layout:  [base(2) | left_arm(6) | left_grip(1) | right_arm(6) | right_grip(1)]
 # base = [x.vel (m/s), theta.vel (rad/s)] in body frame  ← matches HW set_cmd_vel()
 # ---------------------------------------------------------------------------
-# fmt: off
-IDX_BASE        = slice(0, 2)    # action[0:2]
-IDX_LEFT_ARM    = slice(2, 8)    # action[2:8]
-IDX_LEFT_GRIP   = 8              # action[8]
-IDX_RIGHT_ARM   = slice(9, 15)   # action[9:15]
-IDX_RIGHT_GRIP  = 15             # action[15]
-# fmt: on
+MB_IDX_BASE        = slice(0, 2)    # action[0:2]
+MB_IDX_LEFT_ARM    = slice(2, 8)    # action[2:8]
+MB_IDX_LEFT_GRIP   = 8              # action[8]
+MB_IDX_RIGHT_ARM   = slice(9, 15)   # action[9:15]
+MB_IDX_RIGHT_GRIP  = 15             # action[15]
 
-# MuJoCo ctrl layout: [left_wheel | right_wheel | left_arm(6) | left_grip | right_arm(6) | right_grip]
-# fmt: off
-MJ_IDX_BASE       = slice(0, 2)    # ctrl[0:2]  — wheel angular velocities [rad/s]
-MJ_IDX_LEFT_ARM   = slice(2, 8)    # ctrl[2:8]
-MJ_IDX_LEFT_GRIP  = 8              # ctrl[8]
-MJ_IDX_RIGHT_ARM  = slice(9, 15)   # ctrl[9:15]
-MJ_IDX_RIGHT_GRIP = 15             # ctrl[15]
-# fmt: on
+# MuJoCo ctrl layout matches action layout (1:1).
+# ctrl[0:2] = wheel angular velocities [rad/s]  ← converted from action (v, w) via diff drive
+# ctrl[2:]  = arm/gripper position targets       ← direct pass-through from action
+# Use IDX_* for indexing both action and ctrl.
+
 
 # MuJoCo qpos layout (freejoint model):
 #   [0:7]  freejoint (xyz + quat wxyz)
@@ -93,15 +87,14 @@ MJ_IDX_RIGHT_GRIP = 15             # ctrl[15]
 #   [25:31] follower_right_joint_0..5
 #   [31]   follower_right_right_carriage_joint
 #   [32]   follower_right_left_carriage_joint ← gripper actuator target
-# fmt: off
 MJ_QPOS_LEFT_ARM   = slice(17, 23)
 MJ_QPOS_LEFT_GRIP  = 24             # follower_left_left_carriage_joint
 MJ_QPOS_RIGHT_ARM  = slice(25, 31)
 MJ_QPOS_RIGHT_GRIP = 32             # follower_right_left_carriage_joint
+
 # Full 8-DOF arm slices (6 joints + 2 gripper carriages) used by IK solver
 MJ_QPOS_LEFT_FULL  = slice(17, 25)  # follower_left_joint_0..5 + carriages
 MJ_QPOS_RIGHT_FULL = slice(25, 33)  # follower_right_joint_0..5 + carriages
-# fmt: on
 
 # ---------------------------------------------------------------------------
 # Joint names (for LeRobot schema / observation labels)
@@ -205,6 +198,7 @@ def unnormalize_gripper(norm: float) -> float:
 # ---------------------------------------------------------------------------
 # Base control parameters (from C++ teleop + teleop.py)
 # ---------------------------------------------------------------------------
+# TODO: check slate's specification
 BASE_LIN_VEL_MAX = 1.0
 BASE_ANG_VEL_MAX = 1.0
 BASE_LIN_SCALE = 0.5       # keyboard linear speed
@@ -225,60 +219,27 @@ IK_ANG_SCALE = 0.2   # joystick angular velocity scaling
 # ===========================================================================
 
 # ---------------------------------------------------------------------------
-# Camera parameters (Stationary AI)
-# ---------------------------------------------------------------------------
-ST_CAMERA_NAMES = ["cam_high", "cam_low",
-                   "cam_left_wrist", "cam_right_wrist"]
-
-# ---------------------------------------------------------------------------
 # Action / observation dimensions (Stationary AI — no base)
 # ---------------------------------------------------------------------------
 # Action space: 6(left arm) + 1(left gripper) + 6(right arm) + 1(right gripper) = 14
 ST_ACTION_DIM = 14
 
-# MuJoCo control space: 6(left arm) + 1(left gripper) + 6(right arm) + 1(right gripper) = 14
-# Gripper L/R carriages are linked via equality constraint, so only one actuator per gripper.
-ST_MUJOCO_DIM = 14
-
 # ---------------------------------------------------------------------------
 # Action vector layout (Stationary AI):
 #   [left_arm(6) | left_grip(1) | right_arm(6) | right_grip(1)]
+# ctrl layout is identical (1:1 pass-through, equality constraint on gripper carriages)
 # ---------------------------------------------------------------------------
 # fmt: off
-ST_IDX_LEFT_ARM    = slice(0, 6)    # action[0:6]
-ST_IDX_LEFT_GRIP   = 6              # action[6]
-ST_IDX_RIGHT_ARM   = slice(7, 13)   # action[7:13]
-ST_IDX_RIGHT_GRIP  = 13             # action[13]
-# fmt: on
+ST_IDX_LEFT_ARM    = slice(0, 6)    # action/ctrl[0:6]
+ST_IDX_LEFT_GRIP   = 6              # action/ctrl[6]
+ST_IDX_RIGHT_ARM   = slice(7, 13)   # action/ctrl[7:13]
+ST_IDX_RIGHT_GRIP  = 13             # action/ctrl[13]
 
-# MuJoCo ctrl layout (Stationary AI):
-#   [left_arm(6) | left_grip(1) | right_arm(6) | right_grip(1)]
-# fmt: off
-ST_MJ_IDX_LEFT_ARM   = slice(0, 6)    # ctrl[0:6]
-ST_MJ_IDX_LEFT_GRIP  = 6              # ctrl[6]
-ST_MJ_IDX_RIGHT_ARM  = slice(7, 13)   # ctrl[7:13]
-ST_MJ_IDX_RIGHT_GRIP = 13             # ctrl[13]
-# fmt: on
 
 # ---------------------------------------------------------------------------
 # Joint names (Stationary AI — for LeRobot schema)
 # ---------------------------------------------------------------------------
-ST_ARM_JOINT_NAMES = [
-    "left_joint_0.pos",
-    "left_joint_1.pos",
-    "left_joint_2.pos",
-    "left_joint_3.pos",
-    "left_joint_4.pos",
-    "left_joint_5.pos",
-    "left_left_carriage_joint.pos",
-    "right_joint_0.pos",
-    "right_joint_1.pos",
-    "right_joint_2.pos",
-    "right_joint_3.pos",
-    "right_joint_4.pos",
-    "right_joint_5.pos",
-    "right_left_carriage_joint.pos",
-]
+ST_ARM_JOINT_NAMES = ARM_JOINT_NAMES  # identical content; alias for stationary consumers
 
 
 # ===========================================================================
@@ -288,14 +249,13 @@ ST_ARM_JOINT_NAMES = [
 # ---------------------------------------------------------------------------
 # Isaac DOF layout (interleaved left/right arms + gripper block)
 # ---------------------------------------------------------------------------
-# fmt: off
+
 ST_ISAAC_IDX_LEFT_ARM    = [0, 2, 4, 6, 8, 10]
 ST_ISAAC_IDX_RIGHT_ARM   = [1, 3, 5, 7, 9, 11]
 ST_ISAAC_IDX_LEFT_GRIP_L = 12
 ST_ISAAC_IDX_LEFT_GRIP_R = 13
 ST_ISAAC_IDX_RIGHT_GRIP_L = 14
 ST_ISAAC_IDX_RIGHT_GRIP_R = 15
-# fmt: on
 
 # Isaac interleaved DOFs → sequential teleop qpos layout (16-D)
 # teleop expects: [left_arm(6), left_grip_L, left_grip_R, right_arm(6), right_grip_L, right_grip_R]
@@ -305,3 +265,5 @@ ST_ISAAC_TO_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
 ST_ISAAC_DEFAULT_DOF = [0.0] * 12 + [0.044] * 4
 
 # USD asset path (defined in Paths section above)
+
+# fmt: on
