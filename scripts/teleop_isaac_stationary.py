@@ -7,6 +7,9 @@ Usage:
     uv run python scripts/teleop_isaac_stationary.py
 """
 
+
+# TODO: integrate with mobile platform
+
 # === SimulationApp MUST be created first ===
 from isaacsim import SimulationApp
 
