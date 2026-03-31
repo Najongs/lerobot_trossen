@@ -7,7 +7,7 @@ requires-python = "==3.11.*"
 dependencies = [
     "trossen-ai-sim",
     "gym-trossen-ai",
-    # "lerobot>=0.4.3",  # NOTE: lerobot_env/로 분리됨
+    "lerobot==0.4.1",  # NOTE: Isaac Sim은 numpy==1.26.0 필요 → 0.4.1이 마지막 호환 버전
     "isaacsim[all,extscache]==5.1.0",
     # "isaaclab[all]==2.3.2.post1",
     "hydra-core>=1.3",
@@ -38,6 +38,7 @@ override-dependencies = [
     # pywin32는 Windows 전용 — Linux에서 설치 불가하므로 제외
     "pywin32 ; sys_platform == 'never'",
     "opencv-python-headless ; sys_platform == 'never'",
+    "numpy==1.26.0", # Isaac Sim 5.1.0은 numpy 1.x 필요; lerobot 0.4.1은 numpy 1.26과 호환됨
 ]
 
 # [build-system]

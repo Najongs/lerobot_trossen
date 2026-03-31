@@ -19,9 +19,16 @@ uv sync --extra dev --extra test
 ## Common Commands
 
 ```bash
+# Teleoperation (MuJoCo)
+uv run scripts/teleop_mujoco.py                              # Mobile AI
+uv run scripts/teleop_mujoco.py robot=stationary             # Stationary AI
+
 # Teleoperation + data collection (MuJoCo)
-uv run scripts/teleop_mujoco_mobile.py [--record] [--task transfer_cube]
-uv run scripts/teleop_mujoco_stationary.py [--record]
+uv run scripts/teleop_mujoco.py record.enabled=true
+uv run scripts/teleop_mujoco.py robot=stationary record.enabled=true
+
+# Teleoperation (Isaac Sim)
+uv run scripts/teleop_isaac_stationary.py
 
 # Dataset sync with HuggingFace Hub
 uv run scripts/push_dataset.py --repo-id <hf-user>/<dataset> --root data/<dataset>
@@ -108,11 +115,13 @@ Registered Gymnasium environments:
 
 ### LeRobot Integration
 
-LeRobot is installed separately in `lerobot_env/` (not as a workspace member) due to dependency conflicts with `isaacsim`. Dataset storage format is LeRobot v2 (Parquet for states/actions, MP4 for images). Datasets live in `data/` (git-ignored) and are synced to HuggingFace Hub.
+LeRobot (`==0.4.1`) is installed in the main workspace alongside Isaac Sim. `0.4.1`이 Isaac Sim 5.1.0의 `numpy==1.26.0` 제약과 호환되는 마지막 버전이다. Dataset storage format is LeRobot v2 (Parquet for states/actions, MP4 for images). Datasets live in `data/` (git-ignored) and are synced to HuggingFace Hub.
 
 ### Isaac Sim Notes
 
-Isaac Sim (`isaacsim==5.1.0`) is installed from the NVIDIA PyPI index (`https://pypi.nvidia.com`). It conflicts with some packages and is Linux-only. The workspace's `pyproject.toml` overrides `opencv-python-headless` → `opencv-python` to preserve GUI support.
+Isaac Sim (`isaacsim==5.1.0`) is installed from the NVIDIA PyPI index (`https://pypi.nvidia.com`). Linux-only. Key dependency constraints imposed by Isaac Sim:
+- `numpy==1.26.0` — pinned via `tool.uv.override-dependencies`
+- `opencv-python-headless` → overridden to `opencv-python` to preserve GUI support
 
 ### Control Timing
 
