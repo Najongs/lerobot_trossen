@@ -517,6 +517,59 @@ Traceback (most recent call last):
 torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 354.00 MiB. GPU 0 has a total capacity of 5.67 GiB of which 158.94 MiB is free. Including non-PyTorch memory, this process has 5.48 GiB memory in use. Of the allocated memory 5.26 GiB is allocated by PyTorch, and 81.53 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
 ```
 
+
+## 3. Evaluation
+
+Policy evaluation uses the `gym-trossen-ai` Gymnasium environment.
+
+```bash
+uv run python -m lerobot.scripts.lerobot_eval \
+  --policy.path=outputs/train/.../checkpoints/last/pretrained_model \
+  --env.type=gym_manipulator \
+  --env.name=gym_trossen_ai/StationaryAI-v0
+```
+
+## Supported Platforms
+
+| Platform      | Action Dim                   | Cameras                                  | Description                    |
+| ------------- | ---------------------------- | ---------------------------------------- | ------------------------------ |
+| Mobile AI     | 16D (base + arms + grippers) | 3 (top, left wrist, right wrist)         | Mobile base with bimanual arms |
+| Stationary AI | 14D (arms + grippers)        | 4 (top, bottom, left wrist, right wrist) | Fixed-base bimanual arms       |
+
+## Documentation
+
+See [docs/](docs/) for detailed guides:
+- [LeRobot & HuggingFace Hub Guide](docs/lerobot_huggingface_guide.md)
+- [Training & Evaluation Workflow](docs/training_evaluation_workflow.md)
+- [Policy Pipeline Workflow](docs/policy_pipeline_workflow.md)
+
+
+
+# Troubleshooting
+
+## Isaac Sim Startup Warnings
+
+아래 메시지들은 Isaac Sim 실행 시 항상 출력되는 **무시 가능한 경고**다.
+
+**`pkg_resources is deprecated`**
+```
+[Error] [omni.kit.app._impl] [py stderr]: UserWarning: pkg_resources is deprecated as an API.
+  from pkg_resources import resource_stream, resource_exists
+```
+pygame이 setuptools의 구버전 API를 사용해서 발생. pygame 내부 문제로 동작에 영향 없음.
+
+**`PhysX foundLostAggregatePairsCapacity`**
+```
+[Error] [omni.physx.plugin] PhysX error: The application needs to increase
+PxGpuDynamicsMemoryConfig::foundLostAggregatePairsCapacity to 3413
+```
+GPU 물리 메모리 버퍼 크기 관련 경고. teleop 동작에 실질적 영향 없음.
+
+> [!NOTE]
+> Isaac Sim은 내부 경고를 `[Error]` 태그로 stderr에 출력하는 경우가 있다. 스크립트가 정상 실행 중이라면 무시해도 된다.
+
+## Out-of-Memory
+
 ## FFmpeg
 ```bash
 INFO 2026-02-26 20:49:53 ot_train.py:393 Start offline training on a fixed dataset, with effective batch size: 8
