@@ -210,12 +210,51 @@ Isaac Sim 내부 캐싱 미최적화 경고. 동작에 영향 없음.
 | # | 작업 | 상태 |
 |---|------|------|
 | 1 | Isaac Sim Stationary AI 텔레옵 | ✅ 완료 |
-| 2 | Isaac Sim 카메라 렌더링 | 미구현 (`render_cameras()` → 빈 dict) |
-| 3 | Isaac Sim + LeRobot 데이터 수집 | 카메라 구현 후 진행 |
-| 4 | Isaac Sim Mobile AI 래퍼 | 미구현 |
-| 5 | Gymnasium 환경 Isaac 백엔드 | 미구현 |
+| 2 | Isaac Sim + LeRobot 의존성 통합 | ✅ 완료 (`lerobot==0.4.1`) |
+| 3 | Isaac Sim 카메라 렌더링 | 미구현 (`render_cameras()` → 빈 dict) |
+| 4 | Isaac Sim + LeRobot 데이터 수집 | 카메라 구현 후 진행 |
+| 5 | Isaac Sim Mobile AI 래퍼 | 미구현 |
+| 6 | Gymnasium 환경 Isaac 백엔드 | 미구현 |
 
-## 8. 참고 자료
+## 8. LeRobot 의존성 통합
+
+### 8.1 문제
+
+Isaac Sim(`isaacsim==5.1.0`)과 LeRobot 최신 버전(`>=0.5.0`)은 같은 Python 환경에 설치 불가하다.
+
+| 항목 | Isaac Sim 요구사항 | LeRobot ≥0.5.0 요구사항 |
+|------|-------------------|------------------------|
+| Python | `==3.11.*` | `>=3.12` |
+| numpy | `==1.26.0` | `>=2.0.0,<2.3.0` |
+
+초기에는 `lerobot_env/`를 별도 uv 프로젝트로 분리했으나, Isaac Sim teleop 시 LeRobot dataset recording이 불가능해 프로젝트 목적을 달성할 수 없었다.
+
+### 8.2 해결책: LeRobot 0.4.1
+
+LeRobot `0.4.1`은 Python 3.11 + numpy 1.26.0과 호환되는 마지막 버전이다. NVIDIA + HuggingFace의 Isaac Lab-Arena 및 LeIsaac(LightwheelAI) 공식 프로젝트 모두 이 조합을 사용한다.
+
+`pyproject.toml` 변경 내용:
+
+```toml
+dependencies = [
+    "lerobot==0.4.1",  # Isaac Sim numpy==1.26.0 호환 마지막 버전
+    "isaacsim[all,extscache]==5.1.0",
+    ...
+]
+
+[tool.uv]
+override-dependencies = [
+    "numpy==1.26.0",  # Isaac Sim 요구사항 명시적 고정
+    ...
+]
+```
+
+### 8.3 제약사항
+
+- LeRobot을 업그레이드하려면 Isaac Sim도 numpy 2.x를 지원하는 버전으로 함께 업그레이드해야 한다.
+- `lerobot_train` / `lerobot_eval` CLI는 0.4.1 기준 인터페이스를 사용한다. 최신 LeRobot 문서와 파라미터명이 다를 수 있다.
+
+## 9. 참고 자료
 
 - `~/third-party/vendors/trossen_ai_isaac/` — Trossen AI Isaac Sim/Lab repo
   - `scripts/controller.py` — Isaac Sim Articulation 기반 differential IK 컨트롤러
