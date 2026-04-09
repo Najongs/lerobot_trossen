@@ -571,34 +571,44 @@ Traceback (most recent call last):
   File "<frozen runpy>", line 198, in _run_module_as_main
   File "<frozen runpy>", line 88, in _run_code
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 536, in <module>
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 536, in <module>
     main()
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 532, in main
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 532, in main
     train()
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 233, in wrapper_inner
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 233, in wrapper_inner
     response = fn(cfg, *args, **kwargs)
                ^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 403, in train
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 403, in train
     train_tracker, output_dict = update_policy(
                                  ^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 115, in update_policy
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 115, in update_policy
     loss, output_dict = policy.forward(batch)
                         ^^^^^^^^^^^^^^^^^^^^^
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 142, in forward
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 142, in forward
     actions_hat, (mu_hat, log_sigma_x2_hat) = self.model(batch)
                                               ^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
     return self._call_impl(*args, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
     return forward_call(*args, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 491, in forward
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 491, in forward
     encoder_out = self.encoder(encoder_in_tokens, pos_embed=encoder_in_pos_embed)
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   # ...
-  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/activation.py", line 1373, in forward
+  File "/home/jwhong/project_ws/trossoen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/activation.py", line 1373, in forward
     attn_output, attn_output_weights = F.multi_head_attention_forward(
                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/functional.py", line 6373, in multi_head_attention_forward
   File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/functional.py", line 6373, in multi_head_attention_forward
     attn_output_weights = torch.bmm(q_scaled, k.transpose(-2, -1))
                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
