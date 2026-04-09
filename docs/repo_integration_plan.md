@@ -9,7 +9,7 @@ Trossen Mobile AI 플랫폼의 시뮬레이션(MuJoCo, Isaac Sim)과 HW 제어�
 ```
 ┌─ Simulation ──────────────────────────────────────────────────────────┐
 │                                                                       │
-│  kiro-mobile-ai-sim         MuJoCo teleop + LeRobot 데이터 수집       │
+│  trossen-ai-simulation         MuJoCo teleop + LeRobot 데이터 수집       │
 │  ├─ ROS2 C++ (MuJoCo sim, teleop)                                    │
 │  ├─ Pure Python (standalone sim, teleop)                              │
 │  └─ LeRobot v3.0 recorder                                           │
@@ -49,7 +49,7 @@ lerobot (upstream)
   │     ├── trossen_arm (TCP/IP arm driver)
   │     └── trossen_slate (USB base driver)
   │
-  ├── kiro-mobile-ai-sim (Sim, ROS2 + Pure Python)
+  ├── trossen-ai-simulation (Sim, ROS2 + Pure Python)
   │     ├── MuJoCo MJCF models
   │     └── Pinocchio IK
   │
@@ -190,7 +190,7 @@ kiro-mobile-ai/                          # 새 repo (uv workspace)
 │           └── schema.py               # 스키마 정의
 │
 ├── assets/
-│   ├── mjcf/                            # MuJoCo 모델 (← kiro-mobile-ai-sim)
+│   ├── mjcf/                            # MuJoCo 모델 (← trossen-ai-simulation)
 │   ├── usd/                             # Isaac USD (← trossen_ai_isaac)
 │   └── urdf/                            # IK용 URDF (공용)
 │
@@ -204,15 +204,15 @@ kiro-mobile-ai/                          # 새 repo (uv workspace)
 
 | 대상 패키지 | 이식 소스 | 주요 파일 |
 |------------|----------|----------|
-| kiro-core | kiro-mobile-ai-sim | `common/`, `teleop.py`의 ArmIK, constants |
-| kiro-sim-mujoco | kiro-mobile-ai-sim | `src/mobile_ai_sim/sim.py` |
+| kiro-core | trossen-ai-simulation | `common/`, `teleop.py`의 ArmIK, constants |
+| kiro-sim-mujoco | trossen-ai-simulation | `src/mobile_ai_sim/sim.py` |
 | kiro-sim-isaac | trossen_ai_isaac | `scripts/controller.py` 기반으로 새로 구현 |
-| kiro-teleop | kiro-mobile-ai-sim | `src/mobile_ai_sim/teleop.py`의 input 부분 |
+| kiro-teleop | trossen-ai-simulation | `src/mobile_ai_sim/teleop.py`의 input 부분 |
 | kiro-gym | gym-mobile-aloha | `gym_mobile_aloha/env.py` |
-| kiro-data | kiro-mobile-ai-sim | `scripts/record_lerobot.py` |
-| assets/mjcf | kiro-mobile-ai-sim | `assets/model/` |
+| kiro-data | trossen-ai-simulation | `scripts/record_lerobot.py` |
+| assets/mjcf | trossen-ai-simulation | `assets/model/` |
 | assets/usd | trossen_ai_isaac | `assets/robots/` |
-| assets/urdf | kiro-mobile-ai-sim | `assets/model/urdf/` |
+| assets/urdf | trossen-ai-simulation | `assets/model/urdf/` |
 
 ### 3.3 패키지 의존성 관계
 
@@ -378,10 +378,10 @@ uv run lerobot-record \
 
 | 순서 | 작업 | 소스 | 비고 |
 |------|------|------|------|
-| 1 | uv workspace 초기화 + kiro-core | kiro-mobile-ai-sim의 Python 코드 | types, constants, IK, base kinematics |
-| 2 | kiro-teleop | kiro-mobile-ai-sim의 teleop.py | keyboard, joystick (ROS2 의존 제거) |
-| 3 | kiro-sim-mujoco | kiro-mobile-ai-sim의 sim.py | MuJoCo sim backend |
-| 4 | kiro-data | kiro-mobile-ai-sim의 record_lerobot.py | LeRobot v3.0 writer |
+| 1 | uv workspace 초기화 + kiro-core | trossen-ai-simulation의 Python 코드 | types, constants, IK, base kinematics |
+| 2 | kiro-teleop | trossen-ai-simulation의 teleop.py | keyboard, joystick (ROS2 의존 제거) |
+| 3 | kiro-sim-mujoco | trossen-ai-simulation의 sim.py | MuJoCo sim backend |
+| 4 | kiro-data | trossen-ai-simulation의 record_lerobot.py | LeRobot v3.0 writer |
 | 5 | kiro-gym | gym-mobile-aloha | Gymnasium 환경 이식 |
 | 6 | kiro-sim-isaac | trossen_ai_isaac 기반 | Mobile AI teleop 새로 구현 (가장 큰 작업) |
 | 7 | LeRobot 플러그인 | 새로 구현 | HW 통합 확정 후 |
@@ -390,7 +390,7 @@ uv run lerobot-record \
 
 | 작업 | 리스크 | 이유 |
 |------|--------|------|
-| 1~4 | 낮음 | 기존 kiro-mobile-ai-sim의 Python 코드 재배치 |
+| 1~4 | 낮음 | 기존 trossen-ai-simulation의 Python 코드 재배치 |
 | 5 | 낮음 | gym-mobile-aloha의 이식 |
 | 6 | **높음** | Mobile AI에 대한 Isaac teleop이 없어서 새로 구현 필요 |
 | 7 | 중간 | LeRobot 플러그인 인터페이스 구현 (Robot/Teleoperator ABC) |

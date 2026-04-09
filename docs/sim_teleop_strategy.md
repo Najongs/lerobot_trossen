@@ -14,7 +14,7 @@ Trossen Mobile AI 플랫폼의 시뮬레이션 teleop 파이프라인 구축 및
 
 | Repo | 역할 | 핵심 의존 | Action Space |
 |------|------|----------|-------------|
-| **kiro-mobile-ai-sim** | MuJoCo teleop + LeRobot 데이터 수집 | ROS2, MuJoCo, Pinocchio | 16D |
+| **trossen-ai-simulation** | MuJoCo teleop + LeRobot 데이터 수집 | ROS2, MuJoCo, Pinocchio | 16D |
 | **gym-mobile-aloha** | Gymnasium 환경 (policy 평가용) | MuJoCo, dm-control, gymnasium | 16D |
 | **trossen_ai_isaac** | Isaac Sim/Lab 환경 + RL 학습 | Isaac Sim 5.1, Isaac Lab | 단일 팔 6D만 teleop 지원 |
 | **lerobot_trossen** | LeRobot용 Trossen HW 플러그인 | trossen_arm, trossen_slate, lerobot≥0.4 | 16D |
@@ -47,7 +47,7 @@ Leader arm의 gravity compensation 모드에서 사람이 직접 관절을 움�
 
 - base velocity: robot의 odometry를 passive recording (shared state)
 
-#### Sim Teleop (kiro-mobile-ai-sim)
+#### Sim Teleop (trossen-ai-simulation)
 
 키보드로 base velocity, 조이스틱으로 EE twist를 입력하고 IK solver로 joint position을 계산:
 

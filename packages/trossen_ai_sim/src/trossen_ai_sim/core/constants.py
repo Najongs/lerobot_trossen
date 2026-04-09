@@ -17,7 +17,7 @@ import numpy as np
 # ---------------------------------------------------------------------------
 # Paths
 # ---------------------------------------------------------------------------
-# Project root: kiro-mobile-ai-sim/
+# Project root: trossen-ai-simulation/
 PROJECT_ROOT = Path(__file__).resolve().parents[5]
 ASSETS_DIR   = PROJECT_ROOT / "assets"
 TASKS_DIR    = ASSETS_DIR / "tasks"

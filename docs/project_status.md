@@ -8,7 +8,7 @@ C++ ROS2 기반 Trossen Mobile AI 시뮬레이션을 **순수 Python 패키지**
 ## 2. 프로젝트 구조
 
 ```
-kiro-mobile-ai-sim/                         # uv workspace root
+trossen-ai-simulation/                         # uv workspace root
 ├── pyproject.toml                          # workspace 설정 + lerobot 의존성
 ├── assets/
 │   ├── mjcf/mobile_ai/                     # MuJoCo MJCF 모델

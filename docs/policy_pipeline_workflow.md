@@ -291,7 +291,7 @@ Sim에서 검증된 policy를 실제 로봇에 배포.
 
 ## 핵심 파일 목록
 
-### Phase 1 — 생성/수정 (kiro-mobile-ai-sim repo)
+### Phase 1 — 생성/수정 (trossen-ai-simulation repo)
 
 | 파일 | 작업 |
 |------|------|

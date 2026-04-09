@@ -12,7 +12,7 @@ supported-markers = [
 [manifest]
 members = [
     "gym-trossen-ai",
-    "kiro-mobile-ai-sim",
+    "trossen-ai-simulation",
     "trossen-ai-sim",
 ]
 overrides = [
@@ -1650,7 +1650,7 @@ wheels = [
 ]
 
 [[package]]
-name = "kiro-mobile-ai-sim"
+name = "trossen-ai-simulation"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
