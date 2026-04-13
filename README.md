@@ -25,9 +25,8 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
   |- scenes               # MJCF background scene files
   |- tasks                # MJCF task files
 |- configs
-  |- robots               # robot config files
-  |- tasks                # task config files
-  |- config.yaml          # default robot & task & camera settings
+  |- tasks                # task config files (robot + xml per task)
+  |- config.yaml          # default task & dataset settings
 |- data                  # LeRobot datasets (.gitignore, push to HuggingFace Hub)
   |- mobile_ai_teleop
   |- stationary_ai_teleop
@@ -105,25 +104,21 @@ $ uv sync
 ### Teleop Only
 
 ```bash
-# Mobile AI (default)
+# Stationary AI (default)
 uv run scripts/teleop_mujoco.py
 
-# or 
-uv run scripts/teleop_mujoco.py robots=mobile
-
-# Stationary AI
-uv run scripts/teleop_mujoco.py robots=stationary
+# Mobile AI
+uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube
 ```
 
 ### Teleop + Recording (LeRobot Dataset)
 
 ```bash
-# TODO: update bashes
-# Mobile AI
-# uv run scripts/teleop_mujoco_mobile.py --record
-
 # Stationary AI
-# uv run scripts/teleop_mujoco_stationary.py --record
+uv run scripts/teleop_mujoco.py record.enabled=true
+
+# Mobile AI
+uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube record.enabled=true
 ```
 
 Datasets are saved to `data/` in [LeRobot](https://github.com/huggingface/lerobot) format (parquet + mp4).
@@ -181,10 +176,28 @@ uv run python -m lerobot.scripts.lerobot_dataset_viz \
 For example,
 ```bash
 uv run python -m lerobot.scripts.lerobot_dataset_viz \
-  --repo-id stationary_ai_teleop \
-  --root data/stationary_ai_teleop \
+  --repo-id jwhong1209/stationary_ai_teleop \
+  --root data \
   --episode-index 9 \
   --display-compressed-images 0
+```
+
+### LeRobotDataset Tools 
+```bash
+# 로컬 데이터셋에서 episode 삭제 (원본 수정)
+uv run lerobot-edit-dataset \
+  --repo_id jwhong1209/stationary_ai_teleop \
+  --root data \
+  --operation.type delete_episodes \
+  --operation.episode_indices "[0, 2, 5]"
+
+# 새 데이터셋으로 저장 (원본 보존)
+uv run lerobot-edit-dataset \
+  --repo_id jwhong1209/stationary_ai_teleop \
+  --root data \
+  --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
+  --operation.type delete_episodes \
+  --operation.episode_indices "[0, 2, 5]"
 ```
 
 ## 2. Training
@@ -210,7 +223,8 @@ uv run python -m lerobot.scripts.lerobot_train \
   --steps=6000
 ```
 
->[!tip] You don't necessarily pull datasets from HuggingFace Hub in your local directory.
+>[!tip]
+> You don't necessarily pull datasets from HuggingFace Hub in your local directory.
 
 When training starts, you may confirm the following lines in your terminal
 ```bash
@@ -433,7 +447,37 @@ uv run python -m lerobot.scripts.lerobot_train \
 > **GPU monitoring**: Use `watch -n 1 nvidia-smi` to monitor GPU usage, memory, and temperature in real time.
 
 
->[!warning] When GPU out-of-memory happens,
+## 3. Evaluation
+
+Policy evaluation uses the `gym-trossen-ai` Gymnasium environment.
+
+```bash
+uv run python -m lerobot.scripts.lerobot_eval \
+  --policy.path=outputs/train/.../checkpoints/last/pretrained_model \
+  --env.type=gym_manipulator \
+  --env.name=gym_trossen_ai/StationaryAI-v0
+```
+
+## Supported Platforms
+
+| Platform      | Action Dim                   | Cameras                                  | Description                    |
+| ------------- | ---------------------------- | ---------------------------------------- | ------------------------------ |
+| Mobile AI     | 16D (base + arms + grippers) | 3 (top, left wrist, right wrist)         | Mobile base with bimanual arms |
+| Stationary AI | 14D (arms + grippers)        | 4 (top, bottom, left wrist, right wrist) | Fixed-base bimanual arms       |
+
+## Documentation
+
+See [docs/](docs/) for detailed guides:
+- [LeRobot & HuggingFace Hub Guide](docs/lerobot_huggingface_guide.md)
+- [Training & Evaluation Workflow](docs/training_evaluation_workflow.md)
+- [Policy Pipeline Workflow](docs/policy_pipeline_workflow.md)
+
+
+
+# Troubleshooting 
+
+## Out-of-Memory
+
 ```bash
 Traceback (most recent call last):
   File "<frozen runpy>", line 198, in _run_module_as_main
@@ -463,30 +507,7 @@ Traceback (most recent call last):
   File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 491, in forward
     encoder_out = self.encoder(encoder_in_tokens, pos_embed=encoder_in_pos_embed)
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
-    return self._call_impl(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
-    return forward_call(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 527, in forward
-    x = layer(x, pos_embed=pos_embed, key_padding_mask=key_padding_mask)
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
-    return self._call_impl(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
-    return forward_call(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 555, in forward
-    x = self.self_attn(q, k, value=x, key_padding_mask=key_padding_mask)
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
-    return self._call_impl(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
-    return forward_call(*args, **kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  # ...
   File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/activation.py", line 1373, in forward
     attn_output, attn_output_weights = F.multi_head_attention_forward(
                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
@@ -495,37 +516,6 @@ Traceback (most recent call last):
                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 354.00 MiB. GPU 0 has a total capacity of 5.67 GiB of which 158.94 MiB is free. Including non-PyTorch memory, this process has 5.48 GiB memory in use. Of the allocated memory 5.26 GiB is allocated by PyTorch, and 81.53 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
 ```
-
-
-## 3. Evaluation
-
-Policy evaluation uses the `gym-trossen-ai` Gymnasium environment.
-
-```bash
-uv run python -m lerobot.scripts.lerobot_eval \
-  --policy.path=outputs/train/.../checkpoints/last/pretrained_model \
-  --env.type=gym_manipulator \
-  --env.name=gym_trossen_ai/StationaryAI-v0
-```
-
-## Supported Platforms
-
-| Platform | Action Dim | Cameras | Description |
-|---|---|---|---|
-| Mobile AI | 16D (base + arms + grippers) | 3 (top, left wrist, right wrist) | Mobile base with bimanual arms |
-| Stationary AI | 14D (arms + grippers) | 4 (top, bottom, left wrist, right wrist) | Fixed-base bimanual arms |
-
-## Documentation
-
-See [docs/](docs/) for detailed guides:
-- [LeRobot & HuggingFace Hub Guide](docs/lerobot_huggingface_guide.md)
-- [Training & Evaluation Workflow](docs/training_evaluation_workflow.md)
-- [Policy Pipeline Workflow](docs/policy_pipeline_workflow.md)
-
-
-
-# Troubleshooting 
-## Out-of-Memory
 
 ## FFmpeg
 ```bash
