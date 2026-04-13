@@ -4,8 +4,9 @@ defaults:
   - _self_
 
 dataset:
-  repo_id: ""     # HuggingFace Hub repo ID e.g. "jwhong1209/mobile-transfer-cube"
-  root: ""        # local dataset directory w.r.t project root directory e.g. data/mobile_transfer_cube
+  hf_user: "jwhong1209"   # HuggingFace username e.g. "jwhong1209"
+  # repo_id: ""             # repo_id is auto-derived as {hf_user}/{robot_type}_{task_name}
+  root: "data"    # local root dir; datasets saved to {root}/{hf_user}/{robot_type}_{task_name}/
 
 record:
   enabled: false    # whether to record or not during teleoperation

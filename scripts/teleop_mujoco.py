@@ -81,7 +81,6 @@ def main(cfg: DictConfig) -> None:
         camera_names = MB_CAMERA_NAMES
         joint_names = MB_JOINT_NAMES
         show_cameras = _show_cameras_horizontal
-        robot_type_str = "mobile_ai"
     elif robot_type == "stationary":
         from trossen_ai_sim.sim.mujoco_stationary import StationaryAISim
         from trossen_ai_sim.teleop.teleop_stationary import StationaryTeleopController
@@ -91,7 +90,6 @@ def main(cfg: DictConfig) -> None:
         camera_names = ST_CAMERA_NAMES
         joint_names = ST_JOINT_NAMES
         show_cameras = _show_cameras_grid
-        robot_type_str = "stationary_ai"
     else:
         raise ValueError(
             f"Unknown robot type: '{robot_type}'. Choose 'mobile' or 'stationary'.")
@@ -109,7 +107,13 @@ def main(cfg: DictConfig) -> None:
     if cfg.record.enabled:
         from trossen_ai_sim.data.recorder import Recorder, make_features
 
-        repo_id = cfg.record.repo_id or f"{robot_type}_ai_teleop"
+        hf_user = cfg.dataset.hf_user
+        if not hf_user:
+            raise ValueError(
+                "dataset.hf_user must be set to record. "
+                "Pass dataset.hf_user=<your-hf-username>"
+            )
+        repo_id = f"{hf_user}/{robot_type}_{cfg.tasks.name}"
         features = make_features(
             state_dim=action_dim,
             action_dim=action_dim,
@@ -121,10 +125,10 @@ def main(cfg: DictConfig) -> None:
             repo_id=repo_id,
             fps=CAMERA_FPS,
             features=features,
-            root=cfg.record.root,
-            robot_type=robot_type_str,
+            root=cfg.dataset.root,
+            robot_type=robot_type,
         )
-        print(f"Recording to: {cfg.record.root}/{repo_id}")
+        print(f"Recording to: {cfg.dataset.root}/{repo_id}")
 
     print("Teleop ready.")
     if robot_type == "mobile":
