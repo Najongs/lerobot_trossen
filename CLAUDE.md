@@ -115,7 +115,7 @@ Registered Gymnasium environments:
 
 ### LeRobot Integration
 
-LeRobot (`==0.4.1`) is installed in the main workspace alongside Isaac Sim. `0.4.1`이 Isaac Sim 5.1.0의 `numpy==1.26.0` 제약과 호환되는 마지막 버전이다. Dataset storage format is LeRobot v2 (Parquet for states/actions, MP4 for images). Datasets live in `data/` (git-ignored) and are synced to HuggingFace Hub.
+LeRobot (`==0.4.1`) is installed in the main workspace alongside Isaac Sim. `0.4.1` is the last version that is compatible with `numpy==1.26.0` constraint in Isaac Sim 5.1.0. Dataset storage format is LeRobot v2 (Parquet for states/actions, MP4 for images). Datasets live in `data/` (git-ignored) and are synced to HuggingFace Hub.
 
 ### Isaac Sim Notes
 

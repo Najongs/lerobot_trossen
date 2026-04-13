@@ -158,6 +158,7 @@ class MobileAiEnv(gym.Env):
         time_limit = float("inf")
 
         if task_name == "transfer_cube":
+            # TODO: accept xml_path as constructor arg
             xml_path = TASKS_DIR / "mobile_transfer_cube.xml"
             physics = mujoco.Physics.from_xml_path(str(xml_path))
             task = MobileTransferCubeTask()
@@ -358,6 +359,7 @@ class StationaryAiEnv(gym.Env):
         time_limit = float("inf")
 
         if task_name == "transfer_cube":
+            # TODO: accept xml_path as constructor arg
             xml_path = TASKS_DIR / "stationary_transfer_cube.xml"
             physics = mujoco.Physics.from_xml_path(str(xml_path))
             task = StationaryTransferCubeTask()

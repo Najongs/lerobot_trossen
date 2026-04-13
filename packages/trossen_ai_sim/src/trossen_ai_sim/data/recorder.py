@@ -101,7 +101,13 @@ class Recorder:
     ):
         # LeRobot treats `root` as the dataset directory itself.
         # We combine root + repo_id so multiple datasets can coexist.
-        ds_root = Path(root) / repo_id if root is not None else None
+        # ds_root = Path(root) / repo_id if root is not None else None
+
+        # LeRobot standard: root / repo_id is the actual dataset path.
+        # e.g. root="data", repo_id="user/mobile_transfer_cube"
+        # -> dataset stored at data/user/mobile_transfer_cube/
+        root_path = Path(root) if root is not None else None
+        ds_root = root_path / repo_id if root_path is not None else None
 
         # A dataset is valid if it has info.json AND at least one saved episode
         # (episodes dir with parquet files). Otherwise it's incomplete/corrupt.
@@ -114,7 +120,8 @@ class Recorder:
             # Resume: load existing dataset and append new episodes.
             self._dataset = LeRobotDataset(
                 repo_id=repo_id,
-                root=ds_root,
+                # root=ds_root,
+                root=root_path,
             )
             self._dataset.start_image_writer(
                 num_processes=image_writer_processes,
@@ -133,7 +140,7 @@ class Recorder:
             self._dataset = LeRobotDataset.create(
                 repo_id=repo_id,
                 fps=fps,
-                root=ds_root,
+                root=root_path,
                 robot_type=robot_type,
                 features=features,
                 use_videos=use_videos,

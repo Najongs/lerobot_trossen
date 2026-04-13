@@ -2,21 +2,19 @@
 """Unified MuJoCo teleop for Mobile AI and Stationary AI platforms.
 
 Usage:
-    # Mobile AI (default)
+    # Stationary AI (default)
     uv run scripts/teleop_mujoco.py
     uv run scripts/teleop_mujoco.py record.enabled=true
 
-    # Stationary AI
-    uv run scripts/teleop_mujoco.py robot=stationary
-    uv run scripts/teleop_mujoco.py robot=stationary record.enabled=true
-
-    # Override any config value
-    uv run scripts/teleop_mujoco.py robot=mobile task=transfer_cube record.enabled=true record.repo_id=my_dataset
+    # Mobile AI
+    uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube
+    uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube record.enabled=true
 """
 
 import math
 import signal
 import time
+from pathlib import Path
 
 import cv2
 import hydra
@@ -26,6 +24,7 @@ import numpy as np
 from omegaconf import DictConfig
 
 from trossen_ai_sim.core.constants import (
+    ASSETS_DIR,
     MB_ACTION_DIM,
     MB_JOINT_NAMES,
     MB_CAMERA_NAMES,
@@ -70,28 +69,27 @@ def _show_cameras_grid(images: dict[str, np.ndarray], scale: float) -> None:
 
 @hydra.main(config_path="../configs", config_name="config", version_base="1.3")
 def main(cfg: DictConfig) -> None:
-    robot_type = cfg.robots.type
+    robot_type = cfg.tasks.robot
+    task_name = Path(cfg.tasks.xml).stem
 
     if robot_type == "mobile":
         from trossen_ai_sim.sim.mujoco_mobile import MobileAISim
         from trossen_ai_sim.teleop.teleop_mobile import MobileTeleopController
-        sim = MobileAISim()
+        sim = MobileAISim(model_path=str(ASSETS_DIR / cfg.tasks.xml))
         teleop = MobileTeleopController()
         action_dim = MB_ACTION_DIM
         camera_names = MB_CAMERA_NAMES
         joint_names = MB_JOINT_NAMES
         show_cameras = _show_cameras_horizontal
-        robot_type_str = "mobile_ai"
     elif robot_type == "stationary":
         from trossen_ai_sim.sim.mujoco_stationary import StationaryAISim
         from trossen_ai_sim.teleop.teleop_stationary import StationaryTeleopController
-        sim = StationaryAISim()
+        sim = StationaryAISim(model_path=str(ASSETS_DIR / cfg.tasks.xml))
         teleop = StationaryTeleopController()
         action_dim = ST_ACTION_DIM
         camera_names = ST_CAMERA_NAMES
         joint_names = ST_JOINT_NAMES
         show_cameras = _show_cameras_grid
-        robot_type_str = "stationary_ai"
     else:
         raise ValueError(
             f"Unknown robot type: '{robot_type}'. Choose 'mobile' or 'stationary'.")
@@ -109,7 +107,13 @@ def main(cfg: DictConfig) -> None:
     if cfg.record.enabled:
         from trossen_ai_sim.data.recorder import Recorder, make_features
 
-        repo_id = cfg.record.repo_id or f"{robot_type}_ai_teleop"
+        hf_user = cfg.dataset.hf_user
+        if not hf_user:
+            raise ValueError(
+                "dataset.hf_user must be set to record. "
+                "Pass dataset.hf_user=<your-hf-username>"
+            )
+        repo_id = f"{hf_user}/{task_name}"
         features = make_features(
             state_dim=action_dim,
             action_dim=action_dim,
@@ -121,10 +125,10 @@ def main(cfg: DictConfig) -> None:
             repo_id=repo_id,
             fps=CAMERA_FPS,
             features=features,
-            root=cfg.record.root,
-            robot_type=robot_type_str,
+            root=cfg.dataset.root,
+            robot_type=robot_type,
         )
-        print(f"Recording to: {cfg.record.root}/{repo_id}")
+        print(f"Recording to: {cfg.dataset.root}/{repo_id}")
 
     print("Teleop ready.")
     if robot_type == "mobile":
@@ -225,7 +229,7 @@ def main(cfg: DictConfig) -> None:
                             observation=sim.observation,
                             action=teleop.action,
                             images=images,
-                            task=cfg.tasks.name,
+                            task=task_name,
                         )
 
                 wall_elapsed = time.time() - wall_start

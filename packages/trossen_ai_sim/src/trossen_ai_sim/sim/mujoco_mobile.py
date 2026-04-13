@@ -4,7 +4,6 @@ import mujoco
 import numpy as np
 
 from trossen_ai_sim.core.constants import (
-    TASKS_DIR,
     MB_ACTION_DIM,
     CAMERA_HEIGHT,
     MB_CAMERA_NAMES,
@@ -25,9 +24,6 @@ from trossen_ai_sim.core.constants import (
 )
 from trossen_ai_sim.core.base_kinematics import quat_to_yaw, world_to_body
 
-MODEL_XML = TASKS_DIR / "mobile_transfer_cube.xml"
-
-
 class MobileAISim:
     """MuJoCo simulation wrapper for Trossen Mobile AI.
 
@@ -39,9 +35,8 @@ class MobileAISim:
     """
 
     # * ----- Constructor --------------------------------------------------------------------------
-    def __init__(self, model_path: str | None = None):
-        xml_path = model_path or str(MODEL_XML)
-        self._model = mujoco.MjModel.from_xml_path(str(xml_path))
+    def __init__(self, model_path: str):
+        self._model = mujoco.MjModel.from_xml_path(str(model_path))
         self._data = mujoco.MjData(self._model)
 
         self._action = np.zeros(MB_ACTION_DIM)
