@@ -507,6 +507,32 @@ See [docs/](docs/) for detailed guides:
 
 # Troubleshooting 
 
+## Isaac Sim Startup Warnings
+
+Following messages are **ignorable warnings** that always appear during Isaac Sim execution.
+
+**`pkg_resources is deprecated`**
+- This occurs since pygame uses old API of setuptools.
+
+```bash
+[Error] [omni.kit.app._impl] [py stderr]: UserWarning: pkg_resources is deprecated as an API.
+  from pkg_resources import resource_stream, resource_exists
+```
+
+
+**`PhysX foundLostAggregatePairsCapacity`**
+- GPU VRAM buffer size related warning.
+
+```bash
+[Error] [omni.physx.plugin] PhysX error: The application needs to increase
+PxGpuDynamicsMemoryConfig::foundLostAggregatePairsCapacity to 3413
+```
+
+> [!NOTE]
+> Isaac Sim occasionally print internal warning with `[Error]` via stderr.
+> If scripts are running without probelm, those are ignorable.
+
+
 ## Out-of-Memory
 
 ## 3. Evaluation
