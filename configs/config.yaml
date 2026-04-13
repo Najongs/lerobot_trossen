@@ -1,6 +1,5 @@
 defaults:
-  - robots: mobile
-  - tasks: transfer_cube
+  - tasks: stationary_transfer_cube
   - _self_
 
 dataset:

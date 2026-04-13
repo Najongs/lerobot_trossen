@@ -4,7 +4,6 @@ import mujoco
 import numpy as np
 
 from trossen_ai_sim.core.constants import (
-    TASKS_DIR,
     ST_ACTION_DIM,
     ST_CAMERA_NAMES,
     CAMERA_HEIGHT,
@@ -17,9 +16,6 @@ from trossen_ai_sim.core.constants import (
     ST_IDX_RIGHT_GRIP,
 )
 
-MODEL_XML = TASKS_DIR / "stationary_transfer_cube.xml"
-
-
 class StationaryAISim:
     """MuJoCo simulation wrapper for Trossen Stationary AI.
 
@@ -31,16 +27,16 @@ class StationaryAISim:
     """
 
     # * ----- Constructor --------------------------------------------------------------------------
-    def __init__(self, model_path: str | None = None):
-        xml_path = model_path or str(MODEL_XML)
-        self._model = mujoco.MjModel.from_xml_path(str(xml_path))
+    def __init__(self, model_path: str):
+        self._model = mujoco.MjModel.from_xml_path(str(model_path))
         self._data = mujoco.MjData(self._model)
 
         self._action = np.zeros(ST_ACTION_DIM)
         self._mj_ctrl = np.zeros(ST_ACTION_DIM)
         self._observation = np.zeros(ST_ACTION_DIM)
 
-        self._renderer = mujoco.Renderer(self._model, CAMERA_HEIGHT, CAMERA_WIDTH)
+        self._renderer = mujoco.Renderer(
+            self._model, CAMERA_HEIGHT, CAMERA_WIDTH)
 
     # * ----- Getters ------------------------------------------------------------------------------
     @property

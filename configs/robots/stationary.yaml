@@ -1,4 +1,0 @@
-type: stationary
-# action_dim: 14
-# camera_names: [cam_high, cam_low, cam_left_wrist, cam_right_wrist]
-# TODO: remove duplicated propoerties at constants.py

@@ -1,0 +1,3 @@
+robot: stationary
+# name: transfer_cube
+xml: tasks/stationary_transfer_cube.xml  # relative path w.r.t `assets/`
