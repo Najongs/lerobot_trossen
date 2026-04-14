@@ -15,59 +15,73 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 (data/)          to Hub     (HF Hub)          from Hub   (sim environment)
 ```
 
-## Repo Structure
+## Repo Tree
 
 ```
-|- assets
-  |- materials            # texture files
-  |- meshes               # mesh files
-  |- robots               # MJCF/URDF/USD files for mobile/stationary/widowx robots
-  |- scenes               # MJCF background scene files
-  |- tasks                # MJCF task files
-|- configs
-  |- tasks                # task config files (robot + xml per task)
-  |- config.yaml          # default task & dataset settings
-  |- tasks                # task config files (robot + xml per task)
-  |- config.yaml          # default task & dataset settings
-|- data                  # LeRobot datasets (.gitignore, push to HuggingFace Hub)
-  |- mobile_ai_teleop
-  |- stationary_ai_teleop
-|- docs
-|- packages
-  |- gym_trossen_ai           # Gymnasium environment for policy evaluation
-    |- src/gym_trossen_ai
-      |- tasks
-        |- sim_mobile.py
-        |- sim_stationary.py
-      |- __init__.py
-      |- env.py
-      |- utils.py
-    |- pyproject.toml
-  |- trossen_ai_sim           # Core simulation, teleop, and data recording
-    |- src/trossen_ai_sim
-      |- core
-        |- base_kinematics.py
-        |- constants.py
-        |- ik.py
-        |- orientation.py
-      |- data
-        |- recorder.py
-      |- sim
-        |- mujoco_mobile.py
-        |- mujoco_stationary.py
-      |- teleop
-        |- teleop_mobile.py
-        |- teleop_stationary.py
-    |- pyproject.toml
-|- scripts
-  |- pull_dataset.py
-  |- push_dataset.py
-  |- teleop_mujoco.py
-|- tests
-|- .gitignore
-|- pyproject.toml
-|- README.md
-|- uv.lock
+├── .github
+├── assets
+│   ├── environments
+│   ├── materials             # texture files
+│   ├── meshes                # mesh files
+│   ├── robots                # MJCF/URDF/USD files for mobile/stationary/widowx robots
+│   ├── scenes                # MJCF background scene files
+│   └── tasks                 # MJCF task files
+├── configs
+│   ├── tasks                 # task config files (robot + xml per task)
+│   └── config.yaml           # default task & dataset settings
+├── data                      # LeRobot datasets (.gitignore, push to HuggingFace Hub)
+├── docs
+├── packages
+│   ├── gym_trossen_ai        # Gymnasium environment for policy evaluation
+│   │   ├── src
+│   │   │   └── gym_trossen_ai
+│   │   │       ├── lerobot_plugin
+│   │   │       │   └── __init__.py
+│   │   │       ├── tasks
+│   │   │       │   ├── sim_mobile.py
+│   │   │       │   └── sim_stationary.py
+│   │   │       ├── __init__.py
+│   │   │       ├── env.py
+│   │   │       └── utils.py
+│   │   ├── LICENSE
+│   │   └── pyproject.toml
+│   └── trossen_ai_sim        # Core simulation, teleop, and data recording
+│       ├── src
+│       │   └── trossen_ai_sim
+│       │       ├── core
+│       │       │   ├── base_kinematics.py
+│       │       │   ├── constants.py
+│       │       │   ├── ik.py
+│       │       │   └── orientation.py
+│       │       ├── data
+│       │       │   ├── recorder.py
+│       │       │   └── recorder_isaac.py
+│       │       ├── sim
+│       │       │   ├── isaac_mobile.py
+│       │       │   ├── isaac_mobile_v1.py
+│       │       │   ├── isaac_stationary.py
+│       │       │   ├── mujoco_mobile.py
+│       │       │   └── mujoco_stationary.py
+│       │       ├── teleop
+│       │       │   ├── teleop_keyboard_isaac.py
+│       │       │   ├── teleop_mobile.py
+│       │       │   └── teleop_stationary.py
+│       │       ├── utils
+│       │       └── __init__.py
+│       └── pyproject.toml
+├── scripts
+│   ├── pull_dataset.py
+│   ├── push_dataset.py
+│   ├── teleop_isaac_mobile.py
+│   ├── teleop_isaac_stationary.py
+│   └── teleop_mujoco.py
+├── tests
+├── .gitattributes
+├── .gitignore
+├── CLAUDE.md
+├── README.md
+├── pyproject.toml
+└── uv.lock
 ```
 
 ## Prerequisites
