@@ -43,9 +43,9 @@ def Xform "World" {
         uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
     }
 
-    # Task object: red cube  (≈ <body name="box"> in the task xml)
+    # Task object: red cube  (≈ <body name="cube"> in the task xml)
     # size = half-extent → 0.02m half = 4cm cube (matches MuJoCo size="0.02 0.02 0.02")
-    def Cube "red_box" (
+    def Cube "cube" (
         prepend apiSchemas = [
             "PhysicsRigidBodyAPI",
             "PhysicsMassAPI",

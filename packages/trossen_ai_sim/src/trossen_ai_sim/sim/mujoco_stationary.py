@@ -111,6 +111,19 @@ class MuJoCoStationaryAI:
             images[name] = self._renderer.render().copy()
         return images
 
+    def set_object_pose(self, name: str, pose: np.ndarray) -> None:
+        """Set object free-joint pose.
+
+        Args:
+            name: Free joint name in the MJCF (e.g. "red_box_joint").
+            pose: [x, y, z, qx, qy, qz, qw] (Pinocchio convention).
+        """
+        pos = pose[:3]
+        qx, qy, qz, qw = pose[3:]
+        # MuJoCo free joint qpos: [x, y, z, qw, qx, qy, qz]
+        self._data.joint(name).qpos[:] = [*pos, qw, qx, qy, qz]
+        mujoco.mj_forward(self._model, self._data)
+
     # * ----- Methods (Private) --------------------------------------------------------------------
 
     def _action_to_ctrl(self) -> None:

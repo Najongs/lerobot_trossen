@@ -156,6 +156,26 @@ class IsaacStationaryAI:
                 images[name] = rgba[:, :, :3]
         return images
 
+    def set_object_pose(self, name: str, pose: np.ndarray) -> None:
+        """Set object pose in the scene.
+
+        Args:
+            name: Prim name under /World (e.g. "cube").
+            pose: [x, y, z, qx, qy, qz, qw] (Pinocchio convention).
+        """
+        from isaacsim.core.experimental.prims import RigidPrim
+
+        pos = pose[:3]
+        qx, qy, qz, qw = pose[3:]
+        obj = RigidPrim(f"/World/{name}")
+        # Experimental API is batch-oriented: (N, 3) and (N, 4)
+        # Isaac orientation convention: [w, x, y, z]
+        obj.set_world_poses(
+            positions=pos.reshape(1, 3),
+            orientations=np.array([[qw, qx, qy, qz]]),
+        )
+        self._app.update()
+
     # * ----- Methods (Private) --------------------------------------------------------------------
 
     def _action_to_ctrl(self) -> None:

@@ -117,6 +117,13 @@ def main(cfg: DictConfig) -> None:
     # Initialize robot pose
     sim.load_keyframe("home")
 
+    # randomize object properties
+    if hasattr(cfg.tasks, "objects"):
+        from trossen_ai_sim.core.sampling import sample_pose
+        for obj_name, obj_cfg in cfg.tasks.objects.items():
+            if hasattr(obj_cfg, "pose"):
+                sim.set_object_pose(obj_name, sample_pose(obj_cfg.pose))
+
     # Initialize camera
     images = sim.render_cameras()
     for name, img in images.items():

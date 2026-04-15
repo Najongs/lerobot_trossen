@@ -10,6 +10,20 @@ import math
 import numpy as np
 
 
+def euler_to_quat(rpy: np.ndarray) -> np.ndarray:
+    """Euler ZYX (roll, pitch, yaw) → quaternion [x, y, z, w]."""
+    cr, sr = np.cos(rpy[0]/2), np.sin(rpy[0]/2)
+    cp, sp = np.cos(rpy[1]/2), np.sin(rpy[1]/2)
+    cy, sy = np.cos(rpy[2]/2), np.sin(rpy[2]/2)
+
+    qw = cr * cp * cy + sr * sp * sy
+    qx = sr * cp * cy - cr * sp * sy
+    qy = cr * sp * cy + sr * cp * sy
+    qz = cr * cp * sy - sr * sp * cy
+
+    return np.array([qx, qy, qz, qw])
+
+
 def quat_to_rotation(q: np.ndarray) -> np.ndarray:
     """Quaternion [x, y, z, w] → 3x3 rotation matrix."""
     n = np.linalg.norm(q)
