@@ -192,6 +192,7 @@ class Recorder:
     def save_episode(self) -> None:
         """Finalize and write the current episode to disk."""
         self._dataset.save_episode()
+        self._dataset.finalize()
         self._frame_count = 0
 
     def finalize(self) -> None:
