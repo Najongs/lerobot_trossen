@@ -68,7 +68,7 @@ class MuJoCoMobileAI:
 
     @property
     def qpos(self) -> np.ndarray:
-        """Current 16-D arm joint positions in sequential layout (simulator-agnostic).
+        """Current 16-D 'arm' joint positions in sequential layout (simulator-agnostic).
 
         Layout: [left_arm(6), left_grip_L, left_grip_R,
                  right_arm(6), right_grip_L, right_grip_R]
@@ -77,7 +77,7 @@ class MuJoCoMobileAI:
 
     @property
     def dt(self) -> float:
-        """Simulation timestep."""
+        """Physics timestep in seconds."""
         return self._model.opt.timestep
 
     @property
@@ -123,13 +123,13 @@ class MuJoCoMobileAI:
         Arms: direct pass-through
         Grippers: single value (equality constraint links L/R carriages)
         """
-        # Base: (v, w) -> wheel angular velocities via differential drive
+        # Base action: (v, w) -> wheel angular velocities via differential drive
         v, w = self._action[MB_IDX_BASE]
         omega_left, omega_right = base_to_wheels(
             v, w, WHEEL_RADIUS, WHEEL_TRACK)
         self._mj_ctrl[MB_MUJOCO_CTRL_BASE] = [omega_left, omega_right]
 
-        # Left arm + gripper (ctrl layout == action layout: direct pass-through)
+        # Left arm + gripper
         self._mj_ctrl[MB_MUJOCO_CTRL_LEFT_ARM] = self._action[MB_IDX_LEFT_ARM]
         self._mj_ctrl[MB_MUJOCO_CTRL_LEFT_GRIP] = self._action[MB_IDX_LEFT_GRIP]
 
@@ -143,6 +143,14 @@ class MuJoCoMobileAI:
         Base: wheel qvel -> body-frame (v, w) via inverse differential drive
         Arms: joint positions pass-through
         Grippers: raw position -> normalized [0, 1]
+
+        MuJoCo qpos/qvel layout:
+            qvel[6]     left wheel
+            qvel[7]     right wheel
+            qpos[17:23] left arm joints
+            qpos[23:24] left gripper pair
+            qpos[25:31] right arm joints
+            qpos[31:33] right gripper pair
         """
         # Base: wheel angular velocities -> body-frame (v, w)
         omega_left = self._data.qvel[MB_MUJOCO_QVEL_LEFT_WHEEL]
