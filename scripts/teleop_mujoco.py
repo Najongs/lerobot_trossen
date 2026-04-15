@@ -162,7 +162,7 @@ def main(cfg: DictConfig) -> None:
             viewer.cam.distance = 1.2
             viewer.cam.elevation = -35.0
             viewer.cam.azimuth = 0.0
-        else:
+        elif robot_type == "stationary":
             teleop_cam_id = -1
             for _cam_name in ("teleoperator_pov", "cam_high"):
                 teleop_cam_id = mujoco.mj_name2id(
