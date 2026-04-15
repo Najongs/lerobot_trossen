@@ -20,61 +20,54 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 ```
 ├── .github
 ├── assets
-│   ├── environments
-│   ├── materials             # texture files
-│   ├── meshes                # mesh files
-│   ├── robots                # MJCF/URDF/USD files for mobile/stationary/widowx robots
-│   ├── scenes                # MJCF background scene files
-│   └── tasks                 # MJCF task files
+│   ├── materials                         # texture files
+│   ├── meshes                            # STL mesh files
+│   ├── robots
+│   │   ├── mobile_ai                     # Mobile AI MJCF + USD
+│   │   ├── stationary_ai                 # Stationary AI MJCF + USD
+│   │   └── wxai                          # wxAI arm URDF + USD
+│   ├── scenes                            # background scene files (MJCF + USD)
+│   └── tasks                             # task files (robot + objects + cameras)
+│       ├── mobile_transfer_cube.xml
+│       ├── stationary_transfer_cube.usd
+│       └── stationary_transfer_cube.xml
 ├── configs
-│   ├── tasks                 # task config files (robot + xml per task)
-│   └── config.yaml           # default task & dataset settings
-├── data                      # LeRobot datasets (.gitignore, push to HuggingFace Hub)
-├── docs
+│   ├── tasks
+│   │   ├── mobile_transfer_cube.yaml
+│   │   └── stationary_transfer_cube.yaml
+│   └── config.yaml                       # default task & dataset settings
+├── data                                  # LeRobot datasets (.gitignore, push to HuggingFace Hub)
+├── docs                                  # guides and troubleshooting notes
 ├── packages
-│   ├── gym_trossen_ai        # Gymnasium environment for policy evaluation
-│   │   ├── src
-│   │   │   └── gym_trossen_ai
-│   │   │       ├── lerobot_plugin
-│   │   │       │   └── __init__.py
-│   │   │       ├── tasks
-│   │   │       │   ├── sim_mobile.py
-│   │   │       │   └── sim_stationary.py
-│   │   │       ├── __init__.py
-│   │   │       ├── env.py
-│   │   │       └── utils.py
-│   │   ├── LICENSE
-│   │   └── pyproject.toml
-│   └── trossen_ai_sim        # Core simulation, teleop, and data recording
-│       ├── src
-│       │   └── trossen_ai_sim
-│       │       ├── core
-│       │       │   ├── base_kinematics.py
-│       │       │   ├── constants.py
-│       │       │   ├── ik.py
-│       │       │   └── orientation.py
-│       │       ├── data
-│       │       │   ├── recorder.py
-│       │       │   └── recorder_isaac.py
-│       │       ├── sim
-│       │       │   ├── isaac_mobile.py
-│       │       │   ├── isaac_mobile_v1.py
-│       │       │   ├── isaac_stationary.py
-│       │       │   ├── mujoco_mobile.py
-│       │       │   └── mujoco_stationary.py
-│       │       ├── teleop
-│       │       │   ├── teleop_keyboard_isaac.py
-│       │       │   ├── teleop_mobile.py
-│       │       │   └── teleop_stationary.py
-│       │       ├── utils
-│       │       └── __init__.py
-│       └── pyproject.toml
+│   ├── gym_trossen_ai                    # Gymnasium environment for policy evaluation
+│   │   └── src
+│   │       └── gym_trossen_ai
+│   │           ├── tasks
+│   │           │   ├── sim_mobile.py
+│   │           │   └── sim_stationary.py
+│   │           └── env.py
+│   └── trossen_ai_sim                    # core simulation, teleop, and data recording
+│       └── src
+│           └── trossen_ai_sim
+│               ├── core
+│               │   ├── base_kinematics.py
+│               │   ├── constants.py      # action/state dims, joint indices, camera params
+│               │   └── ik.py
+│               ├── data
+│               │   └── recorder.py       # LeRobot dataset recorder
+│               ├── sim
+│               │   ├── isaac_mobile.py
+│               │   ├── isaac_stationary.py
+│               │   ├── mujoco_mobile.py
+│               │   └── mujoco_stationary.py
+│               └── teleop
+│                   ├── teleop_mobile.py
+│                   └── teleop_stationary.py
 ├── scripts
 │   ├── pull_dataset.py
 │   ├── push_dataset.py
-│   ├── teleop_isaac_mobile.py
-│   ├── teleop_isaac_stationary.py
-│   └── teleop_mujoco.py
+│   ├── teleop_isaac.py                   # Isaac Sim teleop (Mobile + Stationary)
+│   └── teleop_mujoco.py                  # MuJoCo teleop (Mobile + Stationary)
 ├── tests
 ├── .gitattributes
 ├── .gitignore
@@ -209,7 +202,7 @@ uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
   --root data/jwhong1209/stationary_ai_teleop \
   --operation.type delete_episodes \
-  --operation.episode_indices "[0, 2, 5]"
+  --operation.episode_indices "[0]"
 
 # 새 데이터셋으로 저장 (원본 보존)
 uv run lerobot-edit-dataset \
@@ -672,4 +665,12 @@ FFmpeg version 4: libavdevice.so.58: cannot open shared object file: No such fil
 
 ```bash
 sudo apt update && sudo apt install -y ffmpeg
+```
+
+## version conflicts
+If any of above CLI commands don't work, remove `.venv` and `uv sync` again.
+
+```bash
+rm -rf .venv/
+uv sync
 ```
