@@ -106,8 +106,8 @@ MB_MUJOCO_QPOS_LEFT_ARM   = slice(17, 23)
 MB_MUJOCO_QPOS_LEFT_GRIP  = 24
 MB_MUJOCO_QPOS_RIGHT_ARM  = slice(25, 31)
 MB_MUJOCO_QPOS_RIGHT_GRIP = 32
-MB_MUJOCO_QPOS_LEFT_FULL  = slice(17, 25)   # IK solver (arm 6 + gripper carriages 2)
-MB_MUJOCO_QPOS_RIGHT_FULL = slice(25, 33)
+MB_MUJOCO_LEFT_FULL  = slice(17, 25)   # IK solver (arm 6 + gripper carriages 2)
+MB_MUJOCO_RIGHT_FULL = slice(25, 33)
 ```
 
 ---

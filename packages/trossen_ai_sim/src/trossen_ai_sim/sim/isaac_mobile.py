@@ -16,28 +16,28 @@ import os
 import numpy as np
 
 from trossen_ai_sim.core.constants import (
+    MB_ACTION_DIM,
+    MB_CAMERA_NAMES,
     CAMERA_HEIGHT,
     CAMERA_WIDTH,
     GRIPPER_CLOSE,
     GRIPPER_OPEN,
-    LAB_KIM_ENV_PATH,
-    MB_ACTION_DIM,
-    MB_CAMERA_NAMES,
-    MB_ISAAC_DEFAULT_DOF,
-    MB_ISAAC_IDX_LEFT_ARM,
-    MB_ISAAC_IDX_LEFT_GRIP_L,
-    MB_ISAAC_IDX_LEFT_GRIP_R,
-    MB_ISAAC_IDX_LEFT_WHEEL,
-    MB_ISAAC_IDX_RIGHT_ARM,
-    MB_ISAAC_IDX_RIGHT_GRIP_L,
-    MB_ISAAC_IDX_RIGHT_GRIP_R,
-    MB_ISAAC_IDX_RIGHT_WHEEL,
-    MB_ISAAC_TO_SEQUENTIAL,
     MB_IDX_BASE,
     MB_IDX_LEFT_ARM,
     MB_IDX_LEFT_GRIP,
     MB_IDX_RIGHT_ARM,
     MB_IDX_RIGHT_GRIP,
+    MB_ISAAC_DEFAULT_DOF,
+    MB_ISAAC_QPOS_LEFT_ARM,
+    MB_ISAAC_QPOS_LEFT_GRIP_L,
+    MB_ISAAC_QPOS_LEFT_GRIP_R,
+    MB_ISAAC_QVEL_LEFT_WHEEL,
+    MB_ISAAC_QPOS_RIGHT_ARM,
+    MB_ISAAC_QPOS_RIGHT_GRIP_L,
+    MB_ISAAC_QPOS_RIGHT_GRIP_R,
+    MB_ISAAC_QVEL_RIGHT_WHEEL,
+    MB_ISAAC_QPOS_ARM_SEQUENTIAL,
+    LAB_KIM_ENV_PATH,
     MB_USD_PATH,
     WHEEL_RADIUS,
     WHEEL_TRACK,
@@ -138,8 +138,10 @@ class IsaacMobileAISim:
         # Setup stage
         simulation_app.update()
         stage_utils.create_new_stage(template="sunlight")
-        stage_utils.add_reference_to_stage(usd_path=env_path, path=ENVIRONMENT_PRIM_PATH)
-        stage_utils.add_reference_to_stage(usd_path=usd_path, path=ROBOT_SCENE_PATH)
+        stage_utils.add_reference_to_stage(
+            usd_path=env_path, path=ENVIRONMENT_PRIM_PATH)
+        stage_utils.add_reference_to_stage(
+            usd_path=usd_path, path=ROBOT_SCENE_PATH)
 
         # Place robot
         robot_xform = XformPrim(ROBOT_SCENE_PATH)
@@ -155,7 +157,8 @@ class IsaacMobileAISim:
         random_y = float(np.random.uniform(*CUBE_Y_RANGE))
         self._cube = Cube(
             paths=CUBE_PRIM_PATH,
-            positions=np.array([random_x, random_y, CUBE_Z_HEIGHT], dtype=np.float32),
+            positions=np.array(
+                [random_x, random_y, CUBE_Z_HEIGHT], dtype=np.float32),
             orientations=np.array([1.0, 0.0, 0.0, 0.0], dtype=np.float32),
             sizes=[1.0],
             scales=np.array([0.05, 0.05, 0.05], dtype=np.float32),
@@ -176,7 +179,8 @@ class IsaacMobileAISim:
 
         # Set default pose
         default_dof = np.array([MB_ISAAC_DEFAULT_DOF])
-        self._articulation.set_default_state(dof_positions=np.array(MB_ISAAC_DEFAULT_DOF))
+        self._articulation.set_default_state(
+            dof_positions=np.array(MB_ISAAC_DEFAULT_DOF))
         self._articulation.set_dof_positions(default_dof)
         self._articulation.set_dof_position_targets(default_dof)
 
@@ -208,7 +212,7 @@ class IsaacMobileAISim:
                  right_arm(6), right_grip_L, right_grip_R]
         """
         isaac_dof = self._articulation.get_dof_positions().numpy().flatten()
-        return isaac_dof[MB_ISAAC_TO_SEQUENTIAL]
+        return isaac_dof[MB_ISAAC_QPOS_ARM_SEQUENTIAL]
 
     @property
     def dt(self) -> float:
@@ -276,14 +280,14 @@ class IsaacMobileAISim:
         """
         # --- Position targets: arms + grippers only ---
         pos_indices = (
-            MB_ISAAC_IDX_LEFT_ARM
-            + MB_ISAAC_IDX_RIGHT_ARM
-            + [MB_ISAAC_IDX_LEFT_GRIP_L, MB_ISAAC_IDX_LEFT_GRIP_R,
-               MB_ISAAC_IDX_RIGHT_GRIP_L, MB_ISAAC_IDX_RIGHT_GRIP_R]
+            MB_ISAAC_QPOS_LEFT_ARM
+            + MB_ISAAC_QPOS_RIGHT_ARM
+            + [MB_ISAAC_QPOS_LEFT_GRIP_L, MB_ISAAC_QPOS_LEFT_GRIP_R,
+               MB_ISAAC_QPOS_RIGHT_GRIP_L, MB_ISAAC_QPOS_RIGHT_GRIP_R]
         )
         pos_values = list(self._action[MB_IDX_LEFT_ARM])
         pos_values += list(self._action[MB_IDX_RIGHT_ARM])
-        grip_left  = float(self._action[MB_IDX_LEFT_GRIP])
+        grip_left = float(self._action[MB_IDX_LEFT_GRIP])
         grip_right = float(self._action[MB_IDX_RIGHT_GRIP])
         pos_values += [grip_left, grip_left, grip_right, grip_right]
 
@@ -293,12 +297,13 @@ class IsaacMobileAISim:
         self._articulation.set_dof_position_targets(pos_targets.reshape(1, -1))
 
         # --- Velocity targets: wheels only ---
-        v, w = float(self._action[MB_IDX_BASE][0]), float(self._action[MB_IDX_BASE][1])
-        omega_left  = (v - w * WHEEL_TRACK / 2.0) / WHEEL_RADIUS
+        v, w = float(self._action[MB_IDX_BASE][0]), float(
+            self._action[MB_IDX_BASE][1])
+        omega_left = (v - w * WHEEL_TRACK / 2.0) / WHEEL_RADIUS
         omega_right = (v + w * WHEEL_TRACK / 2.0) / WHEEL_RADIUS
         vel_targets = np.zeros(26)
-        vel_targets[MB_ISAAC_IDX_LEFT_WHEEL]  = omega_left
-        vel_targets[MB_ISAAC_IDX_RIGHT_WHEEL] = omega_right
+        vel_targets[MB_ISAAC_QVEL_LEFT_WHEEL] = omega_left
+        vel_targets[MB_ISAAC_QVEL_RIGHT_WHEEL] = omega_right
         self._articulation.set_dof_velocity_targets(vel_targets.reshape(1, -1))
 
     def _state_to_obs(self) -> None:
@@ -306,21 +311,21 @@ class IsaacMobileAISim:
         isaac_dof = self._articulation.get_dof_positions().numpy().flatten()
 
         # Left arm
-        self._observation[MB_IDX_LEFT_ARM] = isaac_dof[MB_ISAAC_IDX_LEFT_ARM]
+        self._observation[MB_IDX_LEFT_ARM] = isaac_dof[MB_ISAAC_QPOS_LEFT_ARM]
         self._observation[MB_IDX_LEFT_GRIP] = (
-            isaac_dof[MB_ISAAC_IDX_LEFT_GRIP_L] - GRIPPER_CLOSE
+            isaac_dof[MB_ISAAC_QPOS_LEFT_GRIP_L] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
         # Right arm
-        self._observation[MB_IDX_RIGHT_ARM] = isaac_dof[MB_ISAAC_IDX_RIGHT_ARM]
+        self._observation[MB_IDX_RIGHT_ARM] = isaac_dof[MB_ISAAC_QPOS_RIGHT_ARM]
         self._observation[MB_IDX_RIGHT_GRIP] = (
-            isaac_dof[MB_ISAAC_IDX_RIGHT_GRIP_L] - GRIPPER_CLOSE
+            isaac_dof[MB_ISAAC_QPOS_RIGHT_GRIP_L] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
         # Base: wheel velocities → body-frame (v, w)
         isaac_vel = self._articulation.get_dof_velocities().numpy().flatten()
-        omega_left  = float(isaac_vel[MB_ISAAC_IDX_LEFT_WHEEL])
-        omega_right = float(isaac_vel[MB_ISAAC_IDX_RIGHT_WHEEL])
+        omega_left = float(isaac_vel[MB_ISAAC_QVEL_LEFT_WHEEL])
+        omega_right = float(isaac_vel[MB_ISAAC_QVEL_RIGHT_WHEEL])
         v = (omega_left + omega_right) * WHEEL_RADIUS / 2.0
         w = (omega_right - omega_left) * WHEEL_RADIUS / WHEEL_TRACK
         self._observation[MB_IDX_BASE] = [v, w]

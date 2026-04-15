@@ -9,7 +9,7 @@ import numpy as np
 from icecream import ic
 
 from trossen_ai_sim.teleop.teleop_mobile import MobileTeleopController
-from trossen_ai_sim.core.constants import MB_MUJOCO_QPOS_LEFT_FULL, MB_MUJOCO_QPOS_RIGHT_FULL
+from trossen_ai_sim.core.constants import MB_MUJOCO_LEFT_FULL, MB_MUJOCO_RIGHT_FULL
 
 DT = 0.002
 
@@ -24,9 +24,9 @@ def main():
         #   [0:7]  freejoint (xyz + quat), [7:9] drive wheels, [9:17] casters,
         #   [17:25] left arm(6) + carriages(2), [25:33] right arm(6) + carriages(2)
         qpos = np.zeros(33)
-        qpos[MB_MUJOCO_QPOS_LEFT_FULL] = [
+        qpos[MB_MUJOCO_LEFT_FULL] = [
             0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.02, -0.02]
-        qpos[MB_MUJOCO_QPOS_RIGHT_FULL] = [
+        qpos[MB_MUJOCO_RIGHT_FULL] = [
             0.1, 0.1, 0.1, 0.1, 0.1, 0.1, 0.02, -0.02]
 
         teleop.init_from_qpos(qpos)

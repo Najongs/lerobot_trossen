@@ -22,8 +22,8 @@ from trossen_ai_sim.core.constants import (
     ST_IDX_LEFT_GRIP,
     ST_IDX_RIGHT_ARM,
     ST_IDX_RIGHT_GRIP,
-    ST_QPOS_LEFT_FULL,
-    ST_QPOS_RIGHT_FULL,
+    ST_SEQ_QPOS_LEFT_FULL,
+    ST_SEQ_QPOS_RIGHT_FULL,
     IK_ANG_SCALE,
     IK_LIN_SCALE,
 )
@@ -114,8 +114,8 @@ class StationaryTeleopController:
         """
         # q_left = qpos[0:8].copy()
         # q_right = qpos[8:16].copy()
-        q_left = qpos[ST_QPOS_LEFT_FULL].copy()
-        q_right = qpos[ST_QPOS_RIGHT_FULL].copy()
+        q_left = qpos[ST_SEQ_QPOS_LEFT_FULL].copy()
+        q_right = qpos[ST_SEQ_QPOS_RIGHT_FULL].copy()
         self._left_ik.init_from_joints(q_left)
         self._right_ik.init_from_joints(q_right)
 
@@ -215,8 +215,8 @@ class StationaryTeleopController:
         # IK solve (no base offset: qpos[0:8]=left, qpos[8:16]=right)
         # q_left = qpos[0:8]
         # q_right = qpos[8:16]
-        q_left = qpos[ST_QPOS_LEFT_FULL]
-        q_right = qpos[ST_QPOS_RIGHT_FULL]
+        q_left = qpos[ST_SEQ_QPOS_LEFT_FULL]
+        q_right = qpos[ST_SEQ_QPOS_RIGHT_FULL]
 
         q_left_des = self._left_ik.update(q_left, twist_left, dt)
         q_right_des = self._right_ik.update(q_right, twist_right, dt)
