@@ -523,28 +523,37 @@ See [docs/](docs/) for detailed guides:
 
 ## Isaac Sim Startup Warnings
 
-Following messages are **ignorable warnings** that always appear during Isaac Sim execution.
-
-**`pkg_resources is deprecated`**
-- This occurs since pygame uses old API of setuptools.
-
+**`pkg_resources is deprecated`** — ignorable
 ```bash
-[Error] [omni.kit.app._impl] [py stderr]: UserWarning: pkg_resources is deprecated as an API.
+2026-04-15T11:03:21Z [23,447ms] [Error] [omni.kit.app._impl] [py stderr]: /home/kiro-jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.11/site-packages/pygame/pkgdata.py:25: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
   from pkg_resources import resource_stream, resource_exists
 ```
 
+pygame uses a deprecated setuptools API internally. No functional impact.
 
-**`PhysX foundLostAggregatePairsCapacity`**
-- GPU VRAM buffer size related warning.
 
+**`PhysX foundLostAggregatePairsCapacity`** — fixed in task USD (24f1b12)
 ```bash
-[Error] [omni.physx.plugin] PhysX error: The application needs to increase
-PxGpuDynamicsMemoryConfig::foundLostAggregatePairsCapacity to 3413
+2026-04-15T11:03:22Z [24,466ms] [Error] [omni.physx.plugin] PhysX error: The application needs to increase PxGpuDynamicsMemoryConfig::foundLostAggregatePairsCapacity to 3419, otherwise, the simulation will miss interactions, FILE /builds/omniverse/physics/physx/source/gpubroadphase/src/PxgAABBManager.cpp, LINE 1273
 ```
 
+This is a GPU memory pool configuration issue, not a GPU performance issue. PhysX allocates a fixed-size buffer for collision pair tracking at startup; if the default is too small, physics interactions are silently dropped.
+
+The fix is applied directly in the task USD (`assets/tasks/stationary_transfer_cube.usd`) via `PhysxSceneAPI`:
+
+```usda
+def PhysicsScene "PhysicsScene" (
+    prepend apiSchemas = ["PhysxSceneAPI"]
+) {
+    uint physxScene:gpuFoundLostAggregatePairsCapacity = 8192
+}
+```
+
+If this warning reappears after adding a new task USD, add the same `PhysxSceneAPI` block to the new file's `PhysicsScene`.
+
 > [!NOTE]
-> Isaac Sim occasionally print internal warning with `[Error]` via stderr.
-> If scripts are running without probelm, those are ignorable.
+> Isaac Sim occasionally prints internal messages tagged `[Error]` via stderr.
+> Only the `pkg_resources` deprecation above is truly ignorable.
 
 
 ## Out-of-Memory
