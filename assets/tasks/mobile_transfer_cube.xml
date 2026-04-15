@@ -32,7 +32,7 @@
     <!-- DOF: base (7) + left/right wheel (2) + caster swivel (4) + caster wheel (4)
     + left arm (6) + left gripper (2) + right arm (6) + right gripper (2) + red box (7) -->
     <keyframe>
-        <key qpos="0 0 0 0 0 0 0  0 0  0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  2.2 3 0.97 1 0 0 0"
+        <key qpos="0 0 0 1 0 0 0  0 0  0 0 0 0  0 0 0 0  0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  2.2 3 0.97 1 0 0 0"
         ctrl="0 0  0 0 0 0 0 0 0  0 0 0 0 0 0 0"/>
     </keyframe>
 </mujoco>
