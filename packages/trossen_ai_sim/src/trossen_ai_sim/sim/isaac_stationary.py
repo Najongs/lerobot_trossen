@@ -36,14 +36,9 @@ from trossen_ai_sim.core.constants import (
     ST_ISAAC_CTRL_RIGHT_GRIP_L,
     ST_ISAAC_CTRL_RIGHT_GRIP_R,
     ST_ISAAC_HOME_POSE,
-    ST_USD_PATH,  # ? necessary
+    ST_ISAAC_ROBOT_PRIM,
+    ISAAC_DT,
 )
-
-# Scene paths
-ROBOT_SCENE_PATH = "/World/stationary_ai"  # ? necessary
-
-# Default physics timestep (Isaac Sim default: 1/60)
-DEFAULT_DT = 1.0 / 60.0
 
 
 class IsaacStationaryAI:
@@ -58,12 +53,12 @@ class IsaacStationaryAI:
 
     # * ----- Constructor --------------------------------------------------------------------------
 
-    def __init__(self, simulation_app, usd_path: str | None = None):
+    def __init__(self, simulation_app, model_path: str):
         """Initialize Isaac Sim scene with Stationary AI robot.
 
         Args:
             simulation_app: SimulationApp instance (must be created before import).
-            usd_path: Path to task USD file (contains robot + scene + objects at /World).
+            model_path: Path to task USD file (contains robot + scene + objects at /World).
                       Defaults to ST_USD_PATH (robot-only, loaded at ROBOT_SCENE_PATH).
         """
         # Lazy imports (must come after SimulationApp creation)
@@ -72,45 +67,23 @@ class IsaacStationaryAI:
         from isaacsim.core.experimental.prims import Articulation
 
         self._app = simulation_app
-        self._dt = DEFAULT_DT
+        self._dt = ISAAC_DT
 
-        # Internal buffers
         self._action = np.zeros(ST_ACTION_DIM)
         self._observation = np.zeros(ST_ACTION_DIM)
 
-        simulation_app.update()
-
-        if usd_path is None:
-            # Robot-only fallback: load robot USD directly at ROBOT_SCENE_PATH
-            stage_utils.create_new_stage(template="sunlight")
-            stage_utils.add_reference_to_stage(
-                usd_path=str(ST_USD_PATH),
-                path=ROBOT_SCENE_PATH,
-            )
-        else:
-            # Task USD: full scene (robot + environment + objects) at /World
-            # base.usda inside the task USD provides lighting — no template needed
-            stage_utils.create_new_stage()
-            stage_utils.add_reference_to_stage(
-                usd_path=usd_path,
-                path="/World",
-            )
+        # Add USD reference to opened stage at specified prim path
+        stage_utils.create_new_stage()
+        stage_utils.add_reference_to_stage(
+            usd_path=model_path,
+            path="/World",
+        )
 
         # Create articulation (direct control, no IK — teleop handles IK)
-        self._articulation = Articulation(ROBOT_SCENE_PATH)
+        self._articulation = Articulation(ST_ISAAC_ROBOT_PRIM)
 
-        # Start simulation
+        # Start simulation and let physics settle
         omni.timeline.get_timeline_interface().play()
-        simulation_app.update()
-
-        # Set default pose
-        default_dof = np.array([ST_ISAAC_HOME_POSE])
-        self._articulation.set_default_state(
-            dof_positions=ST_ISAAC_HOME_POSE)
-        self._articulation.set_dof_positions(default_dof)
-        self._articulation.set_dof_position_targets(default_dof)
-
-        # Warm-up: let physics settle
         for _ in range(10):
             simulation_app.update()
 
@@ -144,10 +117,9 @@ class IsaacStationaryAI:
         Args:
             name: Ignored (Isaac has no keyframe concept). Kept for interface compat.
         """
-        # TODO: set Isaac home pose
-        default_dof = np.array([ST_ISAAC_HOME_POSE])
-        self._articulation.set_dof_positions(default_dof)
-        self._articulation.set_dof_position_targets(default_dof)
+        home_pose = np.array([ST_ISAAC_HOME_POSE])
+        self._articulation.set_dof_positions(home_pose)
+        self._articulation.set_dof_position_targets(home_pose)
         self._app.update()
 
     def set_action(self, action: np.ndarray) -> None:
@@ -177,8 +149,6 @@ class IsaacStationaryAI:
         isaac_ctrl = np.zeros(len(ST_ISAAC_HOME_POSE))
 
         # Left arm
-        # for i, isaac_idx in enumerate(ST_ISAAC_CTRL_LEFT_ARM):
-        #     isaac_ctrl[isaac_idx] = self._action[ST_IDX_LEFT_ARM][i]
         isaac_ctrl[ST_ISAAC_CTRL_LEFT_ARM] = self._action[ST_IDX_LEFT_ARM]
 
         # Left gripper (mirror to both fingers)

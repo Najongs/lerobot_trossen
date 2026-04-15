@@ -24,16 +24,16 @@ ROBOTS_DIR   = ASSETS_DIR / "robots"
 SCENE_DIR    = ASSETS_DIR / "scenes"
 TASKS_DIR    = ASSETS_DIR / "tasks"
 URDF_PATH    = ROBOTS_DIR / "wxai" / "wxai_base.urdf"
-ST_USD_PATH  = ROBOTS_DIR / "stationary_ai" / "stationary_ai.usd" # ? necessary
-# MB_USD_PATH  = SCENE_DIR / "suseo_laboratory.usd"   # TODO: Check the USD file path
-MB_USD_PATH  = ROBOTS_DIR / "mobile_ai" / "mobile_ai.usd" # ? necessary
+
+MB_ISAAC_ROBOT_PRIM = "/World/mobile_ai"
+ST_ISAAC_ROBOT_PRIM = "/World/stationary_ai"
 
 
 # ===========================================================================
 # Simulation timing
 # ===========================================================================
-DT = 0.02  # control timestep (50Hz). Differ from simulation timestep e.g. model.opt.timestep
-
+GYM_DT = 0.02   # control timestep (50Hz). Differ from simulation timestep e.g. model.opt.timestep
+ISAAC_DT = 1.0 / 60.0   # default Isaac Sim physics timestep
 
 # ===========================================================================
 # Camera parameters
