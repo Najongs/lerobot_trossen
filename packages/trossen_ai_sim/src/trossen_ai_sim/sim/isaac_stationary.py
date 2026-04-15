@@ -24,6 +24,7 @@ from trossen_ai_sim.core.constants import (
     ST_IDX_LEFT_GRIP,
     ST_IDX_RIGHT_ARM,
     ST_IDX_RIGHT_GRIP,
+    ST_ISAAC_CAMERA_PATH,
     ST_ISAAC_QPOS_LEFT_ARM,
     ST_ISAAC_QPOS_LEFT_GRIP_L,
     ST_ISAAC_QPOS_RIGHT_ARM,
@@ -47,7 +48,7 @@ class IsaacStationaryAI:
     Handles:
     - 14-D action -> 14-D Isaac ctrl (1:1, gripper L/R linked by equality constraint)
     - 16-D Isaac qpos -> 14-D observation conversion
-    - Camera rendering (4 cameras) # TODO: not yet implemented
+    - Camera rendering (4 cameras)
     - Physics stepping
     """
 
@@ -59,7 +60,6 @@ class IsaacStationaryAI:
         Args:
             simulation_app: SimulationApp instance (must be created before import).
             model_path: Path to task USD file (contains robot + scene + objects at /World).
-                      Defaults to ST_USD_PATH (robot-only, loaded at ROBOT_SCENE_PATH).
         """
         # Lazy imports (must come after SimulationApp creation)
         import isaacsim.core.experimental.utils.stage as stage_utils
@@ -86,6 +86,21 @@ class IsaacStationaryAI:
         omni.timeline.get_timeline_interface().play()
         for _ in range(10):
             simulation_app.update()
+
+        # Initialize cameras
+        # TODO: check if warm-up is necessary
+        from isaacsim.sensors.camera import Camera
+
+        self._cameras: dict[str, Camera] = {}
+        for name in ST_CAMERA_NAMES:
+            prim_path = ST_ISAAC_CAMERA_PATH[name]
+            cam = Camera(
+                prim_path=prim_path,
+                resolution=(CAMERA_WIDTH, CAMERA_HEIGHT),
+            )
+            cam.initialize()
+            self._cameras[name] = cam
+        simulation_app.update()
 
     # * ----- Getters ------------------------------------------------------------------------------
 
@@ -134,8 +149,12 @@ class IsaacStationaryAI:
 
     def render_cameras(self) -> dict[str, np.ndarray]:
         """Render all cameras and return RGB images."""
-        # TODO: Camera rendering not yet implemented. Returns empty dict.
-        return {}
+        images: dict[str, np.ndarray] = {}
+        for name, cam in self._cameras.items():
+            rgba = cam.get_rgba()
+            if rgba is not None and rgba.size > 0:
+                images[name] = rgba[:, :, :3]
+        return images
 
     # * ----- Methods (Private) --------------------------------------------------------------------
 

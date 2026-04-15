@@ -38,14 +38,29 @@ ISAAC_DT = 1.0 / 60.0   # default Isaac Sim physics timestep
 # ===========================================================================
 # Camera parameters
 # ===========================================================================
-# Camera names
-MB_CAMERA_NAMES  = ["cam_high", "cam_left_wrist", "cam_right_wrist"]            # Mobile
-ST_CAMERA_NAMES  = ["cam_high", "cam_low", "cam_left_wrist", "cam_right_wrist"] # Stationary
-
 # Camera spec
 CAMERA_WIDTH  = 640
 CAMERA_HEIGHT = 480
 CAMERA_FPS    = 30
+
+# Camera names
+MB_CAMERA_NAMES  = ["cam_high", "cam_left_wrist", "cam_right_wrist"]            # Mobile
+ST_CAMERA_NAMES  = ["cam_high", "cam_low", "cam_left_wrist", "cam_right_wrist"] # Stationary
+
+# Camera path (for Isaac Sim)
+ST_ISAAC_CAMERA_PATH = {
+    "cam_high": f"{ST_ISAAC_ROBOT_PRIM}/cam_high_link/cam_high_color_frame/cam_high",
+    "cam_low" : f"{ST_ISAAC_ROBOT_PRIM}/cam_low_link/cam_low_color_frame/cam_low",
+    "cam_left_wrist": (
+        f"{ST_ISAAC_ROBOT_PRIM}/follower_left_camera_link"
+        "/follower_left_camera_color_frame/cam_left"
+    ),
+    "cam_right_wrist": (
+        f"{ST_ISAAC_ROBOT_PRIM}/follower_right_camera_link"
+        "/follower_right_camera_color_frame/cam_right"
+    ),
+}
+
 
 # ===========================================================================
 # IK parameters
