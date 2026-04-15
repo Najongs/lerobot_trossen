@@ -29,6 +29,7 @@ def quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
     return math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz))
 
 
+# TODO: remove
 def body_to_world(v: float, w: float, theta: float) -> tuple[float, float, float]:
     """Body-frame (v, w) → world-frame (vx, vy, wz).
 
@@ -57,3 +58,40 @@ def world_to_body(vx: float, vy: float, wz: float, theta: float) -> tuple[float,
     """
     v = vx * math.cos(theta) + vy * math.sin(theta)
     return v, wz
+
+
+def base_to_wheels(
+    v: float, w: float, wheel_radius: float, wheel_track: float
+) -> tuple[float, float]:
+    """Body-frame (v, w) → wheel angular velocities via differential drive.
+
+    Args:
+        v:           linear velocity (m/s)
+        w:           angular velocity (rad/s)
+        wheel_radius: wheel radius (m)
+        wheel_track:  distance between left and right wheels (m)
+
+    Returns:
+        (omega_left, omega_right) in rad/s
+    """
+    omega_left = (v - w * wheel_track / 2.0) / wheel_radius
+    omega_right = (v + w * wheel_track / 2.0) / wheel_radius
+    return omega_left, omega_right
+
+
+def wheels_to_base(
+    omega_left: float, omega_right: float, wheel_radius: float, wheel_track: float
+) -> tuple[float, float]:
+    """Wheel angular velocities → body-frame (v, w) via differential drive (inverse).
+
+    Args:
+        omega_left, omega_right: wheel angular velocities (rad/s)
+        wheel_radius: wheel radius (m)
+        wheel_track:  distance between left and right wheels (m)
+
+    Returns:
+        (v, w) — linear velocity (m/s) and angular velocity (rad/s)
+    """
+    v = (omega_left + omega_right) * wheel_radius / 2.0
+    w = (omega_right - omega_left) * wheel_radius / wheel_track
+    return v, w

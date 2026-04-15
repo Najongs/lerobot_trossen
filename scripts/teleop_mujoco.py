@@ -23,6 +23,7 @@ import mujoco.viewer
 import numpy as np
 from omegaconf import DictConfig
 
+from trossen_ai_sim.core.base_kinematics import quat_to_yaw
 from trossen_ai_sim.core.constants import (
     ASSETS_DIR,
     MB_ACTION_DIM,
@@ -198,11 +199,8 @@ def main(cfg: DictConfig) -> None:
                         viewer.cam.lookat[0] = base_pos[0]
                         viewer.cam.lookat[1] = base_pos[1]
                         viewer.cam.lookat[2] = base_pos[2] + 1.0
-                        qw, qx, qy, qz = sim.qpos[3:7]
-                        yaw = math.atan2(
-                            2.0 * (qw * qz + qx * qy),
-                            1.0 - 2.0 * (qy * qy + qz * qz),
-                        )
+                        qw, qx, qy, qz = sim.data.qpos[3:7]
+                        yaw = quat_to_yaw(qw, qx, qy, qz)
                         viewer.cam.azimuth = math.degrees(yaw)
 
                     texts = [(
