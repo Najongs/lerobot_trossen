@@ -29,8 +29,8 @@ def quat_to_yaw(qw: float, qx: float, qy: float, qz: float) -> float:
     return math.atan2(2.0 * (qw * qz + qx * qy), 1.0 - 2.0 * (qy * qy + qz * qz))
 
 
-# TODO: remove
 def body_to_world(v: float, w: float, theta: float) -> tuple[float, float, float]:
+    # TODO: remove
     """Body-frame (v, w) → world-frame (vx, vy, wz).
 
     Args:
@@ -47,6 +47,7 @@ def body_to_world(v: float, w: float, theta: float) -> tuple[float, float, float
 
 
 def world_to_body(vx: float, vy: float, wz: float, theta: float) -> tuple[float, float]:
+    # TODO: remove
     """World-frame (vx, vy, wz) → body-frame (v, w).
 
     Args:
