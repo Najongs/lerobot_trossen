@@ -251,14 +251,14 @@ uv run lerobot-edit-dataset \
 # 로컬 데이터셋에서 episode 삭제 (원본 수정)
 uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --root data/jwhong1209/stationary_ai_teleop \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
 
 # 새 데이터셋으로 저장 (원본 보존)
 uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --root data/jwhong1209/stationary_ai_teleop \
   --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
@@ -269,14 +269,14 @@ uv run lerobot-edit-dataset \
 # 로컬 데이터셋에서 episode 삭제 (원본 수정)
 uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --root data/jwhong1209/stationary_ai_teleop \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
 
 # 새 데이터셋으로 저장 (원본 보존)
 uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --root data/jwhong1209/stationary_ai_teleop \
   --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
