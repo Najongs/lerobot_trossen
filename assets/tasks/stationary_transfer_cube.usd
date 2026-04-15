@@ -13,9 +13,12 @@
 def Xform "World" {
 
     # Physics simulation (gravity)
-    def PhysicsScene "PhysicsScene" {
+    def PhysicsScene "PhysicsScene" (
+        prepend apiSchemas = ["PhysxSceneAPI"]
+    ) {
         vector3f physics:gravityDirection = (0.0, 0.0, -1.0)
         float physics:gravityMagnitude = 9.81
+        uint physxScene:gpuFoundLostAggregatePairsCapacity = 8192
     }
 
     # Scene: lighting + floor  (≈ <include file="../scenes/base.xml"/>)
