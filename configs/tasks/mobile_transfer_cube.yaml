@@ -1,3 +1,4 @@
 robot: mobile
 # name: transfer_cube
 xml: tasks/mobile_transfer_cube.xml  # relative path w.r.t `assets/`
+usd: tasks/mobile_transfer_cube.usd

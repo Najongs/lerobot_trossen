@@ -63,7 +63,8 @@ class IsaacStationaryAISim:
 
         Args:
             simulation_app: SimulationApp instance (must be created before import).
-            usd_path: Path to robot USD file. Defaults to ST_USD_PATH.
+            usd_path: Path to task USD file (contains robot + scene + objects at /World).
+                      Defaults to ST_USD_PATH (robot-only, loaded at ROBOT_SCENE_PATH).
         """
         # Lazy imports (must come after SimulationApp creation)
         import isaacsim.core.experimental.utils.stage as stage_utils
@@ -77,15 +78,23 @@ class IsaacStationaryAISim:
         self._action = np.zeros(ST_ACTION_DIM)
         self._observation = np.zeros(ST_ACTION_DIM)
 
-        # Setup scene
-        usd_path = usd_path or str(ST_USD_PATH)
         simulation_app.update()
 
-        stage_utils.create_new_stage(template="sunlight")
-        stage_utils.add_reference_to_stage(
-            usd_path=usd_path,
-            path=ROBOT_SCENE_PATH,
-        )
+        if usd_path is None:
+            # Robot-only fallback: load robot USD directly at ROBOT_SCENE_PATH
+            stage_utils.create_new_stage(template="sunlight")
+            stage_utils.add_reference_to_stage(
+                usd_path=str(ST_USD_PATH),
+                path=ROBOT_SCENE_PATH,
+            )
+        else:
+            # Task USD: full scene (robot + environment + objects) at /World
+            # base.usda inside the task USD provides lighting — no template needed
+            stage_utils.create_new_stage()
+            stage_utils.add_reference_to_stage(
+                usd_path=usd_path,
+                path="/World",
+            )
 
         # Create articulation (direct control, no IK — teleop handles IK)
         self._articulation = Articulation(ROBOT_SCENE_PATH)
