@@ -26,7 +26,7 @@ from trossen_ai_sim.core.constants import (
 )
 
 
-class StationaryAISim:  # TODO: rename
+class MuJoCoStationaryAI:
     """MuJoCo simulation wrapper for Trossen Stationary AI.
 
     Handles:

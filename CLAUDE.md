@@ -74,10 +74,10 @@ Policy evaluation ← lerobot_eval ← Training (ACT/PI0/Diffusion) ← lerobot_
 
 Two robot platforms with distinct action/observation dimensions:
 
-| Platform | Action Dim | MuJoCo Ctrl Dim | Cameras |
-|----------|-----------|-----------------|---------|
-| Mobile AI | 16D (2 base + 6+1 left + 6+1 right) | 19D | 3 (top, left wrist, right wrist) |
-| Stationary AI | 14D (6+1 left + 6+1 right) | 17D | 4 |
+| Platform      | Action Dim                          | MuJoCo Ctrl Dim | Cameras                          |
+| ------------- | ----------------------------------- | --------------- | -------------------------------- |
+| Mobile AI     | 16D (2 base + 6+1 left + 6+1 right) | 19D             | 3 (top, left wrist, right wrist) |
+| Stationary AI | 14D (6+1 left + 6+1 right)          | 17D             | 4                                |
 
 **Naming convention in `constants.py`:** Mobile AI uses bare names (`MB_ACTION_DIM`, `IDX_*`, `MJ_IDX_*`); Stationary AI uses `ST_` prefix (`ST_ACTION_DIM`, `ST_IDX_*`, `ST_MJ_IDX_*`).
 
@@ -88,8 +88,8 @@ Source root: `packages/trossen_ai_sim/src/trossen_ai_sim/`
 - **`core/constants.py`** — Central hub: action/state dimensions, joint index slices, camera params, file paths. **Always check here first** when working with action vectors or joint indices.
 - **`core/ik.py`** — Inverse kinematics via Pinocchio (uses URDF at `assets/urdf/wxai_base.urdf`)
 - **`core/base_kinematics.py`** — Body-to-world transforms for the mobile base
-- **`sim/mujoco_mobile.py`** — `MobileAISim`: converts 16D actions → 19D MuJoCo ctrl, renders cameras
-- **`sim/mujoco_stationary.py`** — `StationaryAISim`: fixed-base variant
+- **`sim/mujoco_mobile.py`** — `MuJoCoMobileAI`: converts 16D actions → 19D MuJoCo ctrl, renders cameras
+- **`sim/mujoco_stationary.py`** — `MuJoCoStationaryAI`: fixed-base variant
 - **`sim/isaac_*.py`** — Isaac Sim variants (requires `isaacsim==5.1.0` from NVIDIA PyPI)
 - **`teleop/teleop_mobile.py`** — `MobileTeleopController`: PS3 gamepad + keyboard → action vectors
 - **`data/recorder.py`** — Wraps `LeRobotDataset` for trajectory recording; `make_features()` builds the feature schema

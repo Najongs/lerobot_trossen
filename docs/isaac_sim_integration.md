@@ -104,10 +104,10 @@ MuJoCo 래퍼와 동일한 인터페이스를 Isaac Sim으로 구현:
 StationaryTeleopController (공통, 수정 없음)
          │
          ▼ action (14-D)
-┌─────────────────────┐     ┌─────────────────────┐
-│  StationaryAISim    │     │ IsaacStationaryAISim │
+┌─────────────────────┐     ┌──────────────────────┐
+│  MuJoCoStationaryAI │     │ IsaacStationaryAI    │
 │  (MuJoCo backend)   │     │  (Isaac Sim backend) │
-├─────────────────────┤     ├─────────────────────┤
+├─────────────────────┤     ├──────────────────────┤
 │ set_action(14-D)    │     │ set_action(14-D)     │
 │ step()              │     │ step()               │
 │ render_cameras()    │     │ render_cameras()     │
@@ -115,7 +115,7 @@ StationaryTeleopController (공통, 수정 없음)
 │ qpos (16-D)         │     │ qpos (16-D)          │
 │ dt                  │     │ dt                   │
 │ load_keyframe()     │     │ load_keyframe()      │
-└─────────────────────┘     └─────────────────────┘
+└─────────────────────┘     └──────────────────────┘
 ```
 
 ### 4.2 핵심 파일
@@ -161,7 +161,7 @@ from isaacsim import SimulationApp
 simulation_app = SimulationApp({"headless": False})
 
 # 이후에 다른 import 가능
-from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAISim
+from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAI
 ```
 
 `isaac_stationary.py`에서는 모듈 레벨 `isaacsim` import를 하지 않고,

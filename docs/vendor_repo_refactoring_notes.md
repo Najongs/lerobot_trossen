@@ -146,7 +146,7 @@ training:
 
 ### 7. Isaac Sim — Mobile AI 구현 (우선순위: 낮음 / 난이도: 높음)
 
-`packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_mobile.py`가 현재 비어있다. vendor `trossen_ai_isaac/assets/robots/mobile_ai/mobile_ai.usd`를 현재 레포 `assets/usd/`에 복사해서 `IsaacMobileAISim` 클래스를 구현할 수 있다.
+`packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_mobile.py`가 현재 비어있다. vendor `trossen_ai_isaac/assets/robots/mobile_ai/mobile_ai.usd`를 현재 레포 `assets/usd/`에 복사해서 `IsaacMobileAI` 클래스를 구현할 수 있다.
 
 `isaac_stationary.py` 구현을 참고해서 DOF 매핑만 mobile AI에 맞게 확장하면 된다.
 
@@ -174,25 +174,25 @@ grep -i "equality\|carriage" assets/mjcf/*.xml assets/tasks/*.xml
 
 ## 현재 레포가 이미 vendor보다 나은 부분
 
-| 항목 | 현재 레포 | vendor |
-|------|-----------|--------|
-| 데이터 포맷 | LeRobot (Parquet + MP4) — HF Hub 연동 | HDF5 (로컬 전용) |
-| 플랫폼 지원 | MuJoCo + Isaac Sim 동시 지원 | 각각 별도 레포 |
-| Gymnasium 연동 | 완성된 gym 환경 + LeRobot plugin | 없음 |
-| 두 플랫폼 통합 | Mobile + Stationary 단일 레포 | 분리 |
-| Python 패키지화 | uv workspace, 설치 가능 패키지 | 스크립트 레벨 |
+| 항목            | 현재 레포                             | vendor           |
+| --------------- | ------------------------------------- | ---------------- |
+| 데이터 포맷     | LeRobot (Parquet + MP4) — HF Hub 연동 | HDF5 (로컬 전용) |
+| 플랫폼 지원     | MuJoCo + Isaac Sim 동시 지원          | 각각 별도 레포   |
+| Gymnasium 연동  | 완성된 gym 환경 + LeRobot plugin      | 없음             |
+| 두 플랫폼 통합  | Mobile + Stationary 단일 레포         | 분리             |
+| Python 패키지화 | uv workspace, 설치 가능 패키지        | 스크립트 레벨    |
 
 ---
 
 ## 우선순위 요약표
 
-| 우선순위 | 항목 | 예상 작업량 |
-|---------|------|------------|
-| 높음 | IK singularity fallback 추가 | 10줄 이내 |
-| 높음 | EE offset 검증 (URDF 확인) | 확인만 |
-| 중간 | Scripted policy 구현 | 1-2일 |
-| 중간 | config.yaml 활용 | 반나절 |
-| 중간 | Reward 함수 강화 | 반나절 |
-| 낮음 | Two-phase recording | 1-2일 (필요성 낮음) |
-| 낮음 | Isaac Mobile AI 구현 | 1-2일 |
-| 낮음 | Gripper coupling 검증 | 확인만 |
+| 우선순위 | 항목                         | 예상 작업량         |
+| -------- | ---------------------------- | ------------------- |
+| 높음     | IK singularity fallback 추가 | 10줄 이내           |
+| 높음     | EE offset 검증 (URDF 확인)   | 확인만              |
+| 중간     | Scripted policy 구현         | 1-2일               |
+| 중간     | config.yaml 활용             | 반나절              |
+| 중간     | Reward 함수 강화             | 반나절              |
+| 낮음     | Two-phase recording          | 1-2일 (필요성 낮음) |
+| 낮음     | Isaac Mobile AI 구현         | 1-2일               |
+| 낮음     | Gripper coupling 검증        | 확인만              |

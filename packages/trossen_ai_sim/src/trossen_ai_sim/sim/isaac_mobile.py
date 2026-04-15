@@ -7,8 +7,8 @@ Example:
     from isaacsim import SimulationApp
     simulation_app = SimulationApp({"headless": False})
 
-    from trossen_ai_sim.sim.isaac_mobile import IsaacMobileAISim
-    sim = IsaacMobileAISim(simulation_app)
+    from trossen_ai_sim.sim.isaac_mobile import IsaacMobileAI
+    sim = IsaacMobileAI(simulation_app)
 """
 
 import os
@@ -74,10 +74,10 @@ CAMERA_EYE = [4.25852, 3.19759, 2.99563]
 CAMERA_TARGET = [1.8, -1.35, 0.95]
 
 
-class IsaacMobileAISim:
+class IsaacMobileAI:
     """Isaac Sim wrapper for Trossen Mobile AI.
 
-    Mirrors the IsaacStationaryAISim interface:
+    Mirrors the IsaacStationaryAI interface:
     - set_action(action)  : set 16-D action
     - step()              : physics step
     - render_cameras()    : dict[str, np.ndarray] (TODO: not yet implemented)

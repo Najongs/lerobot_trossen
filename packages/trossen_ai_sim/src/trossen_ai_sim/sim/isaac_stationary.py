@@ -7,8 +7,8 @@ Example:
     from isaacsim import SimulationApp
     simulation_app = SimulationApp({"headless": False})
 
-    from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAISim
-    sim = IsaacStationaryAISim(simulation_app)
+    from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAI
+    sim = IsaacStationaryAI(simulation_app)
 """
 
 import numpy as np
@@ -36,17 +36,17 @@ from trossen_ai_sim.core.constants import (
     ST_ISAAC_CTRL_RIGHT_GRIP_L,
     ST_ISAAC_CTRL_RIGHT_GRIP_R,
     ST_ISAAC_HOME_POSE,
-    ST_USD_PATH,
+    ST_USD_PATH,  # ? necessary
 )
 
 # Scene paths
-ROBOT_SCENE_PATH = "/World/stationary_ai"
+ROBOT_SCENE_PATH = "/World/stationary_ai"  # ? necessary
 
 # Default physics timestep (Isaac Sim default: 1/60)
 DEFAULT_DT = 1.0 / 60.0
 
 
-class IsaacStationaryAISim:
+class IsaacStationaryAI:
     """Isaac Sim wrapper for Trossen Stationary AI.
 
     Handles:

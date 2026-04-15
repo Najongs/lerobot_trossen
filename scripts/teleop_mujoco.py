@@ -74,18 +74,18 @@ def main(cfg: DictConfig) -> None:
     task_name = Path(cfg.tasks.xml).stem
 
     if robot_type == "mobile":
-        from trossen_ai_sim.sim.mujoco_mobile import MobileAISim
+        from trossen_ai_sim.sim.mujoco_mobile import MuJoCoMobileAI
         from trossen_ai_sim.teleop.teleop_mobile import MobileTeleopController
-        sim = MobileAISim(model_path=str(ASSETS_DIR / cfg.tasks.xml))
+        sim = MuJoCoMobileAI(model_path=str(ASSETS_DIR / cfg.tasks.xml))
         teleop = MobileTeleopController()
         action_dim = MB_ACTION_DIM
         camera_names = MB_CAMERA_NAMES
         joint_names = MB_JOINT_NAMES
         show_cameras = _show_cameras_horizontal
     elif robot_type == "stationary":
-        from trossen_ai_sim.sim.mujoco_stationary import StationaryAISim
+        from trossen_ai_sim.sim.mujoco_stationary import MuJoCoStationaryAI
         from trossen_ai_sim.teleop.teleop_stationary import StationaryTeleopController
-        sim = StationaryAISim(model_path=str(ASSETS_DIR / cfg.tasks.xml))
+        sim = MuJoCoStationaryAI(model_path=str(ASSETS_DIR / cfg.tasks.xml))
         teleop = StationaryTeleopController()
         action_dim = ST_ACTION_DIM
         camera_names = ST_CAMERA_NAMES

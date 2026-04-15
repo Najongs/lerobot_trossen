@@ -13,9 +13,11 @@ Usage:
 # === SimulationApp MUST be created first ===
 import argparse
 
-parser = argparse.ArgumentParser(description="Mobile AI Isaac Sim keyboard teleop")
+parser = argparse.ArgumentParser(
+    description="Mobile AI Isaac Sim keyboard teleop")
 parser.add_argument("--headless", action="store_true", help="Run without GUI")
-parser.add_argument("--record", action="store_true", help="Enable episode recording")
+parser.add_argument("--record", action="store_true",
+                    help="Enable episode recording")
 parser.add_argument("--repo-id", default="mobile_ai_isaac_teleop",
                     help="Dataset repo ID (default: mobile_ai_isaac_teleop)")
 parser.add_argument("--root", default="data",
@@ -38,12 +40,12 @@ from trossen_ai_sim.core.constants import (  # noqa: E402
     CAMERA_FPS,
     DT,
 )
-from trossen_ai_sim.sim.isaac_mobile import IsaacMobileAISim  # noqa: E402
+from trossen_ai_sim.sim.isaac_mobile import IsaacMobileAI  # noqa: E402
 from trossen_ai_sim.teleop.teleop_keyboard_isaac import KeyboardMobileTeleop  # noqa: E402
 
 
 def main():
-    sim = IsaacMobileAISim(simulation_app)
+    sim = IsaacMobileAI(simulation_app)
     sim.load_keyframe("home")
 
     teleop = KeyboardMobileTeleop()
@@ -85,7 +87,8 @@ def main():
 
     signal.signal(signal.SIGINT, _signal_handler)
 
-    import sys as _sys, traceback as _tb
+    import sys as _sys
+    import traceback as _tb
 
     _log = open("/tmp/teleop_debug.log", "w", buffering=1)
     _log.write(f"[D1] before start, stop_requested={stop_requested}\n")
@@ -108,7 +111,8 @@ def main():
             try:
                 key_ok = teleop.update()
             except Exception as _ue:
-                _log.write(f"[D6-ERR] teleop.update() raised: {_ue}\n{_tb.format_exc()}\n")
+                _log.write(
+                    f"[D6-ERR] teleop.update() raised: {_ue}\n{_tb.format_exc()}\n")
                 break
             _log.write(f"[D6] key_ok={key_ok}\n")
             if not key_ok:
@@ -117,10 +121,12 @@ def main():
             try:
                 sim.step()
             except Exception as exc:
-                _log.write(f"[D7] sim.step() raised: {exc}\n{_tb.format_exc()}\n")
+                _log.write(
+                    f"[D7] sim.step() raised: {exc}\n{_tb.format_exc()}\n")
                 break
             step += 1
-            _log.write(f"[D8] step {step} done, is_running={simulation_app.is_running()}\n")
+            _log.write(
+                f"[D8] step {step} done, is_running={simulation_app.is_running()}\n")
             if not simulation_app.is_running():
                 break
 

@@ -46,9 +46,9 @@ def main(cfg: DictConfig) -> None:
     task_name = Path(cfg.tasks.xml).stem
 
     if robot_type == "mobile":
-        from trossen_ai_sim.sim.isaac_mobile import IsaacMobileAISim  # noqa: E402
+        from trossen_ai_sim.sim.isaac_mobile import IsaacMobileAI  # noqa: E402
         from trossen_ai_sim.teleop.teleop_mobile import MobileTeleopController  # noqa: E402
-        sim = IsaacMobileAISim(simulation_app)
+        sim = IsaacMobileAI(simulation_app)
         teleop = MobileTeleopController()
 
         action_dim = MB_ACTION_DIM
@@ -56,9 +56,10 @@ def main(cfg: DictConfig) -> None:
         joint_names = MB_JOINT_NAMES
 
     elif robot_type == "stationary":
-        from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAISim  # noqa: E402
+        from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAI  # noqa: E402
         from trossen_ai_sim.teleop.teleop_stationary import StationaryTeleopController  # noqa: E402
-        sim = IsaacStationaryAISim(simulation_app, usd_path=str(ASSETS_DIR / cfg.tasks.usd))
+        sim = IsaacStationaryAI(
+            simulation_app, usd_path=str(ASSETS_DIR / cfg.tasks.usd))
 
         teleop = StationaryTeleopController()
         action_dim = ST_ACTION_DIM

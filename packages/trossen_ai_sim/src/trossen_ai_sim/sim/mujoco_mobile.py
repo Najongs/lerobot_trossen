@@ -33,7 +33,7 @@ from trossen_ai_sim.core.constants import (
 from trossen_ai_sim.core.base_kinematics import base_to_wheels, wheels_to_base
 
 
-class MobileAISim:
+class MuJoCoMobileAI:
     """MuJoCo simulation wrapper for Trossen Mobile AI.
 
     Handles:
@@ -125,7 +125,8 @@ class MobileAISim:
         """
         # Base: (v, w) -> wheel angular velocities via differential drive
         v, w = self._action[MB_IDX_BASE]
-        omega_left, omega_right = base_to_wheels(v, w, WHEEL_RADIUS, WHEEL_TRACK)
+        omega_left, omega_right = base_to_wheels(
+            v, w, WHEEL_RADIUS, WHEEL_TRACK)
         self._mj_ctrl[MB_MUJOCO_CTRL_BASE] = [omega_left, omega_right]
 
         # Left arm + gripper (ctrl layout == action layout: direct pass-through)
@@ -144,9 +145,10 @@ class MobileAISim:
         Grippers: raw position -> normalized [0, 1]
         """
         # Base: wheel angular velocities -> body-frame (v, w)
-        omega_left  = self._data.qvel[MB_MUJOCO_QVEL_LEFT_WHEEL]
+        omega_left = self._data.qvel[MB_MUJOCO_QVEL_LEFT_WHEEL]
         omega_right = self._data.qvel[MB_MUJOCO_QVEL_RIGHT_WHEEL]
-        v, w = wheels_to_base(omega_left, omega_right, WHEEL_RADIUS, WHEEL_TRACK)
+        v, w = wheels_to_base(omega_left, omega_right,
+                              WHEEL_RADIUS, WHEEL_TRACK)
         self._observation[MB_IDX_BASE] = [v, w]
 
         # Left arm
