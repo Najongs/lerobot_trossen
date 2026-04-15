@@ -8,7 +8,7 @@ import numpy as np
 from dm_control.suite import base
 
 from trossen_ai_sim.core.constants import (
-    DT,
+    GYM_DT,
     MB_MUJOCO_HOME_POSE,
     ST_MUJOCO_HOME_POSE,
     normalize_gripper,

@@ -11,7 +11,7 @@ from dm_control.rl import control
 
 # from trossen_ai_sim.core.constants import (
 #     ASSETS_DIR,
-#     DT,
+#     GYM_DT,
 #     JOINTS,
 #     BASE_JOINT,
 #     ACTIONS,
@@ -19,7 +19,7 @@ from dm_control.rl import control
 # )
 from trossen_ai_sim.core.constants import (
     TASKS_DIR,
-    DT,
+    GYM_DT,
     BASE_JOINT_NAMES,
     ARM_JOINT_NAMES,
     ST_JOINT_NAMES,
@@ -166,7 +166,7 @@ class MobileAiEnv(gym.Env):
             raise NotImplementedError(task_name)
 
         env = control.Environment(
-            physics, task, time_limit, control_timestep=DT, n_sub_steps=None, flat_observation=False)
+            physics, task, time_limit, control_timestep=GYM_DT, n_sub_steps=None, flat_observation=False)
         return env
 
     # TODO: Check if this is correct. --------------------------------------
@@ -367,7 +367,7 @@ class StationaryAiEnv(gym.Env):
             raise NotImplementedError(task_name)
 
         env = control.Environment(
-            physics, task, time_limit, control_timestep=DT, n_sub_steps=None, flat_observation=False)
+            physics, task, time_limit, control_timestep=GYM_DT, n_sub_steps=None, flat_observation=False)
         return env
 
     # TODO: Check if this is correct. --------------------------------------

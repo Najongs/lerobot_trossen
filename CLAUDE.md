@@ -125,4 +125,4 @@ Isaac Sim (`isaacsim==5.1.0`) is installed from the NVIDIA PyPI index (`https://
 
 ### Control Timing
 
-`DT = 0.02s` (50 Hz control loop). This differs from MuJoCo's internal physics timestep (`model.opt.timestep`).
+`GYM_DT = 0.02s` (50 Hz control loop). This differs from MuJoCo's internal physics timestep (`model.opt.timestep`).

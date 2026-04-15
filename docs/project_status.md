@@ -69,60 +69,60 @@ Root workspace:
 
 ## 4. 완료된 작업
 
-| # | 작업 | 설명 |
-|---|------|------|
-| 1 | core/constants.py | C++ 파라미터 통합, joint limits, gripper 정규화 |
-| 2 | core/base_kinematics.py | body↔world 속도 변환 (unicycle 모델) |
-| 3 | core/ik.py + orientation.py | Pinocchio 기반 damped LS IK 솔버, 쿼터니언 유틸 |
-| 4 | gym_trossen_ai 패키지 | gym-aloha → Trossen AI 마이그레이션 완료 |
-| 5 | uv workspace 설정 | root pyproject.toml + 패키지별 pyproject.toml |
-| 6 | MJCF asset 경로 정리 | meshdir/texturedir 상대경로 수정 |
-| 7 | test_gym.py | 시뮬레이션 정상 동작 확인 |
-| 8 | teleop/teleop_mobile.py | pygame 키보드(base) + 조이스틱(arm) 텔레옵 컨트롤러 |
-| 9 | sim/mujoco_mobile.py | MuJoCo 시뮬레이터 래퍼 (action↔ctrl 변환, 카메라 렌더링) |
-| 10 | data/recorder.py | LeRobot 데이터셋 레코더 (플랫폼-독립적 인터페이스) |
-| 11 | scripts/teleop_mujoco_mobile.py | teleop + sim + viewer + OpenCV viewport + recording 통합 |
-| 12 | 타임스텝 통합 | SIM_DT/CTRL_DT 분리 → model.opt.timestep 단일 소스 |
-| 13 | MuJoCo viewer 설정 | UI 패널 비활성화, FREE 카메라 base 추적 |
-| 14 | OpenCV 카메라 viewport | 3대 카메라 30FPS 렌더링, 0.5x 축소 표시 |
-| 15 | 그리퍼 미러링 버그 수정 | GRIP_R에 음수값 전달하던 문제 → 양쪽 모두 양수값 |
-| 16 | Ctrl+C graceful 종료 | signal handler로 save_episode() 완료 보장 |
+| #   | 작업                            | 설명                                                     |
+| --- | ------------------------------- | -------------------------------------------------------- |
+| 1   | core/constants.py               | C++ 파라미터 통합, joint limits, gripper 정규화          |
+| 2   | core/base_kinematics.py         | body↔world 속도 변환 (unicycle 모델)                     |
+| 3   | core/ik.py + orientation.py     | Pinocchio 기반 damped LS IK 솔버, 쿼터니언 유틸          |
+| 4   | gym_trossen_ai 패키지           | gym-aloha → Trossen AI 마이그레이션 완료                 |
+| 5   | uv workspace 설정               | root pyproject.toml + 패키지별 pyproject.toml            |
+| 6   | MJCF asset 경로 정리            | meshdir/texturedir 상대경로 수정                         |
+| 7   | test_gym.py                     | 시뮬레이션 정상 동작 확인                                |
+| 8   | teleop/teleop_mobile.py         | pygame 키보드(base) + 조이스틱(arm) 텔레옵 컨트롤러      |
+| 9   | sim/mujoco_mobile.py            | MuJoCo 시뮬레이터 래퍼 (action↔ctrl 변환, 카메라 렌더링) |
+| 10  | data/recorder.py                | LeRobot 데이터셋 레코더 (플랫폼-독립적 인터페이스)       |
+| 11  | scripts/teleop_mujoco_mobile.py | teleop + sim + viewer + OpenCV viewport + recording 통합 |
+| 12  | 타임스텝 통합                   | SIM_DT/CTRL_DT 분리 → model.opt.timestep 단일 소스       |
+| 13  | MuJoCo viewer 설정              | UI 패널 비활성화, FREE 카메라 base 추적                  |
+| 14  | OpenCV 카메라 viewport          | 3대 카메라 30FPS 렌더링, 0.5x 축소 표시                  |
+| 15  | 그리퍼 미러링 버그 수정         | GRIP_R에 음수값 전달하던 문제 → 양쪽 모두 양수값         |
+| 16  | Ctrl+C graceful 종료            | signal handler로 save_episode() 완료 보장                |
 
 ## 5. 완료된 TODO (이전)
 
-| # | 작업 | 설명 | 상태 |
-|---|------|------|------|
-| 1 | LeRobot ACT 학습 테스트 | 녹화 데이터로 lerobot_train 실행 검증 (6K 스텝) | ✅ 완료 |
-| 2 | LeRobot 평가 연동 | gym_trossen_ai + lerobot_eval 플러그인 통합 | ✅ 완료 |
-| 3 | Stationary AI 텔레옵 | 고정형 로봇 teleop + 데이터 수집 + HF Hub 업로드 | ✅ 완료 |
-| 4 | StationaryAiEnv 구현 | Gymnasium 환경 등록, obs/action space, reward | ✅ 완료 |
-| 5 | LeRobot EnvConfig 플러그인 | `trossen_ai` EnvConfig 서브클래스 등록 | ✅ 완료 |
+| #   | 작업                       | 설명                                             | 상태   |
+| --- | -------------------------- | ------------------------------------------------ | ------ |
+| 1   | LeRobot ACT 학습 테스트    | 녹화 데이터로 lerobot_train 실행 검증 (6K 스텝)  | ✅ 완료 |
+| 2   | LeRobot 평가 연동          | gym_trossen_ai + lerobot_eval 플러그인 통합      | ✅ 완료 |
+| 3   | Stationary AI 텔레옵       | 고정형 로봇 teleop + 데이터 수집 + HF Hub 업로드 | ✅ 완료 |
+| 4   | StationaryAiEnv 구현       | Gymnasium 환경 등록, obs/action space, reward    | ✅ 완료 |
+| 5   | LeRobot EnvConfig 플러그인 | `trossen_ai` EnvConfig 서브클래스 등록           | ✅ 완료 |
 
 ## 6. 남은 TODO
 
 ### 즉시 (이번 주)
 
-| # | 작업 | 설명 | 우선순위 |
-|---|------|------|---------|
-| 1 | ACT 100K 스텝 본학습 | 기존 데이터셋으로 100K 스텝 학습 (~16시간, RTX 3060) | **높음** |
-| 2 | 100K 학습 후 eval | eval 영상으로 로봇 행동 확인, 성공률 측정 | **높음** |
+| #   | 작업                 | 설명                                                 | 우선순위 |
+| --- | -------------------- | ---------------------------------------------------- | -------- |
+| 1   | ACT 100K 스텝 본학습 | 기존 데이터셋으로 100K 스텝 학습 (~16시간, RTX 3060) | **높음** |
+| 2   | 100K 학습 후 eval    | eval 영상으로 로봇 행동 확인, 성공률 측정            | **높음** |
 
 ### 단기 (결과 보고 후)
 
-| # | 작업 | 설명 | 우선순위 |
-|---|------|------|---------|
-| 3 | 학습 결과 분석 및 판단 | 성공률 기반으로 다음 행동 결정 (데이터 추가 or 하이퍼파라미터 조정) | 높음 |
-| 4 | 에피소드 추가 수집 | 성공률 부족 시 50→100+ 에피소드로 데이터 확장 | 조건부 |
-| 5 | 멀티 에피소드 녹화 | 에피소드 간 리셋 + 연속 녹화 지원 (현재: 단일 에피소드) | 중간 |
+| #   | 작업                   | 설명                                                                | 우선순위 |
+| --- | ---------------------- | ------------------------------------------------------------------- | -------- |
+| 3   | 학습 결과 분석 및 판단 | 성공률 기반으로 다음 행동 결정 (데이터 추가 or 하이퍼파라미터 조정) | 높음     |
+| 4   | 에피소드 추가 수집     | 성공률 부족 시 50→100+ 에피소드로 데이터 확장                       | 조건부   |
+| 5   | 멀티 에피소드 녹화     | 에피소드 간 리셋 + 연속 녹화 지원 (현재: 단일 에피소드)             | 중간     |
 
 ### 중기 (ACT 파이프라인 안정화 후)
 
-| # | 작업 | 설명 | 우선순위 |
-|---|------|------|---------|
-| 6 | PI0 학습 | Colab A100에서 PI0 학습 (3B 파라미터, VRAM 40GB 필요) | 중간 |
-| 7 | Mobile AI eval 지원 | MobileAiEnv용 lerobot_plugin 추가 (base_vel 포함) | 중간 |
-| 8 | GitHub 워크플로우 정비 | PR 템플릿, CI 기본 설정 (.github/) | 낮음 |
-| 9 | MJCF 시각적 개선 | material 시스템 활용, 불필요한 rgba 하드코딩 제거 | 낮음 |
+| #   | 작업                   | 설명                                                  | 우선순위 |
+| --- | ---------------------- | ----------------------------------------------------- | -------- |
+| 6   | PI0 학습               | Colab A100에서 PI0 학습 (3B 파라미터, VRAM 40GB 필요) | 중간     |
+| 7   | Mobile AI eval 지원    | MobileAiEnv용 lerobot_plugin 추가 (base_vel 포함)     | 중간     |
+| 8   | GitHub 워크플로우 정비 | PR 템플릿, CI 기본 설정 (.github/)                    | 낮음     |
+| 9   | MJCF 시각적 개선       | material 시스템 활용, 불필요한 rgba 하드코딩 제거     | 낮음     |
 
 ## 6. Troubleshooting 기록
 
@@ -191,7 +191,7 @@ override-dependencies = ["opencv-python-headless ; sys_platform == 'never'"]
 ### 7.1 타임스텝
 
 - `model.opt.timestep` (0.002s)이 **단일 소스**. 별도의 SIM_DT/CTRL_DT 없음.
-- `DT = 0.02` (constants.py)는 gym 환경 전용 (env.step() 당 10 물리 스텝).
+- `GYM_DT = 0.02` (constants.py)는 gym 환경 전용 (env.step() 당 10 물리 스텝).
 - teleop 스크립트는 매 물리 스텝마다 teleop.update() + sim.step() 호출.
 
 ### 7.2 실시간 동기화
@@ -215,13 +215,13 @@ override-dependencies = ["opencv-python-headless ; sys_platform == 'never'"]
 
 ### 8.1 두 프레임워크의 역할
 
-| | **LeRobot** | **OpenPI** |
-|---|---|---|
-| 핵심 역할 | **학습 + 평가** 프레임워크 | **추론 서빙** 프레임워크 |
-| PI0 구현 | PyTorch (학습 + 추론) | JAX (추론 특화) |
-| gym 환경 사용 | 학습 중/후 rollout 평가에 사용 | 클라이언트에서 env 실행, 서버에 추론 요청 |
-| 데이터 흐름 | 오프라인 데이터셋으로 직접 학습 | 학습된 체크포인트를 로드하여 서빙 |
-| 아키텍처 | 단일 프로세스 | WebSocket 서버-클라이언트 분리 |
+|               | **LeRobot**                     | **OpenPI**                                |
+| ------------- | ------------------------------- | ----------------------------------------- |
+| 핵심 역할     | **학습 + 평가** 프레임워크      | **추론 서빙** 프레임워크                  |
+| PI0 구현      | PyTorch (학습 + 추론)           | JAX (추론 특화)                           |
+| gym 환경 사용 | 학습 중/후 rollout 평가에 사용  | 클라이언트에서 env 실행, 서버에 추론 요청 |
+| 데이터 흐름   | 오프라인 데이터셋으로 직접 학습 | 학습된 체크포인트를 로드하여 서빙         |
+| 아키텍처      | 단일 프로세스                   | WebSocket 서버-클라이언트 분리            |
 
 ### 8.2 전체 파이프라인
 

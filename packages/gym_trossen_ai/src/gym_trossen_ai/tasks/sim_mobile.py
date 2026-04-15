@@ -10,7 +10,7 @@ from dm_control.suite import base
 
 # import constants from gym_mobile_aloha package
 # from trossen_ai_sim.core.constants import (
-#     DT,
+#     GYM_DT,
 #     MB_MUJOCO_HOME_POSE,
 #     ST_MUJOCO_HOME_POSE,
 #     normalize_puppet_gripper_position,
@@ -18,7 +18,7 @@ from dm_control.suite import base
 #     unnormalize_puppet_gripper_position,
 # )
 from trossen_ai_sim.core.constants import (
-    DT,
+    GYM_DT,
     MB_MUJOCO_HOME_POSE,
     ST_MUJOCO_HOME_POSE,
     normalize_gripper,
@@ -71,7 +71,7 @@ class MobileBimanualWidowXTask(base.Task):
         normalized_left_gripper_action = action[6]
         normalized_right_gripper_action = action[13]
         base_action = action[14:16]  # linear velocity + angular velocity
-        theta_des = action[15] * DT  # TODO: Check if this is correct
+        theta_des = action[15] * GYM_DT  # TODO: Check if this is correct
         base_action_world = np.array(body_to_world(
             base_action[0], base_action[1], theta_des))
 
