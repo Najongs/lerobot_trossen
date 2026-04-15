@@ -105,7 +105,7 @@ class MuJoCoStationaryAI:
 
     def render_cameras(self) -> dict[str, np.ndarray]:
         """Render all cameras and return RGB images."""
-        images = {}
+        images: dict[str, np.ndarray] = {}
         for name in ST_CAMERA_NAMES:
             self._renderer.update_scene(self._data, camera=name)
             images[name] = self._renderer.render().copy()
