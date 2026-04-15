@@ -1,7 +1,7 @@
 <mujoco>
     <compiler angle="radian" meshdir="../meshes" texturedir="../materials" autolimits="true"/>
 
-    <include file="../scenes/base_dark.xml"/>
+    <include file="../scenes/base.xml"/>
     <!-- <include file="../scenes/suseo_laboratory.xml"/> -->
     <include file="../robots/mobile_ai/mobile_ai.xml"/>
 
