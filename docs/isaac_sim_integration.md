@@ -120,11 +120,11 @@ StationaryTeleopController (공통, 수정 없음)
 
 ### 4.2 핵심 파일
 
-| 파일 | 역할 |
-|------|------|
-| `packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_stationary.py` | Isaac Sim 래퍼 |
-| `scripts/teleop_isaac_stationary.py` | Isaac 텔레옵 스크립트 |
-| `packages/trossen_ai_sim/src/trossen_ai_sim/core/constants.py` | Isaac DOF 매핑 상수 |
+| 파일                                                                 | 역할                  |
+| -------------------------------------------------------------------- | --------------------- |
+| `packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_stationary.py` | Isaac Sim 래퍼        |
+| `scripts/teleop_isaac_stationary.py`                                 | Isaac 텔레옵 스크립트 |
+| `packages/trossen_ai_sim/src/trossen_ai_sim/core/constants.py`       | Isaac DOF 매핑 상수   |
 
 ### 4.3 Joint Index 매핑
 
@@ -144,11 +144,11 @@ Isaac Sim (interleaved):
   DOF 14,15          = right gripper (L, R)
 ```
 
-`ST_ISAAC_TO_SEQUENTIAL` 배열로 변환:
+`ST_ISAAC_QPOS_SEQUENTIAL` 배열로 변환:
 
 ```python
-ST_ISAAC_TO_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
-# isaac_dof[ST_ISAAC_TO_SEQUENTIAL] → teleop이 기대하는 16-D sequential layout
+ST_ISAAC_QPOS_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
+# isaac_dof[ST_ISAAC_QPOS_SEQUENTIAL] → teleop이 기대하는 16-D sequential layout
 ```
 
 ### 4.4 SimulationApp 제약
@@ -207,14 +207,14 @@ Isaac Sim 내부 캐싱 미최적화 경고. 동작에 영향 없음.
 
 ## 7. TODO
 
-| # | 작업 | 상태 |
-|---|------|------|
-| 1 | Isaac Sim Stationary AI 텔레옵 | ✅ 완료 |
-| 2 | Isaac Sim + LeRobot 의존성 통합 | ✅ 완료 (`lerobot==0.4.1`) |
-| 3 | Isaac Sim 카메라 렌더링 | 미구현 (`render_cameras()` → 빈 dict) |
-| 4 | Isaac Sim + LeRobot 데이터 수집 | 카메라 구현 후 진행 |
-| 5 | Isaac Sim Mobile AI 래퍼 | 미구현 |
-| 6 | Gymnasium 환경 Isaac 백엔드 | 미구현 |
+| #   | 작업                            | 상태                                  |
+| --- | ------------------------------- | ------------------------------------- |
+| 1   | Isaac Sim Stationary AI 텔레옵  | ✅ 완료                                |
+| 2   | Isaac Sim + LeRobot 의존성 통합 | ✅ 완료 (`lerobot==0.4.1`)             |
+| 3   | Isaac Sim 카메라 렌더링         | 미구현 (`render_cameras()` → 빈 dict) |
+| 4   | Isaac Sim + LeRobot 데이터 수집 | 카메라 구현 후 진행                   |
+| 5   | Isaac Sim Mobile AI 래퍼        | 미구현                                |
+| 6   | Gymnasium 환경 Isaac 백엔드     | 미구현                                |
 
 ## 8. LeRobot 의존성 통합
 
@@ -222,10 +222,10 @@ Isaac Sim 내부 캐싱 미최적화 경고. 동작에 영향 없음.
 
 Isaac Sim(`isaacsim==5.1.0`)과 LeRobot 최신 버전(`>=0.5.0`)은 같은 Python 환경에 설치 불가하다.
 
-| 항목 | Isaac Sim 요구사항 | LeRobot ≥0.5.0 요구사항 |
-|------|-------------------|------------------------|
-| Python | `==3.11.*` | `>=3.12` |
-| numpy | `==1.26.0` | `>=2.0.0,<2.3.0` |
+| 항목   | Isaac Sim 요구사항 | LeRobot ≥0.5.0 요구사항 |
+| ------ | ------------------ | ----------------------- |
+| Python | `==3.11.*`         | `>=3.12`                |
+| numpy  | `==1.26.0`         | `>=2.0.0,<2.3.0`        |
 
 초기에는 `lerobot_env/`를 별도 uv 프로젝트로 분리했으나, Isaac Sim teleop 시 LeRobot dataset recording이 불가능해 프로젝트 목적을 달성할 수 없었다.
 

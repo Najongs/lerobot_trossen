@@ -9,8 +9,8 @@ from dm_control.suite import base
 
 from trossen_ai_sim.core.constants import (
     DT,
-    START_ROBOT_POSE,
-    START_ARM_POSE,
+    MB_MUJOCO_HOME_POSE,
+    ST_MUJOCO_HOME_POSE,
     normalize_gripper,
     normalize_gripper_vel,
     unnormalize_gripper,
@@ -158,10 +158,10 @@ class StationaryTransferCubeTask(BimanualWidowXTask):
         # reset qpos, control and box position
         with physics.reset_context():
             # TODO: Check if this is correct
-            # physics.named.data.qpos[0:3] = START_BASE_POSE
-            # physics.named.data.qpos[3:19] = START_ARM_POSE
-            physics.named.data.qpos[:16] = START_ARM_POSE
-            np.copyto(physics.data.ctrl[:16], START_ARM_POSE)
+            # physics.named.data.qpos[0:3] = MUJOCO_BASE_HOME_POSE
+            # physics.named.data.qpos[3:19] = ST_MUJOCO_HOME_POSE
+            physics.named.data.qpos[:16] = ST_MUJOCO_HOME_POSE
+            np.copyto(physics.data.ctrl[:16], ST_MUJOCO_HOME_POSE)
             assert BOX_POSE[0] is not None
             physics.named.data.qpos[-7:] = BOX_POSE[0]
             # print(f"{BOX_POSE=}")

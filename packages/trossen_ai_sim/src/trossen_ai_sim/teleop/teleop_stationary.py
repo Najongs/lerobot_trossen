@@ -22,6 +22,8 @@ from trossen_ai_sim.core.constants import (
     ST_IDX_LEFT_GRIP,
     ST_IDX_RIGHT_ARM,
     ST_IDX_RIGHT_GRIP,
+    ST_QPOS_LEFT_FULL,
+    ST_QPOS_RIGHT_FULL,
     IK_ANG_SCALE,
     IK_LIN_SCALE,
 )
@@ -110,8 +112,10 @@ class StationaryTeleopController:
         Args:
             qpos: full MuJoCo qpos (16-D: left(8) + right(8), no base)
         """
-        q_left = qpos[0:8].copy()
-        q_right = qpos[8:16].copy()
+        # q_left = qpos[0:8].copy()
+        # q_right = qpos[8:16].copy()
+        q_left = qpos[ST_QPOS_LEFT_FULL].copy()
+        q_right = qpos[ST_QPOS_RIGHT_FULL].copy()
         self._left_ik.init_from_joints(q_left)
         self._right_ik.init_from_joints(q_right)
 
@@ -120,7 +124,7 @@ class StationaryTeleopController:
         """Read inputs, solve IK, and update action.
 
         Args:
-            qpos: current MuJoCo qpos (for IK feedback).
+            qpos: current sequential 16-D qpos (for IK feedback).
             dt:   control timestep.
 
         Returns:
@@ -209,8 +213,10 @@ class StationaryTeleopController:
         self._gripper_right = GRIPPER_CLOSE if btn(7) else GRIPPER_OPEN
 
         # IK solve (no base offset: qpos[0:8]=left, qpos[8:16]=right)
-        q_left = qpos[0:8]
-        q_right = qpos[8:16]
+        # q_left = qpos[0:8]
+        # q_right = qpos[8:16]
+        q_left = qpos[ST_QPOS_LEFT_FULL]
+        q_right = qpos[ST_QPOS_RIGHT_FULL]
 
         q_left_des = self._left_ik.update(q_left, twist_left, dt)
         q_right_des = self._right_ik.update(q_right, twist_right, dt)

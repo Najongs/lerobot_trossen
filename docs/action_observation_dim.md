@@ -27,10 +27,10 @@ actuators (16 total):
 
 ### 1.2 휠 파라미터
 
-| 파라미터 | 값 | 출처 |
-|---------|-----|------|
+| 파라미터             | 값      | 출처                                      |
+| -------------------- | ------- | ----------------------------------------- |
 | `WHEEL_RADIUS` (`R`) | 0.085 m | mobile_ai.xml `<geom class="wheel">` size |
-| `WHEEL_TRACK` (`L`) | 0.384 m | mobile_ai.xml 좌우 바퀴 Y축 오프셋 × 2 |
+| `WHEEL_TRACK` (`L`)  | 0.384 m | mobile_ai.xml 좌우 바퀴 Y축 오프셋 × 2    |
 
 ### 1.3 순운동학 (Action → ctrl)
 
@@ -85,29 +85,29 @@ def quat_to_yaw(qw, qx, qy, qz):
 
 ### 1.6 Freejoint qpos 레이아웃 (Mobile AI, 33-D)
 
-| 인덱스 | 내용 |
-|-------|------|
-| [0:3] | freejoint 위치 (x, y, z) |
-| [3:7] | freejoint 자세 (qw, qx, qy, qz) |
-| [7]   | left_wheel (rad) |
-| [8]   | right_wheel (rad) |
-| [9:17]| casters (4 swivel + 4 wheel joints) |
-| [17:23]| left arm joints 0~5 |
-| [23]  | left gripper right_carriage |
-| [24]  | left gripper left_carriage (IK 타겟) |
-| [25:31]| right arm joints 0~5 |
-| [31]  | right gripper right_carriage |
-| [32]  | right gripper left_carriage (IK 타겟) |
+| 인덱스  | 내용                                  |
+| ------- | ------------------------------------- |
+| [0:3]   | freejoint 위치 (x, y, z)              |
+| [3:7]   | freejoint 자세 (qw, qx, qy, qz)       |
+| [7]     | left_wheel (rad)                      |
+| [8]     | right_wheel (rad)                     |
+| [9:17]  | casters (4 swivel + 4 wheel joints)   |
+| [17:23] | left arm joints 0~5                   |
+| [23]    | left gripper right_carriage           |
+| [24]    | left gripper left_carriage (IK 타겟)  |
+| [25:31] | right arm joints 0~5                  |
+| [31]    | right gripper right_carriage          |
+| [32]    | right gripper left_carriage (IK 타겟) |
 
 관련 상수:
 
 ```python
-MJ_QPOS_LEFT_ARM   = slice(17, 23)
-MJ_QPOS_LEFT_GRIP  = 24
-MJ_QPOS_RIGHT_ARM  = slice(25, 31)
-MJ_QPOS_RIGHT_GRIP = 32
-MJ_QPOS_LEFT_FULL  = slice(17, 25)   # IK solver (arm 6 + gripper carriages 2)
-MJ_QPOS_RIGHT_FULL = slice(25, 33)
+MB_MUJOCO_QPOS_LEFT_ARM   = slice(17, 23)
+MB_MUJOCO_QPOS_LEFT_GRIP  = 24
+MB_MUJOCO_QPOS_RIGHT_ARM  = slice(25, 31)
+MB_MUJOCO_QPOS_RIGHT_GRIP = 32
+MB_MUJOCO_QPOS_LEFT_FULL  = slice(17, 25)   # IK solver (arm 6 + gripper carriages 2)
+MB_MUJOCO_QPOS_RIGHT_FULL = slice(25, 33)
 ```
 
 ---
@@ -118,22 +118,22 @@ MJ_QPOS_RIGHT_FULL = slice(25, 33)
 
 ### 2.1 제거된 상수
 
-| 제거된 상수 | 이유 |
-|-----------|------|
-| `MUJOCO_DIM` (=19) | 구 모델의 ctrl 차원 (vx,vy,wz + arm×2 gripper). 신 모델은 `MB_ACTION_DIM=16`과 동일 |
-| `BASE_MUJOCO_DIM` (=3) | world frame 베이스 3D (vx,vy,wz). 신 모델은 바퀴 2D → `MB_BASE_ACTION_DIM=2` |
-| `ISAAC_DIM` | Isaac Sim에서만 쓰던 별도 차원. 신 모델에서 MuJoCo dim == action dim |
-| `BASE_ISAAC_DIM` | 동일 이유 |
-| `MJ_IDX_BASE` | `MB_IDX_BASE`와 동일 슬라이스 → alias 제거, `MB_IDX_BASE` 단일화 |
-| `MJ_IDX_LEFT_ARM` | `MB_IDX_LEFT_ARM`과 동일 |
-| `MJ_IDX_LEFT_GRIP` | `MB_IDX_LEFT_GRIP`과 동일 |
-| `MJ_IDX_RIGHT_ARM` | `MB_IDX_RIGHT_ARM`과 동일 |
-| `MJ_IDX_RIGHT_GRIP` | `MB_IDX_RIGHT_GRIP`과 동일 |
-| `ST_MUJOCO_DIM` (=16) | 구 stationary 모델의 ctrl 차원 (gripper 2개씩). 신 모델은 equality constraint로 `ST_ACTION_DIM=14`와 동일 |
-| `ST_MJ_IDX_LEFT_ARM` | `ST_IDX_LEFT_ARM`과 동일 |
-| `ST_MJ_IDX_LEFT_GRIP` | `ST_IDX_LEFT_GRIP`과 동일 |
-| `ST_MJ_IDX_RIGHT_ARM` | `ST_IDX_RIGHT_ARM`과 동일 |
-| `ST_MJ_IDX_RIGHT_GRIP` | `ST_IDX_RIGHT_GRIP`과 동일 |
+| 제거된 상수            | 이유                                                                                                      |
+| ---------------------- | --------------------------------------------------------------------------------------------------------- |
+| `MUJOCO_DIM` (=19)     | 구 모델의 ctrl 차원 (vx,vy,wz + arm×2 gripper). 신 모델은 `MB_ACTION_DIM=16`과 동일                       |
+| `BASE_MUJOCO_DIM` (=3) | world frame 베이스 3D (vx,vy,wz). 신 모델은 바퀴 2D → `MB_BASE_ACTION_DIM=2`                              |
+| `ISAAC_DIM`            | Isaac Sim에서만 쓰던 별도 차원. 신 모델에서 MuJoCo dim == action dim                                      |
+| `BASE_ISAAC_DIM`       | 동일 이유                                                                                                 |
+| `MJ_IDX_BASE`          | `MB_IDX_BASE`와 동일 슬라이스 → alias 제거, `MB_IDX_BASE` 단일화                                          |
+| `MJ_IDX_LEFT_ARM`      | `MB_IDX_LEFT_ARM`과 동일                                                                                  |
+| `MJ_IDX_LEFT_GRIP`     | `MB_IDX_LEFT_GRIP`과 동일                                                                                 |
+| `MJ_IDX_RIGHT_ARM`     | `MB_IDX_RIGHT_ARM`과 동일                                                                                 |
+| `MJ_IDX_RIGHT_GRIP`    | `MB_IDX_RIGHT_GRIP`과 동일                                                                                |
+| `ST_MUJOCO_DIM` (=16)  | 구 stationary 모델의 ctrl 차원 (gripper 2개씩). 신 모델은 equality constraint로 `ST_ACTION_DIM=14`와 동일 |
+| `ST_MJ_IDX_LEFT_ARM`   | `ST_IDX_LEFT_ARM`과 동일                                                                                  |
+| `ST_MJ_IDX_LEFT_GRIP`  | `ST_IDX_LEFT_GRIP`과 동일                                                                                 |
+| `ST_MJ_IDX_RIGHT_ARM`  | `ST_IDX_RIGHT_ARM`과 동일                                                                                 |
+| `ST_MJ_IDX_RIGHT_GRIP` | `ST_IDX_RIGHT_GRIP`과 동일                                                                                |
 
 ### 2.2 정리 후 인덱스 상수
 
@@ -160,11 +160,11 @@ ST_IDX_RIGHT_GRIP = 13             # action/ctrl[13]
 
 ### 3.1 Dimension 비교
 
-| 항목 | Mobile AI (MuJoCo) | Stationary AI (MuJoCo) | Stationary AI (Isaac) |
-|-----|-------------------|----------------------|----------------------|
-| Action dim | 16 | 14 | 14 |
-| Ctrl dim | **16** (wheel vel×2 + arm×12 + grip×2) | **14** (arm×12 + grip×2) | **16** (DOF targets, grip 4개) |
-| Gripper actuators per side | 1 (equality constraint) | 1 (equality constraint) | 2 (left/right carriage 각각) |
+| 항목                       | Mobile AI (MuJoCo)                     | Stationary AI (MuJoCo)   | Stationary AI (Isaac)          |
+| -------------------------- | -------------------------------------- | ------------------------ | ------------------------------ |
+| Action dim                 | 16                                     | 14                       | 14                             |
+| Ctrl dim                   | **16** (wheel vel×2 + arm×12 + grip×2) | **14** (arm×12 + grip×2) | **16** (DOF targets, grip 4개) |
+| Gripper actuators per side | 1 (equality constraint)                | 1 (equality constraint)  | 2 (left/right carriage 각각)   |
 
 ### 3.2 Stationary AI DOF 순서
 
@@ -184,26 +184,26 @@ MuJoCo는 sequential 순서, Isaac Sim은 interleaved 순서를 사용한다.
 
 **변환 인덱스** (Isaac → sequential teleop qpos):
 ```python
-ST_ISAAC_TO_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
+ST_ISAAC_QPOS_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
 ```
 
 **Isaac 슬라이스 인덱스**:
 ```python
-ST_ISAAC_IDX_LEFT_ARM     = [0, 2, 4, 6, 8, 10]
-ST_ISAAC_IDX_RIGHT_ARM    = [1, 3, 5, 7, 9, 11]
-ST_ISAAC_IDX_LEFT_GRIP_L  = 12
-ST_ISAAC_IDX_LEFT_GRIP_R  = 13
-ST_ISAAC_IDX_RIGHT_GRIP_L = 14
-ST_ISAAC_IDX_RIGHT_GRIP_R = 15
+ST_ISAAC_QPOS_LEFT_ARM     = [0, 2, 4, 6, 8, 10]
+ST_ISAAC_QPOS_RIGHT_ARM    = [1, 3, 5, 7, 9, 11]
+ST_ISAAC_QPOS_LEFT_GRIP_L  = 12
+ST_ISAAC_QPOS_LEFT_GRIP_R  = 13
+ST_ISAAC_QPOS_RIGHT_GRIP_L = 14
+ST_ISAAC_QPOS_RIGHT_GRIP_R = 15
 ```
 
 ### 3.3 Gripper 처리 차이
 
-| 항목 | MuJoCo | Isaac Sim |
-|-----|--------|-----------|
-| 구동 방식 | equality constraint로 left/right carriage 연결 → actuator 1개로 제어 | 각 carriage 독립 DOF → 2개 target 필요 |
-| gripper 범위 | 0.005~0.040 m (`GRIPPER_CLOSE`, `GRIPPER_OPEN`) | 0.022~0.044 m (USD 기준, 확인 필요) |
-| observation | 정규화 [0, 1] (0=close, 1=open) | 동일 정규화 예정 |
+| 항목         | MuJoCo                                                               | Isaac Sim                              |
+| ------------ | -------------------------------------------------------------------- | -------------------------------------- |
+| 구동 방식    | equality constraint로 left/right carriage 연결 → actuator 1개로 제어 | 각 carriage 독립 DOF → 2개 target 필요 |
+| gripper 범위 | 0.005~0.040 m (`GRIPPER_CLOSE`, `GRIPPER_OPEN`)                      | 0.022~0.044 m (USD 기준, 확인 필요)    |
+| observation  | 정규화 [0, 1] (0=close, 1=open)                                      | 동일 정규화 예정                       |
 
 ### 3.4 Mobile AI — Isaac Sim 지원 현황
 
@@ -213,7 +213,7 @@ Mobile AI의 Isaac Sim 래퍼는 아직 구현되지 않았다. freejoint 기반
 
 ## 4. 히스토리
 
-| 날짜 | 변경 내용 |
-|-----|---------|
+| 날짜    | 변경 내용                                                                                                     |
+| ------- | ------------------------------------------------------------------------------------------------------------- |
 | 2025-02 | 구 C++ mobile-aloha 구현: virtual slide/hinge 조인트 + world frame velocity 변환, diagonal movement 버그 수정 |
-| 2026-04 | Python 재구현: freejoint 모델, differential drive, ctrl==action 1:1 레이아웃으로 MJ_IDX_* 별도 상수 제거 |
+| 2026-04 | Python 재구현: freejoint 모델, differential drive, ctrl==action 1:1 레이아웃으로 MJ_IDX_* 별도 상수 제거      |

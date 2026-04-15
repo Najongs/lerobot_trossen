@@ -14,21 +14,28 @@ Example:
 import numpy as np
 
 from trossen_ai_sim.core.constants import (
+    ST_ACTION_DIM,
+    ST_CAMERA_NAMES,
+    CAMERA_HEIGHT,
+    CAMERA_WIDTH,
     GRIPPER_CLOSE,
     GRIPPER_OPEN,
-    ST_ACTION_DIM,
-    ST_ISAAC_DEFAULT_DOF,
-    ST_ISAAC_IDX_LEFT_ARM,
-    ST_ISAAC_IDX_LEFT_GRIP_L,
-    ST_ISAAC_IDX_LEFT_GRIP_R,
-    ST_ISAAC_IDX_RIGHT_ARM,
-    ST_ISAAC_IDX_RIGHT_GRIP_L,
-    ST_ISAAC_IDX_RIGHT_GRIP_R,
-    ST_ISAAC_TO_SEQUENTIAL,
     ST_IDX_LEFT_ARM,
     ST_IDX_LEFT_GRIP,
     ST_IDX_RIGHT_ARM,
     ST_IDX_RIGHT_GRIP,
+    ST_ISAAC_QPOS_LEFT_ARM,
+    ST_ISAAC_QPOS_LEFT_GRIP_L,
+    ST_ISAAC_QPOS_RIGHT_ARM,
+    ST_ISAAC_QPOS_RIGHT_GRIP_L,
+    ST_ISAAC_QPOS_SEQUENTIAL,
+    ST_ISAAC_CTRL_LEFT_ARM,
+    ST_ISAAC_CTRL_RIGHT_ARM,
+    ST_ISAAC_CTRL_LEFT_GRIP_L,
+    ST_ISAAC_CTRL_LEFT_GRIP_R,
+    ST_ISAAC_CTRL_RIGHT_GRIP_L,
+    ST_ISAAC_CTRL_RIGHT_GRIP_R,
+    ST_ISAAC_HOME_POSE,
     ST_USD_PATH,
 )
 
@@ -42,15 +49,14 @@ DEFAULT_DT = 1.0 / 60.0
 class IsaacStationaryAISim:
     """Isaac Sim wrapper for Trossen Stationary AI.
 
-    Mirrors the StationaryAISim (MuJoCo) interface:
-    - set_action(action)  : set 14-D action
-    - step()              : physics step
-    - render_cameras()    : dict[str, np.ndarray] (TODO: not yet implemented)
-    - observation         : 14-D observation
-    - qpos                : 16-D joint positions (sequential layout)
-    - dt                  : simulation timestep
-    - load_keyframe(name) : reset to default pose
+    Handles:
+    - 14-D action -> 14-D Isaac ctrl (1:1, gripper L/R linked by equality constraint)
+    - 16-D Isaac qpos -> 14-D observation conversion
+    - Camera rendering (4 cameras) # TODO: not yet implemented
+    - Physics stepping
     """
+
+    # * ----- Constructor --------------------------------------------------------------------------
 
     def __init__(self, simulation_app, usd_path: str | None = None):
         """Initialize Isaac Sim scene with Stationary AI robot.
@@ -89,8 +95,9 @@ class IsaacStationaryAISim:
         simulation_app.update()
 
         # Set default pose
-        default_dof = np.array([ST_ISAAC_DEFAULT_DOF])
-        self._articulation.set_default_state(dof_positions=ST_ISAAC_DEFAULT_DOF)
+        default_dof = np.array([ST_ISAAC_HOME_POSE])
+        self._articulation.set_default_state(
+            dof_positions=ST_ISAAC_HOME_POSE)
         self._articulation.set_dof_positions(default_dof)
         self._articulation.set_dof_position_targets(default_dof)
 
@@ -98,17 +105,17 @@ class IsaacStationaryAISim:
         for _ in range(10):
             simulation_app.update()
 
-    # * ----- Properties -------------------------------------------------------
+    # * ----- Getters ------------------------------------------------------------------------------
 
     @property
     def qpos(self) -> np.ndarray:
-        """Current 16-D joint positions in sequential layout (teleop-compatible).
+        """Current 16-D joint positions in sequential layout (teleop-compatible, matched to URDF).
 
         Layout: [left_arm(6), left_grip_L, left_grip_R,
                  right_arm(6), right_grip_L, right_grip_R]
         """
-        isaac_dof = self._articulation.get_dof_positions().numpy().flatten()
-        return isaac_dof[ST_ISAAC_TO_SEQUENTIAL]
+        isaac_qpos = self._articulation.get_dof_positions().numpy().flatten()
+        return isaac_qpos[ST_ISAAC_QPOS_SEQUENTIAL]
 
     @property
     def dt(self) -> float:
@@ -120,7 +127,7 @@ class IsaacStationaryAISim:
         """Current 14-D observation (read-only copy)."""
         return self._observation.copy()
 
-    # * ----- Public Methods ---------------------------------------------------
+    # * ----- Methods (Public) ---------------------------------------------------------------------
 
     def load_keyframe(self, name: str = "home") -> None:
         """Reset robot to default pose.
@@ -128,7 +135,8 @@ class IsaacStationaryAISim:
         Args:
             name: Ignored (Isaac has no keyframe concept). Kept for interface compat.
         """
-        default_dof = np.array([ST_ISAAC_DEFAULT_DOF])
+        # TODO: set Isaac home pose
+        default_dof = np.array([ST_ISAAC_HOME_POSE])
         self._articulation.set_dof_positions(default_dof)
         self._articulation.set_dof_position_targets(default_dof)
         self._app.update()
@@ -138,64 +146,67 @@ class IsaacStationaryAISim:
         self._action[:] = action
 
     def step(self) -> None:
-        """Action -> DOF targets -> physics -> observation."""
-        self._action_to_dof_targets()
+        """Action -> ctrl -> physics -> observation."""
+        self._action_to_ctrl()
         self._app.update()
         self._state_to_obs()
 
     def render_cameras(self) -> dict[str, np.ndarray]:
-        """Render all cameras and return RGB images.
-
-        TODO: Camera rendering not yet implemented. Returns empty dict.
-        """
+        """Render all cameras and return RGB images."""
+        # TODO: Camera rendering not yet implemented. Returns empty dict.
         return {}
 
-    # * ----- Internal Methods -------------------------------------------------
+    # * ----- Methods (Private) --------------------------------------------------------------------
 
-    def _action_to_dof_targets(self) -> None:
-        """Convert 14-D action -> Isaac DOF position targets.
+    def _action_to_ctrl(self) -> None:
+        """Convert 14-D action -> 16-D Isaac ctrl.
 
         Action layout: [left_arm(6), left_grip(1), right_arm(6), right_grip(1)]
-        Isaac DOF layout: interleaved arms + gripper block
+        Isaac layout:  [left_arm(6), right_arm(6), left_grip(2), right_grip(2)]
+        Unlike MuJoCo, Gripper L/R carriages control command should be delivered by each in Isaac
         """
-        targets = np.zeros(16)
+        isaac_ctrl = np.zeros(len(ST_ISAAC_HOME_POSE))
 
         # Left arm
-        for i, isaac_idx in enumerate(ST_ISAAC_IDX_LEFT_ARM):
-            targets[isaac_idx] = self._action[ST_IDX_LEFT_ARM][i]
+        # for i, isaac_idx in enumerate(ST_ISAAC_CTRL_LEFT_ARM):
+        #     isaac_ctrl[isaac_idx] = self._action[ST_IDX_LEFT_ARM][i]
+        isaac_ctrl[ST_ISAAC_CTRL_LEFT_ARM] = self._action[ST_IDX_LEFT_ARM]
 
         # Left gripper (mirror to both fingers)
         grip_left = self._action[ST_IDX_LEFT_GRIP]
-        targets[ST_ISAAC_IDX_LEFT_GRIP_L] = grip_left
-        targets[ST_ISAAC_IDX_LEFT_GRIP_R] = grip_left
+        isaac_ctrl[ST_ISAAC_CTRL_LEFT_GRIP_L] = isaac_ctrl[ST_ISAAC_CTRL_LEFT_GRIP_R] = grip_left
 
         # Right arm
-        for i, isaac_idx in enumerate(ST_ISAAC_IDX_RIGHT_ARM):
-            targets[isaac_idx] = self._action[ST_IDX_RIGHT_ARM][i]
+        isaac_ctrl[ST_ISAAC_CTRL_RIGHT_ARM] = self._action[ST_IDX_RIGHT_ARM]
 
         # Right gripper (mirror to both fingers)
         grip_right = self._action[ST_IDX_RIGHT_GRIP]
-        targets[ST_ISAAC_IDX_RIGHT_GRIP_L] = grip_right
-        targets[ST_ISAAC_IDX_RIGHT_GRIP_R] = grip_right
+        isaac_ctrl[ST_ISAAC_CTRL_RIGHT_GRIP_L] = isaac_ctrl[ST_ISAAC_CTRL_RIGHT_GRIP_R] = grip_right
 
-        self._articulation.set_dof_position_targets(targets.reshape(1, -1))
+        self._articulation.set_dof_position_targets(isaac_ctrl.reshape(1, -1))
 
     def _state_to_obs(self) -> None:
         """Convert Isaac state -> 14-D observation.
 
         Arms: joint positions pass-through
         Grippers: raw position -> normalized [0, 1]
+
+        Isaac qpos layout:
+            qpos[0, 2, 4, 6, 8, 10]  left arm joints
+            qpos[1, 3, 5, 7, 9, 11]  right arm joints
+            qpos[12:14]              left gripper pair 
+            qpos[14:16]              right gripper pair
         """
-        isaac_dof = self._articulation.get_dof_positions().numpy().flatten()
+        isaac_qpos = self._articulation.get_dof_positions().numpy().flatten()
 
         # Left arm
-        self._observation[ST_IDX_LEFT_ARM] = isaac_dof[ST_ISAAC_IDX_LEFT_ARM]
+        self._observation[ST_IDX_LEFT_ARM] = isaac_qpos[ST_ISAAC_QPOS_LEFT_ARM]
         self._observation[ST_IDX_LEFT_GRIP] = (
-            isaac_dof[ST_ISAAC_IDX_LEFT_GRIP_L] - GRIPPER_CLOSE
+            isaac_qpos[ST_ISAAC_QPOS_LEFT_GRIP_L] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
         # Right arm
-        self._observation[ST_IDX_RIGHT_ARM] = isaac_dof[ST_ISAAC_IDX_RIGHT_ARM]
+        self._observation[ST_IDX_RIGHT_ARM] = isaac_qpos[ST_ISAAC_QPOS_RIGHT_ARM]
         self._observation[ST_IDX_RIGHT_GRIP] = (
-            isaac_dof[ST_ISAAC_IDX_RIGHT_GRIP_L] - GRIPPER_CLOSE
+            isaac_qpos[ST_ISAAC_QPOS_RIGHT_GRIP_L] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)

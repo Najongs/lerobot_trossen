@@ -29,8 +29,8 @@ from trossen_ai_sim.core.constants import (
     MB_IDX_RIGHT_GRIP,
     IK_ANG_SCALE,
     IK_LIN_SCALE,
-    MJ_QPOS_LEFT_FULL,
-    MJ_QPOS_RIGHT_FULL,
+    MB_MUJOCO_QPOS_LEFT_FULL,
+    MB_MUJOCO_QPOS_RIGHT_FULL,
 )
 from trossen_ai_sim.core.ik import ArmIK
 
@@ -126,8 +126,8 @@ class MobileTeleopController:
         Args:
             qpos: full MuJoCo qpos (freejoint model)
         """
-        q_left = qpos[MJ_QPOS_LEFT_FULL].copy()
-        q_right = qpos[MJ_QPOS_RIGHT_FULL].copy()
+        q_left = qpos[MB_MUJOCO_QPOS_LEFT_FULL].copy()
+        q_right = qpos[MB_MUJOCO_QPOS_RIGHT_FULL].copy()
         self._left_ik.init_from_joints(q_left)
         self._right_ik.init_from_joints(q_right)
 
@@ -244,8 +244,8 @@ class MobileTeleopController:
         self._gripper_right = GRIPPER_CLOSE if btn(7) else GRIPPER_OPEN
 
         # IK solve
-        q_left = qpos[MJ_QPOS_LEFT_FULL]
-        q_right = qpos[MJ_QPOS_RIGHT_FULL]
+        q_left = qpos[MB_MUJOCO_QPOS_LEFT_FULL]
+        q_right = qpos[MB_MUJOCO_QPOS_RIGHT_FULL]
 
         q_left_des = self._left_ik.update(q_left, twist_left, dt)
         q_right_des = self._right_ik.update(q_right, twist_right, dt)

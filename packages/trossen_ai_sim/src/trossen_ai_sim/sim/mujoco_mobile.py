@@ -17,12 +17,13 @@ from trossen_ai_sim.core.constants import (
     MB_IDX_LEFT_GRIP,
     MB_IDX_RIGHT_ARM,
     MB_IDX_RIGHT_GRIP,
-    MJ_QPOS_LEFT_ARM,
-    MJ_QPOS_LEFT_GRIP,
-    MJ_QPOS_RIGHT_ARM,
-    MJ_QPOS_RIGHT_GRIP,
+    MB_MUJOCO_QPOS_LEFT_ARM,
+    MB_MUJOCO_QPOS_LEFT_GRIP,
+    MB_MUJOCO_QPOS_RIGHT_ARM,
+    MB_MUJOCO_QPOS_RIGHT_GRIP,
 )
 from trossen_ai_sim.core.base_kinematics import quat_to_yaw, world_to_body
+
 
 class MobileAISim:
     """MuJoCo simulation wrapper for Trossen Mobile AI.
@@ -150,13 +151,13 @@ class MobileAISim:
         self._observation[MB_IDX_BASE] = [v, w]
 
         # Left arm
-        self._observation[MB_IDX_LEFT_ARM] = self._data.qpos[MJ_QPOS_LEFT_ARM]
+        self._observation[MB_IDX_LEFT_ARM] = self._data.qpos[MB_MUJOCO_QPOS_LEFT_ARM]
         self._observation[MB_IDX_LEFT_GRIP] = (
-            self._data.qpos[MJ_QPOS_LEFT_GRIP] - GRIPPER_CLOSE
+            self._data.qpos[MB_MUJOCO_QPOS_LEFT_GRIP] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
         # Right arm
-        self._observation[MB_IDX_RIGHT_ARM] = self._data.qpos[MJ_QPOS_RIGHT_ARM]
+        self._observation[MB_IDX_RIGHT_ARM] = self._data.qpos[MB_MUJOCO_QPOS_RIGHT_ARM]
         self._observation[MB_IDX_RIGHT_GRIP] = (
-            self._data.qpos[MJ_QPOS_RIGHT_GRIP] - GRIPPER_CLOSE
+            self._data.qpos[MB_MUJOCO_QPOS_RIGHT_GRIP] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
