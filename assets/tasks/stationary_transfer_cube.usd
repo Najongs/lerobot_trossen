@@ -33,6 +33,16 @@ def Xform "World" {
     ) {
     }
 
+    # Teleop viewport camera  (≈ <camera name="teleoperator_pov"> in stationary_ai.xml worldbody)
+    def Camera "teleoperator_pov" {
+        float focalLength = 18.147
+        float horizontalAperture = 20.955
+        float verticalAperture = 15.2908
+        double3 xformOp:translate = (-1.45, 0.0, 0.7)
+        float3 xformOp:rotateXYZ = (70.0, 0.0, -90.0)
+        uniform token[] xformOpOrder = ["xformOp:translate", "xformOp:rotateXYZ"]
+    }
+
     # Task object: red cube  (≈ <body name="box"> in the task xml)
     # size = half-extent → 0.02m half = 4cm cube (matches MuJoCo size="0.02 0.02 0.02")
     def Cube "red_box" (
