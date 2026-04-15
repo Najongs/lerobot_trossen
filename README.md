@@ -188,23 +188,18 @@ uv run scripts/pull_dataset.py \
 ### Visualize Dataset (Local)
 
 ```bash
-# Requires: pip install rerun-sdk
 uv run python -m lerobot.scripts.lerobot_dataset_viz \
-  --repo-id <dataset-name> \
-  --root data/<dataset-dir> \
-  --episode-index 0 \
-  --display-compressed-images 0
+  --repo-id <hf-username>/<dataset-name> \
+  --root data/<hf-username>/<dataset-name> \
+  --episode-index 0
 ```
 
 For example,
 ```bash
 uv run python -m lerobot.scripts.lerobot_dataset_viz \
   --repo-id jwhong1209/stationary_ai_teleop \
-  --root data \
-  --repo-id jwhong1209/stationary_ai_teleop \
-  --root data \
-  --episode-index 9 \
-  --display-compressed-images 0
+  --root data/jwhong1209/stationary_ai_teleop \
+  --episode-index 0
 ```
 
 ### LeRobotDataset Tools 
@@ -212,14 +207,14 @@ uv run python -m lerobot.scripts.lerobot_dataset_viz \
 # 로컬 데이터셋에서 episode 삭제 (원본 수정)
 uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --root data/jwhong1209/stationary_ai_teleop \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
 
 # 새 데이터셋으로 저장 (원본 보존)
 uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --root data/jwhong1209/stationary_ai_teleop \
   --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
@@ -230,14 +225,14 @@ uv run lerobot-edit-dataset \
 # 로컬 데이터셋에서 episode 삭제 (원본 수정)
 uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --root data/jwhong1209/stationary_ai_teleop \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
 
 # 새 데이터셋으로 저장 (원본 보존)
 uv run lerobot-edit-dataset \
   --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --root data/jwhong1209/stationary_ai_teleop \
   --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
