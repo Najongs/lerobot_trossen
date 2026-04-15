@@ -1,0 +1,27 @@
+<mujocoinclude>
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
+    <rgba haze="0.15 0.25 0.35 1"/>
+    <global azimuth="120" elevation="-20"/>
+  </visual>
+
+  <asset>
+    <!-- <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/> -->
+    <!-- <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3"
+      markrgb="0.8 0.8 0.8" width="300" height="300"/> -->
+    <!-- <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/> -->
+    <mesh name="suseo_lab_room" file="suseo_lab/room.obj"/>
+    <mesh name="suseo_lab_desk" file="suseo_lab/desk.obj"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
+    <!-- <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/> -->
+    <!-- room: visual-only (collision disabled to avoid expensive mesh contact) -->
+    <geom name="suseo_lab_room" pos="0 0 1.7382364" euler="0 0 0" type="mesh" mesh="suseo_lab_room"
+        contype="1" conaffinity="1"/>
+    <!-- desk: with collision so objects can rest on it -->
+    <geom name="suseo_lab_desk" pos="-2.0165377 -1.6840346 0.9249992" euler="1.5707964 0 0" type="mesh" mesh="suseo_lab_desk"
+        contype="1" conaffinity="1"/>
+  </worldbody>
+</mujocoinclude>
