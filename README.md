@@ -140,38 +140,64 @@ uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube record.enabled=true
 Datasets are saved to `data/` in [LeRobot](https://github.com/huggingface/lerobot) format (parquet + mp4).
 
 ### Push Dataset to HuggingFace Hub
+#### Login
 First login to HuggingFace Hub
 ```bash
 uv run huggingface-cli login
 ```
 
+You may ignore the following warning:
+```bash
+Cannot authenticate through git-credential as no helper is defined on your machine.
+You might have to re-authenticate when pushing to the Hugging Face Hub.
+Run the following command in your terminal in case you want to set the 'store' credential helper as default.
+
+git config --global credential.helper store
+
+Read https://git-scm.com/book/en/v2/Git-Tools-Credential-Storage for more details.
+```
+
+#### Push
 ```bash
 uv run scripts/push_dataset.py \
   --repo-id <hf-username>/<dataset-name> \
-  --root data/<dataset-dir>
+  --root data/<hf-username>/<dataset-name>
 ```
 
 For example,
 ```bash
 uv run scripts/push_dataset.py \
-  --repo-id jwhong1209/trossen-stationary-ai-teleop \
-  --root data/stationary_ai_teleop
+  --repo-id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube
 ```
 
+> [!WARNING]
+> **Pushing after re-collecting data**
+>
+> `push_to_hub()` uploads local files but does **not** delete remote files that no longer exist locally.
+>
+> - **Appending episodes** (resume recording → push): safe. Episode indices continue from where they left off, and the full updated dataset is uploaded correctly.
+> - **Replacing the dataset** (delete local → re-collect → push): unsafe. The new episodes start from index 0, but old episode files remain on the Hub — resulting in a corrupted mixed dataset.
+>
+> To fully replace a dataset on the Hub, delete the remote repo first:
+> ```bash
+> uv run huggingface-cli repo delete <hf-username>/<dataset-name> --type dataset
+> ```
+> Or use a new `--repo-id` (e.g. append `_v2`).
 
 ### Pull Dataset from HuggingFace Hub (Optional)
 
 ```bash
 uv run scripts/pull_dataset.py \
   --repo-id <hf-username>/<dataset-name> \
-  --root data/<dataset-dir>
+  --root data/<hf-username>/<dataset-name>
 ```
 
 For example,
 ```bash
 uv run scripts/pull_dataset.py \
-  --repo-id jwhong1209/trossen-stationary-ai-teleop \
-  --root data/stationary_ai_teleop
+  --repo-id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube
 ```
 
 > [!NOTE]
@@ -190,8 +216,15 @@ uv run python -m lerobot.scripts.lerobot_dataset_viz \
 For example,
 ```bash
 uv run python -m lerobot.scripts.lerobot_dataset_viz \
-  --repo-id jwhong1209/stationary_ai_teleop \
-  --root data/jwhong1209/stationary_ai_teleop \
+  --repo-id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube \
+  --episode-index 0
+```
+
+Or, once you upload dataset to huggingface hub repo, you may visualize the remote dataset
+```bash
+uv run python -m lerobot.scripts.lerobot_dataset_viz \
+  --repo-id jwhong1209/stationary_transfer_cube \
   --episode-index 0
 ```
 
@@ -199,16 +232,16 @@ uv run python -m lerobot.scripts.lerobot_dataset_viz \
 ```bash
 # 로컬 데이터셋에서 episode 삭제 (원본 수정)
 uv run lerobot-edit-dataset \
-  --repo_id jwhong1209/stationary_ai_teleop \
-  --root data/jwhong1209/stationary_ai_teleop \
+  --repo_id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube \
   --operation.type delete_episodes \
   --operation.episode_indices "[0]"
 
 # 새 데이터셋으로 저장 (원본 보존)
 uv run lerobot-edit-dataset \
-  --repo_id jwhong1209/stationary_ai_teleop \
-  --root data/jwhong1209/stationary_ai_teleop \
-  --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
+  --repo_id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube \
+  --new_repo_id jwhong1209/stationary_transfer_cube_v2 \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
 ```
@@ -239,18 +272,18 @@ Policy training uses the [LeRobot](https://github.com/huggingface/lerobot) frame
 # ACT (lightweight, ~10M params)
 uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=act \
-  --policy.repo_id=<hf-username>/act-stationary-ai \
+  --policy.repo_id=<hf-username>/<dataset-name> \
   --dataset.repo_id=<hf-username>/<dataset-name> \
-  --output_dir=outputs/act_stationary
+  --output_dir=outputs/<dataset-name>
 ```
 
 For example,
 ```bash
 uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=act \
-  --policy.repo_id=jwhong1209/trossent-stationary-ai-act \
-  --dataset.repo_id=jwhong1209/trossen-stationary-ai-teleop \
-  --output_dir=outputs/act_stationary \
+  --policy.repo_id=jwhong1209/stationary_transfer_cube_act \
+  --dataset.repo_id=jwhong1209/stationary_transfer_cube \
+  --output_dir=outputs/stationary_transfer_cube_act \
   --steps=6000
 ```
 
@@ -263,9 +296,9 @@ When training starts, you may confirm the following lines in your terminal
 ```bash
 $ uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=act \
-  --policy.repo_id=jwhong1209/trossent-stationary-ai-act \
-  --dataset.repo_id=jwhong1209/trossen-stationary-ai-teleop \
-  --output_dir=outputs/act_stationary \
+  --policy.repo_id=jwhong1209/stationary_transfer_cube_act \
+  --dataset.repo_id=jwhong1209/stationary_transfer_cube \
+  --output_dir=outputs/act_stationary_act \
   --steps=6000
 WARNING:lerobot.configs.policies:Device 'None' is not available. Switching to 'cuda'.
 INFO 2026-02-26 20:57:47 ot_train.py:195 {'batch_size': 8,
@@ -300,7 +333,7 @@ INFO 2026-02-26 20:57:47 ot_train.py:195 {'batch_size': 8,
                                                                                  1.5]},
                                                         'type': 'SharpnessJitter',
                                                         'weight': 1.0}}},
-             'repo_id': 'jwhong1209/trossen-stationary-ai-teleop',
+             'repo_id': 'jwhong1209/stationary_transfer_cube',
              'revision': None,
              'root': None,
              'streaming': False,
@@ -349,7 +382,7 @@ INFO 2026-02-26 20:57:47 ot_train.py:195 {'batch_size': 8,
             'private': None,
             'push_to_hub': True,
             'replace_final_stride_with_dilation': False,
-            'repo_id': 'jwhong1209/trossent-stationary-ai-act',
+            'repo_id': 'jwhong1209/stationary_transfer_cube_act',
             'tags': None,
             'temporal_ensemble_coeff': None,
             'type': 'act',
@@ -407,7 +440,7 @@ INFO 2026-02-26 21:57:23 ot_train.py:514 End of training
 Processing Files (1 / 1)      : 100%|███████████████████████████████████████|  207MB /  207MB, 9.64MB/s  
 New Data Upload               : 100%|███████████████████████████████████████|  207MB /  207MB, 9.64MB/s  
   ...-ai-act/model.safetensors: 100%|███████████████████████████████████████|  207MB /  207MB            
-INFO 2026-02-26 21:57:46 etrained.py:246 Model pushed to https://huggingface.co/jwhong1209/trossent-stationary-ai-act
+INFO 2026-02-26 21:57:46 etrained.py:246 Model pushed to https://huggingface.co/jwhong1209/stationary_transfer_cube_act
 Processing Files (1 / 1)      : 100%|███████████████████████████████████████| 10.5kB / 10.5kB, 17.4kB/s  
 New Data Upload               : 100%|███████████████████████████████████████| 10.5kB / 10.5kB, 17.4kB/s  
   ...zer_processor.safetensors: 100%|███████████████████████████████████████| 10.5kB / 10.5kB            
@@ -463,7 +496,7 @@ uv run python -m lerobot.scripts.lerobot_train \
 
 > [!IMPORTANT]
 > - `--policy.repo_id` is required (used as the Hub model name after training).
-> - `--dataset.repo_id` should match the Hub dataset name (e.g., `jwhong1209/trossen-stationary-ai-teleop`).
+> - `--dataset.repo_id` should match the Hub dataset name (e.g., `jwhong1209/stationary_transfer_cube`).
 > - To use a local dataset instead of Hub, add `--dataset.root=data/<dataset-dir>`.
 
 > [!TIP]
