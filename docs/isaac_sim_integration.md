@@ -123,7 +123,7 @@ StationaryTeleopController (공통, 수정 없음)
 | 파일                                                                 | 역할                  |
 | -------------------------------------------------------------------- | --------------------- |
 | `packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_stationary.py` | Isaac Sim 래퍼        |
-| `scripts/teleop_isaac_stationary.py`                                 | Isaac 텔레옵 스크립트 |
+| `scripts/teleop_isaac.py`                                            | Isaac 텔레옵 스크립트 |
 | `packages/trossen_ai_sim/src/trossen_ai_sim/core/constants.py`       | Isaac DOF 매핑 상수   |
 
 ### 4.3 Joint Index 매핑
@@ -172,18 +172,19 @@ from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAI
 ### 5.1 Isaac Sim 텔레옵 (Stationary AI)
 
 ```bash
-uv run python scripts/teleop_isaac_stationary.py
+uv run scripts/teleop_isaac.py
+uv run scripts/teleop_isaac.py record.enabled=true
 ```
 
 - Isaac Sim viewport에서 로봇 시각화
-- pygame 창에 포커스하여 조이스틱으로 조작
+- 조이스틱으로 조작
 - ESC로 종료
 
 ### 5.2 MuJoCo 텔레옵 (기존, 변경 없음)
 
 ```bash
-uv run python scripts/teleop_mujoco_stationary.py
-uv run python scripts/teleop_mujoco_stationary.py --record
+uv run scripts/teleop_mujoco.py robot=stationary
+uv run scripts/teleop_mujoco.py robot=stationary record.enabled=true
 ```
 
 ## 6. 알려진 이슈 / 경고
@@ -205,16 +206,38 @@ Client gpu.foundation.plugin has acquired [...] 100 times
 
 Isaac Sim 내부 캐싱 미최적화 경고. 동작에 영향 없음.
 
+### 6.3 `AttributeError: 'RigidPrim' object has no attribute 'set_world_pose'`
+
+**증상**: `set_object_pose()` 호출 시 크래시.
+
+**원인**: `isaacsim.core.experimental.prims`는 GPU 병렬 시뮬레이션을 위한 **배치 API**. 오브젝트 하나도 `(N, dim)` shape 텐서로 다뤄야 하기 때문에 단수형 `set_world_pose`는 없고 복수형 `set_world_poses`만 존재.
+
+**해결**: position `(1, 3)`, orientation `(1, 4)` shape으로 넘김.
+
+```python
+# Wrong
+obj.set_world_pose(position=pos, orientation=quat)
+
+# Correct
+obj.set_world_poses(
+    positions=pos.reshape(1, 3),
+    orientations=quat.reshape(1, 4),  # [w, x, y, z]
+)
+```
+
+`set_dof_positions`도 동일한 패턴 (`(1, N)` shape).
+
 ## 7. TODO
 
-| #   | 작업                            | 상태                                  |
-| --- | ------------------------------- | ------------------------------------- |
-| 1   | Isaac Sim Stationary AI 텔레옵  | ✅ 완료                                |
-| 2   | Isaac Sim + LeRobot 의존성 통합 | ✅ 완료 (`lerobot==0.4.1`)             |
-| 3   | Isaac Sim 카메라 렌더링         | 미구현 (`render_cameras()` → 빈 dict) |
-| 4   | Isaac Sim + LeRobot 데이터 수집 | 카메라 구현 후 진행                   |
-| 5   | Isaac Sim Mobile AI 래퍼        | 미구현                                |
-| 6   | Gymnasium 환경 Isaac 백엔드     | 미구현                                |
+| #   | 작업                            | 상태                       |
+| --- | ------------------------------- | -------------------------- |
+| 1   | Isaac Sim Stationary AI 텔레옵  | ✅ 완료                     |
+| 2   | Isaac Sim + LeRobot 의존성 통합 | ✅ 완료 (`lerobot==0.4.1`)  |
+| 3   | Isaac Sim 카메라 렌더링         | ✅ 완료                     |
+| 4   | Isaac Sim + LeRobot 데이터 수집 | ✅ 완료                     |
+| 5   | Isaac Sim 오브젝트 랜덤화       | ✅ 완료 (`set_object_pose`) |
+| 6   | Isaac Sim Mobile AI 래퍼        | 미구현                     |
+| 7   | Gymnasium 환경 Isaac 백엔드     | 미구현                     |
 
 ## 8. LeRobot 의존성 통합
 
