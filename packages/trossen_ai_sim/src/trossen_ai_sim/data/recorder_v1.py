@@ -120,8 +120,7 @@ class Recorder:
             # Resume: load existing dataset and append new episodes.
             self._dataset = LeRobotDataset(
                 repo_id=repo_id,
-                # root=ds_root,
-                root=root_path,
+                root=ds_root,
             )
             self._dataset.start_image_writer(
                 num_processes=image_writer_processes,
@@ -140,7 +139,7 @@ class Recorder:
             self._dataset = LeRobotDataset.create(
                 repo_id=repo_id,
                 fps=fps,
-                root=root_path,
+                root=ds_root,
                 robot_type=robot_type,
                 features=features,
                 use_videos=use_videos,
@@ -199,6 +198,7 @@ class Recorder:
     def save_episode(self) -> None:
         """Finalize and write the current episode to disk."""
         self._dataset.save_episode()
+        self._dataset.finalize()
         self._frame_count = 0
 
     def clear_episode(self) -> None:
