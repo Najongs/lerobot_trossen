@@ -518,10 +518,13 @@ uv run python -m lerobot.scripts.lerobot_train \
 Policy evaluation uses the `gym-trossen-ai` Gymnasium environment.
 
 ```bash
-uv run python -m lerobot.scripts.lerobot_eval \
-  --policy.path=outputs/train/.../checkpoints/last/pretrained_model \
-  --env.type=gym_manipulator \
-  --env.name=gym_trossen_ai/StationaryAI-v0
+$ uv run python -m lerobot.scripts.lerobot_eval \
+  --policy.path=outputs/stationary_transfer_cube_act/checkpoints/last/pretrained_model \
+  --env.type=trossen_ai \
+  --env.task=StationaryAiTransferCube-v0 \
+  --env.discover_packages_path=gym_trossen_ai.lerobot_plugin \
+  --eval.n_episodes=1 \
+  --eval.batch_size=1
 ```
 
 ## Supported Platforms
