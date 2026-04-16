@@ -517,9 +517,23 @@ uv run python -m lerobot.scripts.lerobot_train \
 
 Policy evaluation uses the `gym-trossen-ai` Gymnasium environment.
 
+If you have checkpoints at your local repo,
+
 ```bash
 $ uv run python -m lerobot.scripts.lerobot_eval \
   --policy.path=outputs/stationary_transfer_cube_act/checkpoints/last/pretrained_model \
+  --env.type=trossen_ai \
+  --env.task=StationaryAiTransferCube-v0 \
+  --env.discover_packages_path=gym_trossen_ai.lerobot_plugin \
+  --eval.n_episodes=1 \
+  --eval.batch_size=1
+```
+
+Or, you may eval the trained model pushed at HuggingFace Hub
+
+```bash
+uv run python -m lerobot.scripts.lerobot_eval \
+  --policy.path=jwhong1209/stationary_transfer_cube_act \
   --env.type=trossen_ai \
   --env.task=StationaryAiTransferCube-v0 \
   --env.discover_packages_path=gym_trossen_ai.lerobot_plugin \
@@ -582,36 +596,29 @@ If this warning reappears after adding a new task USD, add the same `PhysxSceneA
 
 ## Out-of-Memory
 
-## 3. Evaluation
+### Eval OOM (`CUDA out of memory` during `select_action`)
 
-Policy evaluation uses the `gym-trossen-ai` Gymnasium environment.
+The default `eval.batch_size=50` runs 50 environments in parallel. With 4 cameras at 480×640, the ACT encoder attention matrix alone requires:
+
+```
+50 (batch) × 8 (heads) × 1201² (tokens) × 4 bytes ≈ 2.15 GiB
+```
+
+This exceeds available VRAM on GPUs with less than ~12 GB, even when the model itself fits in memory.
+
+**Fix:** add `--eval.batch_size=1` to the eval command:
 
 ```bash
 uv run python -m lerobot.scripts.lerobot_eval \
-  --policy.path=outputs/train/.../checkpoints/last/pretrained_model \
-  --env.type=gym_manipulator \
-  --env.name=gym_trossen_ai/StationaryAI-v0
+  --policy.path=outputs/stationary_transfer_cube_act/checkpoints/last/pretrained_model \
+  --env.type=trossen_ai \
+  --env.task=StationaryAiTransferCube-v0 \
+  --env.discover_packages_path=gym_trossen_ai.lerobot_plugin \
+  --eval.n_episodes=10 \
+  --eval.batch_size=1
 ```
 
-## Supported Platforms
-
-| Platform      | Action Dim                   | Cameras                                  | Description                    |
-| ------------- | ---------------------------- | ---------------------------------------- | ------------------------------ |
-| Mobile AI     | 16D (base + arms + grippers) | 3 (top, left wrist, right wrist)         | Mobile base with bimanual arms |
-| Stationary AI | 14D (arms + grippers)        | 4 (top, bottom, left wrist, right wrist) | Fixed-base bimanual arms       |
-
-## Documentation
-
-See [docs/](docs/) for detailed guides:
-- [LeRobot & HuggingFace Hub Guide](docs/lerobot_huggingface_guide.md)
-- [Training & Evaluation Workflow](docs/training_evaluation_workflow.md)
-- [Policy Pipeline Workflow](docs/policy_pipeline_workflow.md)
-
-
-
-# Troubleshooting 
-
-## Out-of-Memory
+### Training OOM
 
 ```bash
 Traceback (most recent call last):
