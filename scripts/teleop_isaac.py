@@ -228,6 +228,8 @@ def main(cfg: DictConfig) -> None:
             print("No frames recorded, skipping save.")
         cv2.destroyAllWindows()
         teleop.cleanup()
+        import omni.timeline
+        omni.timeline.get_timeline_interface().stop()
         simulation_app.close()
 
 
