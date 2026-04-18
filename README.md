@@ -114,11 +114,8 @@ $ uv sync
 
 ```bash
 # Stationary AI (default)
-# Stationary AI (default)
 uv run scripts/teleop_mujoco.py
 
-# Mobile AI
-uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube
 # Mobile AI
 uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube
 ```
@@ -127,10 +124,6 @@ uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube
 
 ```bash
 # Stationary AI
-uv run scripts/teleop_mujoco.py record.enabled=true
-
-# Mobile AI
-uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube record.enabled=true
 uv run scripts/teleop_mujoco.py record.enabled=true
 
 # Mobile AI
@@ -246,42 +239,6 @@ uv run lerobot-edit-dataset \
   --operation.episode_indices "[0, 2, 5]"
 ```
 
-### LeRobotDataset Tools 
-```bash
-# 로컬 데이터셋에서 episode 삭제 (원본 수정)
-uv run lerobot-edit-dataset \
-  --repo_id jwhong1209/stationary_ai_teleop \
-  --root data/jwhong1209/stationary_ai_teleop \
-  --operation.type delete_episodes \
-  --operation.episode_indices "[0, 2, 5]"
-
-# 새 데이터셋으로 저장 (원본 보존)
-uv run lerobot-edit-dataset \
-  --repo_id jwhong1209/stationary_ai_teleop \
-  --root data/jwhong1209/stationary_ai_teleop \
-  --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
-  --operation.type delete_episodes \
-  --operation.episode_indices "[0, 2, 5]"
-```
-
-### LeRobotDataset Tools 
-```bash
-# 로컬 데이터셋에서 episode 삭제 (원본 수정)
-uv run lerobot-edit-dataset \
-  --repo_id jwhong1209/stationary_ai_teleop \
-  --root data/jwhong1209/stationary_ai_teleop \
-  --operation.type delete_episodes \
-  --operation.episode_indices "[0, 2, 5]"
-
-# 새 데이터셋으로 저장 (원본 보존)
-uv run lerobot-edit-dataset \
-  --repo_id jwhong1209/stationary_ai_teleop \
-  --root data/jwhong1209/stationary_ai_teleop \
-  --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
-  --operation.type delete_episodes \
-  --operation.episode_indices "[0, 2, 5]"
-```
-
 ## 2. Training
 
 Policy training uses the [LeRobot](https://github.com/huggingface/lerobot) framework. PI0, ACT, Diffusion Policy, and other models are supported out of the box.
@@ -305,8 +262,6 @@ uv run python -m lerobot.scripts.lerobot_train \
   --steps=6000
 ```
 
->[!tip]
-> You don't necessarily pull datasets from HuggingFace Hub in your local directory.
 >[!tip]
 > You don't necessarily pull datasets from HuggingFace Hub in your local directory.
 
