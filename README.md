@@ -110,27 +110,35 @@ $ uv sync
 > [!NOTE]
 > Currently, PS3 controller is used for teleoperation. Turn on the ANALOG button.
 
-### Teleop Only
-
 ```bash
+# * Teleoperation w/o recording 
 # Stationary AI (default)
-uv run scripts/teleop_mujoco.py
+uv run scripts/teleop_mujoco.py # mujoco
+uv run scripts/teleop_isaac.py  # isaac sim
 
 # Mobile AI
 uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube
-```
+uv run scripts/teleop_isaac.py tasks=mobile_transfer_cube
 
-### Teleop + Recording (LeRobot Dataset)
-
-```bash
+# * Teleoperation w/ recording (LeRobot Dataset)
 # Stationary AI
 uv run scripts/teleop_mujoco.py record.enabled=true
+uv run scripts/teleop_isaac.py record.enabled=true
 
 # Mobile AI
 uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube record.enabled=true
+uv run scripts/teleop_isaac.py tasks=mobile_transfer_cube record.enabled=true
 ```
 
 Datasets are saved to `data/` in [LeRobot](https://github.com/huggingface/lerobot) format (parquet + mp4).
+
+### Process Stuck Issue
+If teleoperation process isn't terminated, use following CLI commands
+
+```bash
+$ ps -ef | grep teleop        # find process id (pid)
+$ sudo kill -9 <teleop-pid>   # force teleop process to be terminated
+```
 
 ### Push Dataset to HuggingFace Hub
 #### Login
