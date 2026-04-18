@@ -15,57 +15,66 @@ LeRobot Dataset  --push-->  PI0/ACT training  --pull-->  Policy evaluation
 (data/)          to Hub     (HF Hub)          from Hub   (sim environment)
 ```
 
-## Repo Structure
+## Repo Tree
 
 ```
-|- assets
-  |- materials            # texture files
-  |- meshes               # mesh files
-  |- robots               # MJCF/URDF/USD files for mobile/stationary/widowx robots
-  |- scenes               # MJCF background scene files
-  |- tasks                # MJCF task files
-|- configs
-  |- tasks                # task config files (robot + xml per task)
-  |- config.yaml          # default task & dataset settings
-|- data                  # LeRobot datasets (.gitignore, push to HuggingFace Hub)
-  |- mobile_ai_teleop
-  |- stationary_ai_teleop
-|- docs
-|- packages
-  |- gym_trossen_ai           # Gymnasium environment for policy evaluation
-    |- src/gym_trossen_ai
-      |- tasks
-        |- sim_mobile.py
-        |- sim_stationary.py
-      |- __init__.py
-      |- env.py
-      |- utils.py
-    |- pyproject.toml
-  |- trossen_ai_sim           # Core simulation, teleop, and data recording
-    |- src/trossen_ai_sim
-      |- core
-        |- base_kinematics.py
-        |- constants.py
-        |- ik.py
-        |- orientation.py
-      |- data
-        |- recorder.py
-      |- sim
-        |- mujoco_mobile.py
-        |- mujoco_stationary.py
-      |- teleop
-        |- teleop_mobile.py
-        |- teleop_stationary.py
-    |- pyproject.toml
-|- scripts
-  |- pull_dataset.py
-  |- push_dataset.py
-  |- teleop_mujoco.py
-|- tests
-|- .gitignore
-|- pyproject.toml
-|- README.md
-|- uv.lock
+├── .github
+├── assets
+│   ├── materials                         # texture files
+│   ├── meshes                            # STL mesh files
+│   ├── robots
+│   │   ├── mobile_ai                     # Mobile AI MJCF + USD
+│   │   ├── stationary_ai                 # Stationary AI MJCF + USD
+│   │   └── wxai                          # wxAI arm URDF + USD
+│   ├── scenes                            # background scene files (MJCF + USD)
+│   └── tasks                             # task files (robot + objects + cameras)
+│       ├── mobile_transfer_cube.xml
+│       ├── stationary_transfer_cube.usd
+│       └── stationary_transfer_cube.xml
+├── configs
+│   ├── tasks
+│   │   ├── mobile_transfer_cube.yaml
+│   │   └── stationary_transfer_cube.yaml
+│   └── config.yaml                       # default task & dataset settings
+├── data                                  # LeRobot datasets (.gitignore, push to HuggingFace Hub)
+├── docs                                  # guides and troubleshooting notes
+├── packages
+│   ├── gym_trossen_ai                    # Gymnasium environment for policy evaluation
+│   │   └── src
+│   │       └── gym_trossen_ai
+│   │           ├── tasks
+│   │           │   ├── sim_mobile.py
+│   │           │   └── sim_stationary.py
+│   │           └── env.py
+│   └── trossen_ai_sim                    # core simulation, teleop, and data recording
+│       └── src
+│           └── trossen_ai_sim
+│               ├── core
+│               │   ├── base_kinematics.py
+│               │   ├── constants.py      # action/state dims, joint indices, camera params
+│               │   └── ik.py
+│               ├── data
+│               │   └── recorder.py       # LeRobot dataset recorder
+│               ├── sim
+│               │   ├── isaac_mobile.py
+│               │   ├── isaac_stationary.py
+│               │   ├── mujoco_mobile.py
+│               │   └── mujoco_stationary.py
+│               └── teleop
+│                   ├── teleop_mobile.py
+│                   └── teleop_stationary.py
+├── scripts
+│   ├── pull_dataset.py
+│   ├── push_dataset.py
+│   ├── teleop_isaac.py                   # Isaac Sim teleop (Mobile + Stationary)
+│   └── teleop_mujoco.py                  # MuJoCo teleop (Mobile + Stationary)
+├── tests
+├── .gitattributes
+├── .gitignore
+├── CLAUDE.md
+├── README.md
+├── pyproject.toml
+└── uv.lock
 ```
 
 ## Prerequisites
@@ -101,61 +110,95 @@ $ uv sync
 > [!NOTE]
 > Currently, PS3 controller is used for teleoperation. Turn on the ANALOG button.
 
-### Teleop Only
-
 ```bash
+# * Teleoperation w/o recording 
 # Stationary AI (default)
-uv run scripts/teleop_mujoco.py
+uv run scripts/teleop_mujoco.py # mujoco
+uv run scripts/teleop_isaac.py  # isaac sim
 
 # Mobile AI
 uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube
-```
+uv run scripts/teleop_isaac.py tasks=mobile_transfer_cube
 
-### Teleop + Recording (LeRobot Dataset)
-
-```bash
+# * Teleoperation w/ recording (LeRobot Dataset)
 # Stationary AI
 uv run scripts/teleop_mujoco.py record.enabled=true
+uv run scripts/teleop_isaac.py record.enabled=true
 
 # Mobile AI
 uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube record.enabled=true
+uv run scripts/teleop_isaac.py tasks=mobile_transfer_cube record.enabled=true
 ```
 
 Datasets are saved to `data/` in [LeRobot](https://github.com/huggingface/lerobot) format (parquet + mp4).
 
+### Process Stuck Issue
+If teleoperation process isn't terminated, use following CLI commands
+
+```bash
+$ ps -ef | grep teleop        # find process id (pid)
+$ sudo kill -9 <teleop-pid>   # force teleop process to be terminated
+```
+
 ### Push Dataset to HuggingFace Hub
+#### Login
 First login to HuggingFace Hub
 ```bash
 uv run huggingface-cli login
 ```
 
+You may ignore the following warning:
+```bash
+Cannot authenticate through git-credential as no helper is defined on your machine.
+You might have to re-authenticate when pushing to the Hugging Face Hub.
+Run the following command in your terminal in case you want to set the 'store' credential helper as default.
+
+git config --global credential.helper store
+
+Read https://git-scm.com/book/en/v2/Git-Tools-Credential-Storage for more details.
+```
+
+#### Push
 ```bash
 uv run scripts/push_dataset.py \
   --repo-id <hf-username>/<dataset-name> \
-  --root data/<dataset-dir>
+  --root data/<hf-username>/<dataset-name>
 ```
 
 For example,
 ```bash
 uv run scripts/push_dataset.py \
-  --repo-id jwhong1209/trossen-stationary-ai-teleop \
-  --root data/stationary_ai_teleop
+  --repo-id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube
 ```
 
+> [!WARNING]
+> **Pushing after re-collecting data**
+>
+> `push_to_hub()` uploads local files but does **not** delete remote files that no longer exist locally.
+>
+> - **Appending episodes** (resume recording → push): safe. Episode indices continue from where they left off, and the full updated dataset is uploaded correctly.
+> - **Replacing the dataset** (delete local → re-collect → push): unsafe. The new episodes start from index 0, but old episode files remain on the Hub — resulting in a corrupted mixed dataset.
+>
+> To fully replace a dataset on the Hub, delete the remote repo first:
+> ```bash
+> uv run huggingface-cli repo delete <hf-username>/<dataset-name> --type dataset
+> ```
+> Or use a new `--repo-id` (e.g. append `_v2`).
 
 ### Pull Dataset from HuggingFace Hub (Optional)
 
 ```bash
 uv run scripts/pull_dataset.py \
   --repo-id <hf-username>/<dataset-name> \
-  --root data/<dataset-dir>
+  --root data/<hf-username>/<dataset-name>
 ```
 
 For example,
 ```bash
 uv run scripts/pull_dataset.py \
-  --repo-id jwhong1209/trossen-stationary-ai-teleop \
-  --root data/stationary_ai_teleop
+  --repo-id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube
 ```
 
 > [!NOTE]
@@ -165,37 +208,41 @@ uv run scripts/pull_dataset.py \
 ### Visualize Dataset (Local)
 
 ```bash
-# Requires: pip install rerun-sdk
 uv run python -m lerobot.scripts.lerobot_dataset_viz \
-  --repo-id <dataset-name> \
-  --root data/<dataset-dir> \
-  --episode-index 0 \
-  --display-compressed-images 0
+  --repo-id <hf-username>/<dataset-name> \
+  --root data/<hf-username>/<dataset-name> \
+  --episode-index 0
 ```
 
 For example,
 ```bash
 uv run python -m lerobot.scripts.lerobot_dataset_viz \
-  --repo-id jwhong1209/stationary_ai_teleop \
-  --root data \
-  --episode-index 9 \
-  --display-compressed-images 0
+  --repo-id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube \
+  --episode-index 0
+```
+
+Or, once you upload dataset to huggingface hub repo, you may visualize the remote dataset
+```bash
+uv run python -m lerobot.scripts.lerobot_dataset_viz \
+  --repo-id jwhong1209/stationary_transfer_cube \
+  --episode-index 0
 ```
 
 ### LeRobotDataset Tools 
 ```bash
 # 로컬 데이터셋에서 episode 삭제 (원본 수정)
 uv run lerobot-edit-dataset \
-  --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
+  --repo_id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube \
   --operation.type delete_episodes \
-  --operation.episode_indices "[0, 2, 5]"
+  --operation.episode_indices "[0]"
 
 # 새 데이터셋으로 저장 (원본 보존)
 uv run lerobot-edit-dataset \
-  --repo_id jwhong1209/stationary_ai_teleop \
-  --root data \
-  --new_repo_id jwhong1209/stationary_ai_teleop_v2 \
+  --repo_id jwhong1209/stationary_transfer_cube \
+  --root data/jwhong1209/stationary_transfer_cube \
+  --new_repo_id jwhong1209/stationary_transfer_cube_v2 \
   --operation.type delete_episodes \
   --operation.episode_indices "[0, 2, 5]"
 ```
@@ -208,18 +255,18 @@ Policy training uses the [LeRobot](https://github.com/huggingface/lerobot) frame
 # ACT (lightweight, ~10M params)
 uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=act \
-  --policy.repo_id=<hf-username>/act-stationary-ai \
+  --policy.repo_id=<hf-username>/<dataset-name> \
   --dataset.repo_id=<hf-username>/<dataset-name> \
-  --output_dir=outputs/act_stationary
+  --output_dir=outputs/<dataset-name>
 ```
 
 For example,
 ```bash
 uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=act \
-  --policy.repo_id=jwhong1209/trossent-stationary-ai-act \
-  --dataset.repo_id=jwhong1209/trossen-stationary-ai-teleop \
-  --output_dir=outputs/act_stationary \
+  --policy.repo_id=jwhong1209/stationary_transfer_cube_act \
+  --dataset.repo_id=jwhong1209/stationary_transfer_cube \
+  --output_dir=outputs/stationary_transfer_cube_act \
   --steps=6000
 ```
 
@@ -230,9 +277,9 @@ When training starts, you may confirm the following lines in your terminal
 ```bash
 $ uv run python -m lerobot.scripts.lerobot_train \
   --policy.type=act \
-  --policy.repo_id=jwhong1209/trossent-stationary-ai-act \
-  --dataset.repo_id=jwhong1209/trossen-stationary-ai-teleop \
-  --output_dir=outputs/act_stationary \
+  --policy.repo_id=jwhong1209/stationary_transfer_cube_act \
+  --dataset.repo_id=jwhong1209/stationary_transfer_cube \
+  --output_dir=outputs/act_stationary_act \
   --steps=6000
 WARNING:lerobot.configs.policies:Device 'None' is not available. Switching to 'cuda'.
 INFO 2026-02-26 20:57:47 ot_train.py:195 {'batch_size': 8,
@@ -267,7 +314,7 @@ INFO 2026-02-26 20:57:47 ot_train.py:195 {'batch_size': 8,
                                                                                  1.5]},
                                                         'type': 'SharpnessJitter',
                                                         'weight': 1.0}}},
-             'repo_id': 'jwhong1209/trossen-stationary-ai-teleop',
+             'repo_id': 'jwhong1209/stationary_transfer_cube',
              'revision': None,
              'root': None,
              'streaming': False,
@@ -316,7 +363,7 @@ INFO 2026-02-26 20:57:47 ot_train.py:195 {'batch_size': 8,
             'private': None,
             'push_to_hub': True,
             'replace_final_stride_with_dilation': False,
-            'repo_id': 'jwhong1209/trossent-stationary-ai-act',
+            'repo_id': 'jwhong1209/stationary_transfer_cube_act',
             'tags': None,
             'temporal_ensemble_coeff': None,
             'type': 'act',
@@ -374,7 +421,7 @@ INFO 2026-02-26 21:57:23 ot_train.py:514 End of training
 Processing Files (1 / 1)      : 100%|███████████████████████████████████████|  207MB /  207MB, 9.64MB/s  
 New Data Upload               : 100%|███████████████████████████████████████|  207MB /  207MB, 9.64MB/s  
   ...-ai-act/model.safetensors: 100%|███████████████████████████████████████|  207MB /  207MB            
-INFO 2026-02-26 21:57:46 etrained.py:246 Model pushed to https://huggingface.co/jwhong1209/trossent-stationary-ai-act
+INFO 2026-02-26 21:57:46 etrained.py:246 Model pushed to https://huggingface.co/jwhong1209/stationary_transfer_cube_act
 Processing Files (1 / 1)      : 100%|███████████████████████████████████████| 10.5kB / 10.5kB, 17.4kB/s  
 New Data Upload               : 100%|███████████████████████████████████████| 10.5kB / 10.5kB, 17.4kB/s  
   ...zer_processor.safetensors: 100%|███████████████████████████████████████| 10.5kB / 10.5kB            
@@ -430,7 +477,7 @@ uv run python -m lerobot.scripts.lerobot_train \
 
 > [!IMPORTANT]
 > - `--policy.repo_id` is required (used as the Hub model name after training).
-> - `--dataset.repo_id` should match the Hub dataset name (e.g., `jwhong1209/trossen-stationary-ai-teleop`).
+> - `--dataset.repo_id` should match the Hub dataset name (e.g., `jwhong1209/stationary_transfer_cube`).
 > - To use a local dataset instead of Hub, add `--dataset.root=data/<dataset-dir>`.
 
 > [!TIP]
@@ -451,11 +498,28 @@ uv run python -m lerobot.scripts.lerobot_train \
 
 Policy evaluation uses the `gym-trossen-ai` Gymnasium environment.
 
+If you have checkpoints at your local repo,
+
+```bash
+$ uv run python -m lerobot.scripts.lerobot_eval \
+  --policy.path=outputs/stationary_transfer_cube_act/checkpoints/last/pretrained_model \
+  --env.type=trossen_ai \
+  --env.task=StationaryAiTransferCube-v0 \
+  --env.discover_packages_path=gym_trossen_ai.lerobot_plugin \
+  --eval.n_episodes=1 \
+  --eval.batch_size=1
+```
+
+Or, you may eval the trained model pushed at HuggingFace Hub
+
 ```bash
 uv run python -m lerobot.scripts.lerobot_eval \
-  --policy.path=outputs/train/.../checkpoints/last/pretrained_model \
-  --env.type=gym_manipulator \
-  --env.name=gym_trossen_ai/StationaryAI-v0
+  --policy.path=jwhong1209/stationary_transfer_cube_act \
+  --env.type=trossen_ai \
+  --env.task=StationaryAiTransferCube-v0 \
+  --env.discover_packages_path=gym_trossen_ai.lerobot_plugin \
+  --eval.n_episodes=1 \
+  --eval.batch_size=1
 ```
 
 ## Supported Platforms
@@ -476,42 +540,111 @@ See [docs/](docs/) for detailed guides:
 
 # Troubleshooting 
 
+## Isaac Sim Startup Warnings
+
+**`pkg_resources is deprecated`** — ignorable
+```bash
+2026-04-15T11:03:21Z [23,447ms] [Error] [omni.kit.app._impl] [py stderr]: /home/kiro-jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.11/site-packages/pygame/pkgdata.py:25: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import resource_stream, resource_exists
+```
+
+pygame uses a deprecated setuptools API internally. No functional impact.
+
+
+**`PhysX foundLostAggregatePairsCapacity`** — fixed in task USD (24f1b12)
+```bash
+2026-04-15T11:03:22Z [24,466ms] [Error] [omni.physx.plugin] PhysX error: The application needs to increase PxGpuDynamicsMemoryConfig::foundLostAggregatePairsCapacity to 3419, otherwise, the simulation will miss interactions, FILE /builds/omniverse/physics/physx/source/gpubroadphase/src/PxgAABBManager.cpp, LINE 1273
+```
+
+This is a GPU memory pool configuration issue, not a GPU performance issue. PhysX allocates a fixed-size buffer for collision pair tracking at startup; if the default is too small, physics interactions are silently dropped.
+
+The fix is applied directly in the task USD (`assets/tasks/stationary_transfer_cube.usd`) via `PhysxSceneAPI`:
+
+```usda
+def PhysicsScene "PhysicsScene" (
+    prepend apiSchemas = ["PhysxSceneAPI"]
+) {
+    uint physxScene:gpuFoundLostAggregatePairsCapacity = 8192
+}
+```
+
+If this warning reappears after adding a new task USD, add the same `PhysxSceneAPI` block to the new file's `PhysicsScene`.
+
+> [!NOTE]
+> Isaac Sim occasionally prints internal messages tagged `[Error]` via stderr.
+> Only the `pkg_resources` deprecation above is truly ignorable.
+
+
 ## Out-of-Memory
+
+### Eval OOM (`CUDA out of memory` during `select_action`)
+
+The default `eval.batch_size=50` runs 50 environments in parallel. With 4 cameras at 480×640, the ACT encoder attention matrix alone requires:
+
+```
+50 (batch) × 8 (heads) × 1201² (tokens) × 4 bytes ≈ 2.15 GiB
+```
+
+This exceeds available VRAM on GPUs with less than ~12 GB, even when the model itself fits in memory.
+
+**Fix:** add `--eval.batch_size=1` to the eval command:
+
+```bash
+uv run python -m lerobot.scripts.lerobot_eval \
+  --policy.path=outputs/stationary_transfer_cube_act/checkpoints/last/pretrained_model \
+  --env.type=trossen_ai \
+  --env.task=StationaryAiTransferCube-v0 \
+  --env.discover_packages_path=gym_trossen_ai.lerobot_plugin \
+  --eval.n_episodes=10 \
+  --eval.batch_size=1
+```
+
+### Training OOM
 
 ```bash
 Traceback (most recent call last):
   File "<frozen runpy>", line 198, in _run_module_as_main
   File "<frozen runpy>", line 88, in _run_code
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 536, in <module>
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 536, in <module>
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 536, in <module>
     main()
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 532, in main
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 532, in main
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 532, in main
     train()
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 233, in wrapper_inner
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 233, in wrapper_inner
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/configs/parser.py", line 233, in wrapper_inner
     response = fn(cfg, *args, **kwargs)
                ^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 403, in train
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 403, in train
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 403, in train
     train_tracker, output_dict = update_policy(
                                  ^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 115, in update_policy
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 115, in update_policy
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/scripts/lerobot_train.py", line 115, in update_policy
     loss, output_dict = policy.forward(batch)
                         ^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 142, in forward
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 142, in forward
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 142, in forward
     actions_hat, (mu_hat, log_sigma_x2_hat) = self.model(batch)
                                               ^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1751, in _wrapped_call_impl
     return self._call_impl(*args, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/module.py", line 1762, in _call_impl
     return forward_call(*args, **kwargs)
            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 491, in forward
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 491, in forward
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/lerobot/policies/act/modeling_act.py", line 491, in forward
     encoder_out = self.encoder(encoder_in_tokens, pos_embed=encoder_in_pos_embed)
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   # ...
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/modules/activation.py", line 1373, in forward
+  File "/home/jwhong/project_ws/trossoen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/modules/activation.py", line 1373, in forward
     attn_output, attn_output_weights = F.multi_head_attention_forward(
                                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/home/jwhong/project_ws/kiro-mobile-ai-sim/.venv/lib/python3.12/site-packages/torch/nn/functional.py", line 6373, in multi_head_attention_forward
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/functional.py", line 6373, in multi_head_attention_forward
+  File "/home/jwhong/project_ws/trossen-ai-simulation/.venv/lib/python3.12/site-packages/torch/nn/functional.py", line 6373, in multi_head_attention_forward
     attn_output_weights = torch.bmm(q_scaled, k.transpose(-2, -1))
                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 torch.OutOfMemoryError: CUDA out of memory. Tried to allocate 354.00 MiB. GPU 0 has a total capacity of 5.67 GiB of which 158.94 MiB is free. Including non-PyTorch memory, this process has 5.48 GiB memory in use. Of the allocated memory 5.26 GiB is allocated by PyTorch, and 81.53 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)
@@ -556,4 +689,12 @@ FFmpeg version 4: libavdevice.so.58: cannot open shared object file: No such fil
 
 ```bash
 sudo apt update && sudo apt install -y ffmpeg
+```
+
+## version conflicts
+If any of above CLI commands don't work, remove `.venv` and `uv sync` again.
+
+```bash
+rm -rf .venv/
+uv sync
 ```

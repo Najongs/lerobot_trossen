@@ -23,6 +23,7 @@ import mujoco.viewer
 import numpy as np
 from omegaconf import DictConfig
 
+from trossen_ai_sim.core.base_kinematics import quat_to_yaw
 from trossen_ai_sim.core.constants import (
     ASSETS_DIR,
     MB_ACTION_DIM,
@@ -73,18 +74,18 @@ def main(cfg: DictConfig) -> None:
     task_name = Path(cfg.tasks.xml).stem
 
     if robot_type == "mobile":
-        from trossen_ai_sim.sim.mujoco_mobile import MobileAISim
+        from trossen_ai_sim.sim.mujoco_mobile import MuJoCoMobileAI
         from trossen_ai_sim.teleop.teleop_mobile import MobileTeleopController
-        sim = MobileAISim(model_path=str(ASSETS_DIR / cfg.tasks.xml))
+        sim = MuJoCoMobileAI(model_path=str(ASSETS_DIR / cfg.tasks.xml))
         teleop = MobileTeleopController()
         action_dim = MB_ACTION_DIM
         camera_names = MB_CAMERA_NAMES
         joint_names = MB_JOINT_NAMES
         show_cameras = _show_cameras_horizontal
     elif robot_type == "stationary":
-        from trossen_ai_sim.sim.mujoco_stationary import StationaryAISim
+        from trossen_ai_sim.sim.mujoco_stationary import MuJoCoStationaryAI
         from trossen_ai_sim.teleop.teleop_stationary import StationaryTeleopController
-        sim = StationaryAISim(model_path=str(ASSETS_DIR / cfg.tasks.xml))
+        sim = MuJoCoStationaryAI(model_path=str(ASSETS_DIR / cfg.tasks.xml))
         teleop = StationaryTeleopController()
         action_dim = ST_ACTION_DIM
         camera_names = ST_CAMERA_NAMES
@@ -95,6 +96,13 @@ def main(cfg: DictConfig) -> None:
             f"Unknown robot type: '{robot_type}'. Choose 'mobile' or 'stationary'.")
 
     sim.load_keyframe("home")
+
+    # randomize object properties
+    if hasattr(cfg.tasks, "objects"):
+        from trossen_ai_sim.core.sampling import sample_pose
+        for obj_name, obj_cfg in cfg.tasks.objects.items():
+            if hasattr(obj_cfg, "pose"):
+                sim.set_object_pose(obj_name, sample_pose(obj_cfg.pose))
 
     images = sim.render_cameras()
     for name, img in images.items():
@@ -161,7 +169,7 @@ def main(cfg: DictConfig) -> None:
             viewer.cam.distance = 1.2
             viewer.cam.elevation = -35.0
             viewer.cam.azimuth = 0.0
-        else:
+        elif robot_type == "stationary":
             teleop_cam_id = -1
             for _cam_name in ("teleoperator_pov", "cam_high"):
                 teleop_cam_id = mujoco.mj_name2id(
@@ -198,11 +206,8 @@ def main(cfg: DictConfig) -> None:
                         viewer.cam.lookat[0] = base_pos[0]
                         viewer.cam.lookat[1] = base_pos[1]
                         viewer.cam.lookat[2] = base_pos[2] + 1.0
-                        qw, qx, qy, qz = sim.qpos[3:7]
-                        yaw = math.atan2(
-                            2.0 * (qw * qz + qx * qy),
-                            1.0 - 2.0 * (qy * qy + qz * qz),
-                        )
+                        qw, qx, qy, qz = sim.data.qpos[3:7]
+                        yaw = quat_to_yaw(qw, qx, qy, qz)
                         viewer.cam.azimuth = math.degrees(yaw)
 
                     texts = [(

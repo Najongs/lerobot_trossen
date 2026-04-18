@@ -1,5 +1,5 @@
 [project]
-name = "kiro-mobile-ai-sim"
+name = "trossen-ai-simulation"
 version = "0.1.0"
 description = "Trossen AI simulation workspace"
 # requires-python = ">=3.11"

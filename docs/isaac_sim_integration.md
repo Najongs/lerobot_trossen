@@ -104,10 +104,10 @@ MuJoCo 래퍼와 동일한 인터페이스를 Isaac Sim으로 구현:
 StationaryTeleopController (공통, 수정 없음)
          │
          ▼ action (14-D)
-┌─────────────────────┐     ┌─────────────────────┐
-│  StationaryAISim    │     │ IsaacStationaryAISim │
+┌─────────────────────┐     ┌──────────────────────┐
+│  MuJoCoStationaryAI │     │ IsaacStationaryAI    │
 │  (MuJoCo backend)   │     │  (Isaac Sim backend) │
-├─────────────────────┤     ├─────────────────────┤
+├─────────────────────┤     ├──────────────────────┤
 │ set_action(14-D)    │     │ set_action(14-D)     │
 │ step()              │     │ step()               │
 │ render_cameras()    │     │ render_cameras()     │
@@ -115,16 +115,16 @@ StationaryTeleopController (공통, 수정 없음)
 │ qpos (16-D)         │     │ qpos (16-D)          │
 │ dt                  │     │ dt                   │
 │ load_keyframe()     │     │ load_keyframe()      │
-└─────────────────────┘     └─────────────────────┘
+└─────────────────────┘     └──────────────────────┘
 ```
 
 ### 4.2 핵심 파일
 
-| 파일 | 역할 |
-|------|------|
-| `packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_stationary.py` | Isaac Sim 래퍼 |
-| `scripts/teleop_isaac_stationary.py` | Isaac 텔레옵 스크립트 |
-| `packages/trossen_ai_sim/src/trossen_ai_sim/core/constants.py` | Isaac DOF 매핑 상수 |
+| 파일                                                                 | 역할                  |
+| -------------------------------------------------------------------- | --------------------- |
+| `packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_stationary.py` | Isaac Sim 래퍼        |
+| `scripts/teleop_isaac.py`                                            | Isaac 텔레옵 스크립트 |
+| `packages/trossen_ai_sim/src/trossen_ai_sim/core/constants.py`       | Isaac DOF 매핑 상수   |
 
 ### 4.3 Joint Index 매핑
 
@@ -144,11 +144,11 @@ Isaac Sim (interleaved):
   DOF 14,15          = right gripper (L, R)
 ```
 
-`ST_ISAAC_TO_SEQUENTIAL` 배열로 변환:
+`ST_ISAAC_QPOS_SEQUENTIAL` 배열로 변환:
 
 ```python
-ST_ISAAC_TO_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
-# isaac_dof[ST_ISAAC_TO_SEQUENTIAL] → teleop이 기대하는 16-D sequential layout
+ST_ISAAC_QPOS_SEQUENTIAL = [0, 2, 4, 6, 8, 10, 12, 13, 1, 3, 5, 7, 9, 11, 14, 15]
+# isaac_dof[ST_ISAAC_QPOS_SEQUENTIAL] → teleop이 기대하는 16-D sequential layout
 ```
 
 ### 4.4 SimulationApp 제약
@@ -161,7 +161,7 @@ from isaacsim import SimulationApp
 simulation_app = SimulationApp({"headless": False})
 
 # 이후에 다른 import 가능
-from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAISim
+from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAI
 ```
 
 `isaac_stationary.py`에서는 모듈 레벨 `isaacsim` import를 하지 않고,
@@ -172,18 +172,19 @@ from trossen_ai_sim.sim.isaac_stationary import IsaacStationaryAISim
 ### 5.1 Isaac Sim 텔레옵 (Stationary AI)
 
 ```bash
-uv run python scripts/teleop_isaac_stationary.py
+uv run scripts/teleop_isaac.py
+uv run scripts/teleop_isaac.py record.enabled=true
 ```
 
 - Isaac Sim viewport에서 로봇 시각화
-- pygame 창에 포커스하여 조이스틱으로 조작
+- 조이스틱으로 조작
 - ESC로 종료
 
 ### 5.2 MuJoCo 텔레옵 (기존, 변경 없음)
 
 ```bash
-uv run python scripts/teleop_mujoco_stationary.py
-uv run python scripts/teleop_mujoco_stationary.py --record
+uv run scripts/teleop_mujoco.py robot=stationary
+uv run scripts/teleop_mujoco.py robot=stationary record.enabled=true
 ```
 
 ## 6. 알려진 이슈 / 경고
@@ -205,16 +206,38 @@ Client gpu.foundation.plugin has acquired [...] 100 times
 
 Isaac Sim 내부 캐싱 미최적화 경고. 동작에 영향 없음.
 
+### 6.3 `AttributeError: 'RigidPrim' object has no attribute 'set_world_pose'`
+
+**증상**: `set_object_pose()` 호출 시 크래시.
+
+**원인**: `isaacsim.core.experimental.prims`는 GPU 병렬 시뮬레이션을 위한 **배치 API**. 오브젝트 하나도 `(N, dim)` shape 텐서로 다뤄야 하기 때문에 단수형 `set_world_pose`는 없고 복수형 `set_world_poses`만 존재.
+
+**해결**: position `(1, 3)`, orientation `(1, 4)` shape으로 넘김.
+
+```python
+# Wrong
+obj.set_world_pose(position=pos, orientation=quat)
+
+# Correct
+obj.set_world_poses(
+    positions=pos.reshape(1, 3),
+    orientations=quat.reshape(1, 4),  # [w, x, y, z]
+)
+```
+
+`set_dof_positions`도 동일한 패턴 (`(1, N)` shape).
+
 ## 7. TODO
 
-| # | 작업 | 상태 |
-|---|------|------|
-| 1 | Isaac Sim Stationary AI 텔레옵 | ✅ 완료 |
-| 2 | Isaac Sim + LeRobot 의존성 통합 | ✅ 완료 (`lerobot==0.4.1`) |
-| 3 | Isaac Sim 카메라 렌더링 | 미구현 (`render_cameras()` → 빈 dict) |
-| 4 | Isaac Sim + LeRobot 데이터 수집 | 카메라 구현 후 진행 |
-| 5 | Isaac Sim Mobile AI 래퍼 | 미구현 |
-| 6 | Gymnasium 환경 Isaac 백엔드 | 미구현 |
+| #   | 작업                            | 상태                       |
+| --- | ------------------------------- | -------------------------- |
+| 1   | Isaac Sim Stationary AI 텔레옵  | ✅ 완료                     |
+| 2   | Isaac Sim + LeRobot 의존성 통합 | ✅ 완료 (`lerobot==0.4.1`)  |
+| 3   | Isaac Sim 카메라 렌더링         | ✅ 완료                     |
+| 4   | Isaac Sim + LeRobot 데이터 수집 | ✅ 완료                     |
+| 5   | Isaac Sim 오브젝트 랜덤화       | ✅ 완료 (`set_object_pose`) |
+| 6   | Isaac Sim Mobile AI 래퍼        | 미구현                     |
+| 7   | Gymnasium 환경 Isaac 백엔드     | 미구현                     |
 
 ## 8. LeRobot 의존성 통합
 
@@ -222,10 +245,10 @@ Isaac Sim 내부 캐싱 미최적화 경고. 동작에 영향 없음.
 
 Isaac Sim(`isaacsim==5.1.0`)과 LeRobot 최신 버전(`>=0.5.0`)은 같은 Python 환경에 설치 불가하다.
 
-| 항목 | Isaac Sim 요구사항 | LeRobot ≥0.5.0 요구사항 |
-|------|-------------------|------------------------|
-| Python | `==3.11.*` | `>=3.12` |
-| numpy | `==1.26.0` | `>=2.0.0,<2.3.0` |
+| 항목   | Isaac Sim 요구사항 | LeRobot ≥0.5.0 요구사항 |
+| ------ | ------------------ | ----------------------- |
+| Python | `==3.11.*`         | `>=3.12`                |
+| numpy  | `==1.26.0`         | `>=2.0.0,<2.3.0`        |
 
 초기에는 `lerobot_env/`를 별도 uv 프로젝트로 분리했으나, Isaac Sim teleop 시 LeRobot dataset recording이 불가능해 프로젝트 목적을 달성할 수 없었다.
 

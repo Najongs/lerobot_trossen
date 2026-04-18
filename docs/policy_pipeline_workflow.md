@@ -19,12 +19,12 @@ Stationary AI 플랫폼에서 먼저 전체 파이프라인(데이터 수집 →
 
 ### 프레임워크 역할 분담
 
-| 역할 | 프레임워크 | 설명 |
-|------|-----------|------|
-| 데이터 수집 + 저장 | **LeRobot** | teleop 녹화, LeRobotDataset (parquet + video) |
-| 학습 (PI0 fine-tuning) | **OpenPI** | JAX 기반 학습, checkpoint 관리 |
-| 추론 서빙 | **OpenPI** | WebSocket 서버-클라이언트 아키텍처 |
-| Sim 평가 | **gym_trossen_ai** | Gymnasium 환경에서 policy rollout |
+| 역할                   | 프레임워크         | 설명                                          |
+| ---------------------- | ------------------ | --------------------------------------------- |
+| 데이터 수집 + 저장     | **LeRobot**        | teleop 녹화, LeRobotDataset (parquet + video) |
+| 학습 (PI0 fine-tuning) | **OpenPI**         | JAX 기반 학습, checkpoint 관리                |
+| 추론 서빙              | **OpenPI**         | WebSocket 서버-클라이언트 아키텍처            |
+| Sim 평가               | **gym_trossen_ai** | Gymnasium 환경에서 policy rollout             |
 
 ---
 
@@ -45,7 +45,7 @@ Stationary AI 플랫폼에서 먼저 전체 파이프라인(데이터 수집 →
 
 공유 상수 (GRIPPER_OPEN/CLOSE, IK params, JOINT_LIMITS, CAMERA_WIDTH/HEIGHT/FPS)는 그대로 재사용.
 
-### 1.2 StationaryAISim 클래스
+### 1.2 MuJoCoStationaryAI 클래스
 
 파일: `packages/trossen_ai_sim/src/trossen_ai_sim/sim/mujoco_stationary.py`
 
@@ -73,7 +73,7 @@ TeleopController에서 base 키보드 제어 제거:
 
 `teleop_mujoco_mobile.py`와 동일 구조, 차이점:
 
-- StationaryAISim + StationaryTeleopController 사용
+- MuJoCoStationaryAI + StationaryTeleopController 사용
 - 카메라 4개 뷰포트 (2x2 그리드)
 - `--record` 옵션으로 LeRobot 데이터셋 녹화
 - 기본 repo-id: `trossen/stationary_ai_teleop`
@@ -280,51 +280,51 @@ Sim에서 검증된 policy를 실제 로봇에 배포.
 
 ## 작업 우선순위 요약
 
-| 순서 | 작업 | 의존성 | 예상 난이도 |
-|------|------|--------|------------|
-| **1** | Phase 1: Stationary teleop 환경 구축 | 없음 | 중 |
-| **2** | Phase 2: 데이터 수집 (50+ 에피소드) | Phase 1 | 저 (수작업) |
-| **3** | Phase 3: OpenPI fine-tuning | Phase 2 | 상 |
-| **4** | Phase 4: Sim 추론 평가 | Phase 3 | 중 |
-| **5** | Phase 5: Mobile AI 확장 | Phase 4 | 중 |
-| **6** | Phase 6: HW 통합 | Phase 5 | 상 |
+| 순서  | 작업                                 | 의존성  | 예상 난이도 |
+| ----- | ------------------------------------ | ------- | ----------- |
+| **1** | Phase 1: Stationary teleop 환경 구축 | 없음    | 중          |
+| **2** | Phase 2: 데이터 수집 (50+ 에피소드)  | Phase 1 | 저 (수작업) |
+| **3** | Phase 3: OpenPI fine-tuning          | Phase 2 | 상          |
+| **4** | Phase 4: Sim 추론 평가               | Phase 3 | 중          |
+| **5** | Phase 5: Mobile AI 확장              | Phase 4 | 중          |
+| **6** | Phase 6: HW 통합                     | Phase 5 | 상          |
 
 ## 핵심 파일 목록
 
-### Phase 1 — 생성/수정 (kiro-mobile-ai-sim repo)
+### Phase 1 — 생성/수정 (trossen-ai-simulation repo)
 
-| 파일 | 작업 |
-|------|------|
-| `core/constants.py` | ST_* 상수 추가 |
-| `sim/mujoco_stationary.py` | StationaryAISim 클래스 |
-| `teleop/teleop_stationary.py` | StationaryTeleopController 클래스 |
-| `scripts/teleop_mujoco_stationary.py` | 메인 teleop 스크립트 |
-| `assets/mjcf/stationary_ai/stationary_ai_transfer_cube.xml` | keyframe name 추가 |
+| 파일                                                        | 작업                              |
+| ----------------------------------------------------------- | --------------------------------- |
+| `core/constants.py`                                         | ST_* 상수 추가                    |
+| `sim/mujoco_stationary.py`                                  | MuJoCoStationaryAI 클래스         |
+| `teleop/teleop_stationary.py`                               | StationaryTeleopController 클래스 |
+| `scripts/teleop_mujoco_stationary.py`                       | 메인 teleop 스크립트              |
+| `assets/mjcf/stationary_ai/stationary_ai_transfer_cube.xml` | keyframe name 추가                |
 
 ### Phase 3-4 — 생성/수정 (openpi repo)
 
-| 파일 | 작업 |
-|------|------|
-| `src/openpi/policies/stationary_ai_policy.py` | input/output transforms |
-| `src/openpi/training/config.py` | training config 추가 |
-| `scripts/serve_policy.py` | STATIONARY_AI_SIM env 등록 |
-| `examples/stationary_ai_sim/` | sim client + eval 스크립트 |
+| 파일                                          | 작업                       |
+| --------------------------------------------- | -------------------------- |
+| `src/openpi/policies/stationary_ai_policy.py` | input/output transforms    |
+| `src/openpi/training/config.py`               | training config 추가       |
+| `scripts/serve_policy.py`                     | STATIONARY_AI_SIM env 등록 |
+| `examples/stationary_ai_sim/`                 | sim client + eval 스크립트 |
 
 ### 재사용 (변경 없음)
 
-| 파일 | 용도 |
-|------|------|
-| `core/ik.py` | ArmIK (Pinocchio DLS IK) |
-| `core/orientation.py` | 쿼터니언 유틸 |
-| `data/recorder.py` | LeRobot Recorder |
+| 파일                  | 용도                     |
+| --------------------- | ------------------------ |
+| `core/ik.py`          | ArmIK (Pinocchio DLS IK) |
+| `core/orientation.py` | 쿼터니언 유틸            |
+| `data/recorder.py`    | LeRobot Recorder         |
 
 ## Mobile vs Stationary 비교
 
-| | Mobile AI | Stationary AI |
-|---|-----------|---------------|
-| Action dim | 16 (2 base + 14 arm/grip) | 14 (arm/grip only) |
-| MuJoCo ctrl dim | 19 (3 base + 16 arm/grip) | 16 (arm/grip only) |
-| Qpos offset | base=qpos[0:3], arms=qpos[3:] | arms=qpos[0:] |
-| Cameras | 3 (top, left_wrist, right_wrist) | 4 (top, bottom, left_wrist, right_wrist) |
-| Base kinematics | body_to_world / world_to_body | 없음 |
-| Teleop base input | 키보드 화살표 | 없음 |
+|                   | Mobile AI                        | Stationary AI                            |
+| ----------------- | -------------------------------- | ---------------------------------------- |
+| Action dim        | 16 (2 base + 14 arm/grip)        | 14 (arm/grip only)                       |
+| MuJoCo ctrl dim   | 19 (3 base + 16 arm/grip)        | 16 (arm/grip only)                       |
+| Qpos offset       | base=qpos[0:3], arms=qpos[3:]    | arms=qpos[0:]                            |
+| Cameras           | 3 (top, left_wrist, right_wrist) | 4 (top, bottom, left_wrist, right_wrist) |
+| Base kinematics   | body_to_world / world_to_body    | 없음                                     |
+| Teleop base input | 키보드 화살표                    | 없음                                     |

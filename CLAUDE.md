@@ -20,19 +20,21 @@ uv sync --extra dev --extra test
 
 ```bash
 # Teleoperation (MuJoCo)
-uv run scripts/teleop_mujoco.py                              # Mobile AI
-uv run scripts/teleop_mujoco.py robot=stationary             # Stationary AI
+uv run scripts/teleop_mujoco.py                                        # Stationary AI (default)
+uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube             # Mobile AI
 
 # Teleoperation + data collection (MuJoCo)
 uv run scripts/teleop_mujoco.py record.enabled=true
-uv run scripts/teleop_mujoco.py robot=stationary record.enabled=true
+uv run scripts/teleop_mujoco.py tasks=mobile_transfer_cube record.enabled=true
 
 # Teleoperation (Isaac Sim)
-uv run scripts/teleop_isaac_stationary.py
+uv run scripts/teleop_isaac.py                                         # Stationary AI (default)
+uv run scripts/teleop_isaac.py tasks=mobile_transfer_cube              # Mobile AI
 
 # Dataset sync with HuggingFace Hub
-uv run scripts/push_dataset.py --repo-id <hf-user>/<dataset> --root data/<dataset>
-uv run scripts/pull_dataset.py --repo-id <hf-user>/<dataset> --root data/<dataset>
+# Note: root must be the dataset directory itself (data/<hf-user>/<dataset>)
+uv run scripts/push_dataset.py --repo-id <hf-user>/<dataset> --root data/<hf-user>/<dataset>
+uv run scripts/pull_dataset.py --repo-id <hf-user>/<dataset> --root data/<hf-user>/<dataset>
 
 # Policy training (via LeRobot)
 uv run python -m lerobot.scripts.lerobot_train \
@@ -74,10 +76,10 @@ Policy evaluation ← lerobot_eval ← Training (ACT/PI0/Diffusion) ← lerobot_
 
 Two robot platforms with distinct action/observation dimensions:
 
-| Platform | Action Dim | MuJoCo Ctrl Dim | Cameras |
-|----------|-----------|-----------------|---------|
-| Mobile AI | 16D (2 base + 6+1 left + 6+1 right) | 19D | 3 (top, left wrist, right wrist) |
-| Stationary AI | 14D (6+1 left + 6+1 right) | 17D | 4 |
+| Platform      | Action Dim                          | MuJoCo Ctrl Dim | Cameras                          |
+| ------------- | ----------------------------------- | --------------- | -------------------------------- |
+| Mobile AI     | 16D (2 base + 6+1 left + 6+1 right) | 19D             | 3 (top, left wrist, right wrist) |
+| Stationary AI | 14D (6+1 left + 6+1 right)          | 17D             | 4                                |
 
 **Naming convention in `constants.py`:** Mobile AI uses bare names (`MB_ACTION_DIM`, `IDX_*`, `MJ_IDX_*`); Stationary AI uses `ST_` prefix (`ST_ACTION_DIM`, `ST_IDX_*`, `ST_MJ_IDX_*`).
 
@@ -86,11 +88,13 @@ Two robot platforms with distinct action/observation dimensions:
 Source root: `packages/trossen_ai_sim/src/trossen_ai_sim/`
 
 - **`core/constants.py`** — Central hub: action/state dimensions, joint index slices, camera params, file paths. **Always check here first** when working with action vectors or joint indices.
+- **`core/sampling.py`** — Task-agnostic sampling functions (`sample_pose`). Reads euler angles from Hydra task config, outputs `[x, y, z, qx, qy, qz, qw]` (Pinocchio convention).
+- **`core/orientation.py`** — Quaternion/rotation utilities. All quaternions use `[x, y, z, w]` (Pinocchio/ROS convention).
 - **`core/ik.py`** — Inverse kinematics via Pinocchio (uses URDF at `assets/urdf/wxai_base.urdf`)
 - **`core/base_kinematics.py`** — Body-to-world transforms for the mobile base
-- **`sim/mujoco_mobile.py`** — `MobileAISim`: converts 16D actions → 19D MuJoCo ctrl, renders cameras
-- **`sim/mujoco_stationary.py`** — `StationaryAISim`: fixed-base variant
-- **`sim/isaac_*.py`** — Isaac Sim variants (requires `isaacsim==5.1.0` from NVIDIA PyPI)
+- **`sim/mujoco_mobile.py`** — `MuJoCoMobileAI`: converts 16D actions → 19D MuJoCo ctrl, renders cameras
+- **`sim/mujoco_stationary.py`** — `MuJoCoStationaryAI`: fixed-base variant. Exposes `set_object_pose(name, pose)`.
+- **`sim/isaac_*.py`** — Isaac Sim variants (requires `isaacsim==5.1.0` from NVIDIA PyPI). Exposes `set_object_pose(name, pose)`.
 - **`teleop/teleop_mobile.py`** — `MobileTeleopController`: PS3 gamepad + keyboard → action vectors
 - **`data/recorder.py`** — Wraps `LeRobotDataset` for trajectory recording; `make_features()` builds the feature schema
 
@@ -101,7 +105,6 @@ Source root: `packages/gym_trossen_ai/src/gym_trossen_ai/`
 - **`env.py`** — `MobileAiEnv` and `StationaryAiEnv` (Gymnasium-compliant). Observation types: `pixels`, `state`, `pixels_agent_pos`, `pixels_agent_pos_base_vel`. Wraps `dm_control` physics underneath.
 - **`tasks/sim_mobile.py`** — Transfer cube task for Mobile AI; defines `BOX_POSE` and reward
 - **`tasks/sim_stationary.py`** — Transfer cube task for Stationary AI
-- **`lerobot_plugin/`** — Registration and config hooks for LeRobot training framework
 
 Registered Gymnasium environments:
 - `gym_trossen_ai/MobileAiTransferCube-v0`
@@ -109,9 +112,10 @@ Registered Gymnasium environments:
 
 ### Assets
 
-- `assets/mjcf/` — MuJoCo XML models. Task-specific models (e.g. `mobile_ai_transfer_cube.xml`) include object props and cameras.
+- `assets/tasks/` — Task MJCF/USD files (robot + scene + objects). Object names here must match YAML task config keys.
+- `assets/robots/` — Robot MJCF/USD models (mobile_ai, stationary_ai, wxai)
+- `assets/scenes/` — Background scene files (lighting, floor)
 - `assets/urdf/` — URDF for Pinocchio IK (not used by MuJoCo directly)
-- `assets/usd/` — USD models for Isaac Sim
 
 ### LeRobot Integration
 
@@ -125,4 +129,4 @@ Isaac Sim (`isaacsim==5.1.0`) is installed from the NVIDIA PyPI index (`https://
 
 ### Control Timing
 
-`DT = 0.02s` (50 Hz control loop). This differs from MuJoCo's internal physics timestep (`model.opt.timestep`).
+`GYM_DT = 0.02s` (50 Hz control loop). This differs from MuJoCo's internal physics timestep (`model.opt.timestep`).

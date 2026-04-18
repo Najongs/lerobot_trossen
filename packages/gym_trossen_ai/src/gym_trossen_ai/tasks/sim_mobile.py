@@ -1,6 +1,7 @@
 # Originally derived from gym-aloha (https://github.com/huggingface/gym-aloha)
 # Copyright 2024 The Hugging Face team. Licensed under Apache License 2.0.
 # Modified for Trossen AI platform by [Jeongwoo Hong / KIRO].
+# TODO: modify mobile ai dimensions
 
 import collections
 
@@ -9,17 +10,17 @@ from dm_control.suite import base
 
 # import constants from gym_mobile_aloha package
 # from trossen_ai_sim.core.constants import (
-#     DT,
-#     START_ROBOT_POSE,
-#     START_ARM_POSE,
+#     GYM_DT,
+#     MB_MUJOCO_HOME_POSE,
+#     ST_MUJOCO_HOME_POSE,
 #     normalize_puppet_gripper_position,
 #     normalize_puppet_gripper_velocity,
 #     unnormalize_puppet_gripper_position,
 # )
 from trossen_ai_sim.core.constants import (
-    DT,
-    START_ROBOT_POSE,
-    START_ARM_POSE,
+    GYM_DT,
+    MB_MUJOCO_HOME_POSE,
+    ST_MUJOCO_HOME_POSE,
     normalize_gripper,
     normalize_gripper_vel,
     unnormalize_gripper,
@@ -70,7 +71,7 @@ class MobileBimanualWidowXTask(base.Task):
         normalized_left_gripper_action = action[6]
         normalized_right_gripper_action = action[13]
         base_action = action[14:16]  # linear velocity + angular velocity
-        theta_des = action[15] * DT  # TODO: Check if this is correct
+        theta_des = action[15] * GYM_DT  # TODO: Check if this is correct
         base_action_world = np.array(body_to_world(
             base_action[0], base_action[1], theta_des))
 
@@ -190,12 +191,12 @@ class MobileTransferCubeTask(MobileBimanualWidowXTask):
         # reset qpos, control and box position
         with physics.reset_context():
             # TODO: Check if this is correct
-            # physics.named.data.qpos[0:3] = START_BASE_POSE
-            # physics.named.data.qpos[3:19] = START_ARM_POSE
-            physics.named.data.qpos[:19] = START_ROBOT_POSE
+            # physics.named.data.qpos[0:3] = MUJOCO_BASE_HOME_POSE
+            # physics.named.data.qpos[3:19] = ST_MUJOCO_HOME_POSE
+            physics.named.data.qpos[:19] = MB_MUJOCO_HOME_POSE
             base_ctrl_init = np.array([0.0, 0.0, 0.0])
             np.copyto(physics.data.ctrl[0:3], base_ctrl_init)
-            np.copyto(physics.data.ctrl[3:19], START_ARM_POSE)
+            np.copyto(physics.data.ctrl[3:19], ST_MUJOCO_HOME_POSE)
             assert BOX_POSE[0] is not None
             physics.named.data.qpos[-7:] = BOX_POSE[0]
             # print(f"{BOX_POSE=}")

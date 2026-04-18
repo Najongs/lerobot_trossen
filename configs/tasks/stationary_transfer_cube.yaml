@@ -1,3 +1,14 @@
 robot: stationary
 # name: transfer_cube
 xml: tasks/stationary_transfer_cube.xml  # relative path w.r.t `assets/`
+usd: tasks/stationary_transfer_cube.usd
+
+objects:
+  cube:
+    pose:
+      x: [-0.10, 0.10]      # sampled
+      y: [-0.10, 0.10]      # sampled
+      z: 0.025              # fixed
+      roll: 0.0             # fixed
+      pitch: 0.0            # fixed
+      yaw: [-0.349, 0.349]  # sampled

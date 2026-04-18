@@ -12,13 +12,13 @@ Trossen Mobile AI 플랫폼의 시뮬레이션 teleop 파이프라인 구축 및
 
 ### 2.1 관련 Repo 현황
 
-| Repo | 역할 | 핵심 의존 | Action Space |
-|------|------|----------|-------------|
-| **kiro-mobile-ai-sim** | MuJoCo teleop + LeRobot 데이터 수집 | ROS2, MuJoCo, Pinocchio | 16D |
-| **gym-mobile-aloha** | Gymnasium 환경 (policy 평가용) | MuJoCo, dm-control, gymnasium | 16D |
-| **trossen_ai_isaac** | Isaac Sim/Lab 환경 + RL 학습 | Isaac Sim 5.1, Isaac Lab | 단일 팔 6D만 teleop 지원 |
-| **lerobot_trossen** | LeRobot용 Trossen HW 플러그인 | trossen_arm, trossen_slate, lerobot≥0.4 | 16D |
-| **lerobot** (upstream) | 프레임워크 본체 (학습, 데이터, HW 추상화) | PyTorch, HF Hub, draccus | - |
+| Repo                      | 역할                                      | 핵심 의존                               | Action Space             |
+| ------------------------- | ----------------------------------------- | --------------------------------------- | ------------------------ |
+| **trossen-ai-simulation** | MuJoCo teleop + LeRobot 데이터 수집       | ROS2, MuJoCo, Pinocchio                 | 16D                      |
+| **gym-mobile-aloha**      | Gymnasium 환경 (policy 평가용)            | MuJoCo, dm-control, gymnasium           | 16D                      |
+| **trossen_ai_isaac**      | Isaac Sim/Lab 환경 + RL 학습              | Isaac Sim 5.1, Isaac Lab                | 단일 팔 6D만 teleop 지원 |
+| **lerobot_trossen**       | LeRobot용 Trossen HW 플러그인             | trossen_arm, trossen_slate, lerobot≥0.4 | 16D                      |
+| **lerobot** (upstream)    | 프레임워크 본체 (학습, 데이터, HW 추상화) | PyTorch, HF Hub, draccus                | -                        |
 
 ### 2.2 공통 Action Space (16D)
 
@@ -47,7 +47,7 @@ Leader arm의 gravity compensation 모드에서 사람이 직접 관절을 움�
 
 - base velocity: robot의 odometry를 passive recording (shared state)
 
-#### Sim Teleop (kiro-mobile-ai-sim)
+#### Sim Teleop (trossen-ai-simulation)
 
 키보드로 base velocity, 조이스틱으로 EE twist를 입력하고 IK solver로 joint position을 계산:
 
@@ -80,12 +80,12 @@ Se3Keyboard/Gamepad/SpaceMouse → 6D tensor
 
 HW와 Sim의 teleop 방식이 다르기 때문에, 같은 EE 궤적을 의도하더라도 joint-space trajectory의 분포가 다를 수 있음:
 
-| 특성 | HW (leader arm) | Sim (joystick + IK) |
-|------|-----------------|---------------------|
-| 입력 modality | 관절 직접 조작 | task-space twist → IK 변환 |
-| 조작 특성 | 사람 팔의 자연스러운 움직임 | joystick 제어의 불연속적 입력 |
-| Redundancy resolution | 사람이 무의식적으로 결정 | IK solver의 DLS 특성에 의존 |
-| Singularity 처리 | 사람이 자연스럽게 피함 | damping으로 속도 감소 |
+| 특성                  | HW (leader arm)             | Sim (joystick + IK)           |
+| --------------------- | --------------------------- | ----------------------------- |
+| 입력 modality         | 관절 직접 조작              | task-space twist → IK 변환    |
+| 조작 특성             | 사람 팔의 자연스러운 움직임 | joystick 제어의 불연속적 입력 |
+| Redundancy resolution | 사람이 무의식적으로 결정    | IK solver의 DLS 특성에 의존   |
+| Singularity 처리      | 사람이 자연스럽게 피함      | damping으로 속도 감소         |
 
 ### 3.2 IK Solver 통일이 필요한가?
 
@@ -170,11 +170,11 @@ Sim에서 randomize 가능한 요소:
 
 ### 4.3 벤치마크 계획
 
-| 실험 | 학습 데이터 | 평가 환경 | 목적 |
-|------|-----------|----------|------|
-| ① HW only | HW 데이터 | 실제 HW | baseline |
-| ② Sim pretrain → HW finetune | Sim → HW | 실제 HW | sim 데이터 가치 검증 |
-| ③ Co-training | Sim + HW 혼합 | 실제 HW | 혼합 학습 효과 |
+| 실험                         | 학습 데이터   | 평가 환경 | 목적                 |
+| ---------------------------- | ------------- | --------- | -------------------- |
+| ① HW only                    | HW 데이터     | 실제 HW   | baseline             |
+| ② Sim pretrain → HW finetune | Sim → HW      | 실제 HW   | sim 데이터 가치 검증 |
+| ③ Co-training                | Sim + HW 혼합 | 실제 HW   | 혼합 학습 효과       |
 
 ## 5. 통합 Repo 구조
 
@@ -204,13 +204,13 @@ kiro-mobile-ai/                          # 새 repo (uv workspace)
 │   ├── kiro-sim-mujoco/                 # MuJoCo simulation backend
 │   │   ├── pyproject.toml               # deps: mujoco>=3.0, kiro-core
 │   │   └── src/kiro_sim_mujoco/
-│   │       ├── sim.py                   # MobileAISim
+│   │       ├── sim.py                   # MuJoCoMobileAI
 │   │       └── cameras.py
 │   │
 │   ├── kiro-sim-isaac/                  # Isaac Sim simulation backend
 │   │   ├── pyproject.toml               # deps: kiro-core
 │   │   └── src/kiro_sim_isaac/
-│   │       ├── sim.py                   # IsaacMobileAISim
+│   │       ├── sim.py                   # IsaacMobileAI
 │   │       └── cameras.py
 │   │
 │   ├── kiro-teleop/                     # 입력 장치 (keyboard, gamepad)
@@ -300,8 +300,8 @@ World frame → Body frame (observation):
 
 ### 6.4 카메라 구성
 
-| 카메라 | 해상도 | 위치 | 용도 |
-|--------|--------|------|------|
-| top_cam | 320x180 | mobile base 상단 | 전체 workspace 관찰 |
-| cam_left_wrist | 320x180 | left link_6 | left gripper 근접 관찰 |
-| cam_right_wrist | 320x180 | right link_6 | right gripper 근접 관찰 |
+| 카메라          | 해상도  | 위치             | 용도                    |
+| --------------- | ------- | ---------------- | ----------------------- |
+| top_cam         | 320x180 | mobile base 상단 | 전체 workspace 관찰     |
+| cam_left_wrist  | 320x180 | left link_6      | left gripper 근접 관찰  |
+| cam_right_wrist | 320x180 | right link_6     | right gripper 근접 관찰 |

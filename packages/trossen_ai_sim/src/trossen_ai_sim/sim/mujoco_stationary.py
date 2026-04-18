@@ -14,9 +14,19 @@ from trossen_ai_sim.core.constants import (
     ST_IDX_LEFT_GRIP,
     ST_IDX_RIGHT_ARM,
     ST_IDX_RIGHT_GRIP,
+    ST_MUJOCO_QPOS_LEFT_ARM,
+    ST_MUJOCO_QPOS_LEFT_GRIP_L,
+    ST_MUJOCO_QPOS_RIGHT_ARM,
+    ST_MUJOCO_QPOS_RIGHT_GRIP_L,
+    ST_MUJOCO_QPOS_SEQUENTIAL,
+    ST_MUJOCO_CTRL_LEFT_ARM,
+    ST_MUJOCO_CTRL_LEFT_GRIP,
+    ST_MUJOCO_CTRL_RIGHT_ARM,
+    ST_MUJOCO_CTRL_RIGHT_GRIP,
 )
 
-class StationaryAISim:
+
+class MuJoCoStationaryAI:
     """MuJoCo simulation wrapper for Trossen Stationary AI.
 
     Handles:
@@ -27,6 +37,7 @@ class StationaryAISim:
     """
 
     # * ----- Constructor --------------------------------------------------------------------------
+
     def __init__(self, model_path: str):
         self._model = mujoco.MjModel.from_xml_path(str(model_path))
         self._data = mujoco.MjData(self._model)
@@ -39,6 +50,7 @@ class StationaryAISim:
             self._model, CAMERA_HEIGHT, CAMERA_WIDTH)
 
     # * ----- Getters ------------------------------------------------------------------------------
+
     @property
     def model(self) -> mujoco.MjModel:
         """MuJoCo model (needed by mujoco API calls and viewer)."""
@@ -51,12 +63,16 @@ class StationaryAISim:
 
     @property
     def qpos(self) -> np.ndarray:
-        """Current joint positions (view into MuJoCo data)."""
-        return self._data.qpos
+        """Current 16-D joint positions in sequential layout (teleop-compatible, matched to URDF).
+
+        Layout: [left_arm(6), left_grip_L, left_grip_R,
+            right_arm(6), right_grip_L, right_grip_R]
+        """
+        return self._data.qpos[ST_MUJOCO_QPOS_SEQUENTIAL]
 
     @property
     def dt(self) -> float:
-        """Simulation timestep."""
+        """Physics timestep in seconds."""
         return self._model.opt.timestep
 
     @property
@@ -65,6 +81,7 @@ class StationaryAISim:
         return self._observation.copy()
 
     # * ----- Methods (Public) ---------------------------------------------------------------------
+
     def load_keyframe(self, name: str = "home") -> None:
         """Reset to a named keyframe defined in the MJCF.
 
@@ -88,25 +105,39 @@ class StationaryAISim:
 
     def render_cameras(self) -> dict[str, np.ndarray]:
         """Render all cameras and return RGB images."""
-        images = {}
+        images: dict[str, np.ndarray] = {}
         for name in ST_CAMERA_NAMES:
             self._renderer.update_scene(self._data, camera=name)
             images[name] = self._renderer.render().copy()
         return images
 
-    # * ----- Methods (Internal) -------------------------------------------------------------------
+    def set_object_pose(self, name: str, pose: np.ndarray) -> None:
+        """Set object free-joint pose.
+
+        Args:
+            name: Free joint name in the MJCF (e.g. "red_box_joint").
+            pose: [x, y, z, qx, qy, qz, qw] (Pinocchio convention).
+        """
+        pos = pose[:3]
+        qx, qy, qz, qw = pose[3:]
+        # MuJoCo free joint qpos: [x, y, z, qw, qx, qy, qz]
+        self._data.joint(name).qpos[:] = [*pos, qw, qx, qy, qz]
+        mujoco.mj_forward(self._model, self._data)
+
+    # * ----- Methods (Private) --------------------------------------------------------------------
+
     def _action_to_ctrl(self) -> None:
         """Convert 14-D action -> 14-D MuJoCo ctrl (1:1 mapping).
 
         Gripper L/R carriages are linked by equality constraint, so one actuator suffices.
         """
         # Left arm + gripper (ctrl layout == action layout: direct pass-through)
-        self._mj_ctrl[ST_IDX_LEFT_ARM] = self._action[ST_IDX_LEFT_ARM]
-        self._mj_ctrl[ST_IDX_LEFT_GRIP] = self._action[ST_IDX_LEFT_GRIP]
+        self._mj_ctrl[ST_MUJOCO_CTRL_LEFT_ARM] = self._action[ST_IDX_LEFT_ARM]
+        self._mj_ctrl[ST_MUJOCO_CTRL_LEFT_GRIP] = self._action[ST_IDX_LEFT_GRIP]
 
         # Right arm + gripper
-        self._mj_ctrl[ST_IDX_RIGHT_ARM] = self._action[ST_IDX_RIGHT_ARM]
-        self._mj_ctrl[ST_IDX_RIGHT_GRIP] = self._action[ST_IDX_RIGHT_GRIP]
+        self._mj_ctrl[ST_MUJOCO_CTRL_RIGHT_ARM] = self._action[ST_IDX_RIGHT_ARM]
+        self._mj_ctrl[ST_MUJOCO_CTRL_RIGHT_GRIP] = self._action[ST_IDX_RIGHT_GRIP]
 
     def _state_to_obs(self) -> None:
         """Convert MuJoCo state -> 14-D observation.
@@ -114,20 +145,20 @@ class StationaryAISim:
         Arms: joint positions pass-through
         Grippers: raw position -> normalized [0, 1]
 
-        Qpos layout (no base):
+        MuJoCo qpos layout:
             qpos[0:6]   left arm joints
             qpos[6:8]   left gripper pair
             qpos[8:14]  right arm joints
             qpos[14:16] right gripper pair
         """
         # Left arm
-        self._observation[ST_IDX_LEFT_ARM] = self._data.qpos[0:6]
+        self._observation[ST_IDX_LEFT_ARM] = self._data.qpos[ST_MUJOCO_QPOS_LEFT_ARM]
         self._observation[ST_IDX_LEFT_GRIP] = (
-            self._data.qpos[6] - GRIPPER_CLOSE
+            self._data.qpos[ST_MUJOCO_QPOS_LEFT_GRIP_L] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
         # Right arm
-        self._observation[ST_IDX_RIGHT_ARM] = self._data.qpos[8:14]
+        self._observation[ST_IDX_RIGHT_ARM] = self._data.qpos[ST_MUJOCO_QPOS_RIGHT_ARM]
         self._observation[ST_IDX_RIGHT_GRIP] = (
-            self._data.qpos[14] - GRIPPER_CLOSE
+            self._data.qpos[ST_MUJOCO_QPOS_RIGHT_GRIP_L] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)

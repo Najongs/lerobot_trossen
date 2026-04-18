@@ -4,14 +4,14 @@ Python MuJoCo 텔레옵 시뮬레이션의 real-time 성능 최적화 과정을 
 
 ## 시스템 구성
 
-| 항목 | Mobile AI | Stationary AI |
-|------|-----------|---------------|
-| Physics timestep | 0.002s (500 Hz) | 0.002s (500 Hz) |
-| Camera FPS | 30 Hz | 30 Hz |
-| Camera 해상도 | 480×640 | 480×640 |
-| Camera 수 | 3대 | 4대 |
-| Scene 복잡도 | 낮음 (ground plane) | 높음 (33 mesh geoms) |
-| 뷰어 | FREE mode (base follow) | FIXED mode (teleoperator_pov) |
+| 항목             | Mobile AI               | Stationary AI                 |
+| ---------------- | ----------------------- | ----------------------------- |
+| Physics timestep | 0.002s (500 Hz)         | 0.002s (500 Hz)               |
+| Camera FPS       | 30 Hz                   | 30 Hz                         |
+| Camera 해상도    | 480×640                 | 480×640                       |
+| Camera 수        | 3대                     | 4대                           |
+| Scene 복잡도     | 낮음 (ground plane)     | 높음 (33 mesh geoms)          |
+| 뷰어             | FREE mode (base follow) | FIXED mode (teleoperator_pov) |
 
 ## 문제: Stationary AI 시뮬레이션이 ~1/3 real-time 속도
 
@@ -112,15 +112,15 @@ MJCF scene의 shadowmap 해상도를 낮춰서 렌더링 부하 감소.
 
 ### 비용 분석 (1초당)
 
-| 항목 | Before | After | 변화 |
-|------|--------|-------|------|
-| teleop | 1250ms (40%) | ~150ms (9%) | **-88%** |
-| physics | 250ms (3.5%) | 250ms (5%) | 변화없음 |
-| viewer | 1000ms (→500Hz) | ~160ms (→60Hz) | **-84%** |
-| camera | 1440ms (47%) | 1440ms (66%) | 변화없음 (유지) |
-| opencv | 180ms (6%) | 180ms (8%) | 변화없음 |
-| **합계** | **~3100ms/s** | **~2180ms/s** | **-30%** |
-| **ratio** | **0.33x** | **~0.45x** | 개선 |
+| 항목      | Before          | After          | 변화            |
+| --------- | --------------- | -------------- | --------------- |
+| teleop    | 1250ms (40%)    | ~150ms (9%)    | **-88%**        |
+| physics   | 250ms (3.5%)    | 250ms (5%)     | 변화없음        |
+| viewer    | 1000ms (→500Hz) | ~160ms (→60Hz) | **-84%**        |
+| camera    | 1440ms (47%)    | 1440ms (66%)   | 변화없음 (유지) |
+| opencv    | 180ms (6%)      | 180ms (8%)     | 변화없음        |
+| **합계**  | **~3100ms/s**   | **~2180ms/s**  | **-30%**        |
+| **ratio** | **0.33x**       | **~0.45x**     | 개선            |
 
 ### Real-time 한계
 
@@ -183,11 +183,11 @@ Mobile AI scene(가벼움)에서는 동작하지만, Stationary AI scene(heavy)�
 
 ## 관련 파일
 
-| 파일 | 역할 |
-|------|------|
-| `scripts/teleop_mujoco_stationary.py` | Stationary AI teleop 메인 스크립트 |
-| `scripts/teleop_mujoco_mobile.py` | Mobile AI teleop 메인 스크립트 |
-| `packages/.../sim/mujoco_stationary.py` | StationaryAISim (render_cameras 등) |
-| `packages/.../teleop/teleop_stationary.py` | StationaryTeleopController (IK 제어) |
-| `packages/.../core/ik.py` | ArmIK (Pinocchio DLS IK solver) |
-| `assets/mjcf/stationary_ai/scene.xml` | Scene 설정 (shadowsize 등) |
+| 파일                                       | 역할                                   |
+| ------------------------------------------ | -------------------------------------- |
+| `scripts/teleop_mujoco_stationary.py`      | Stationary AI teleop 메인 스크립트     |
+| `scripts/teleop_mujoco_mobile.py`          | Mobile AI teleop 메인 스크립트         |
+| `packages/.../sim/mujoco_stationary.py`    | MuJoCoStationaryAI (render_cameras 등) |
+| `packages/.../teleop/teleop_stationary.py` | StationaryTeleopController (IK 제어)   |
+| `packages/.../core/ik.py`                  | ArmIK (Pinocchio DLS IK solver)        |
+| `assets/mjcf/stationary_ai/scene.xml`      | Scene 설정 (shadowsize 등)             |

@@ -5,8 +5,8 @@ import numpy as np
 
 from trossen_ai_sim.core.constants import (
     MB_ACTION_DIM,
-    CAMERA_HEIGHT,
     MB_CAMERA_NAMES,
+    CAMERA_HEIGHT,
     CAMERA_WIDTH,
     GRIPPER_CLOSE,
     GRIPPER_OPEN,
@@ -17,14 +17,23 @@ from trossen_ai_sim.core.constants import (
     MB_IDX_LEFT_GRIP,
     MB_IDX_RIGHT_ARM,
     MB_IDX_RIGHT_GRIP,
-    MJ_QPOS_LEFT_ARM,
-    MJ_QPOS_LEFT_GRIP,
-    MJ_QPOS_RIGHT_ARM,
-    MJ_QPOS_RIGHT_GRIP,
+    MB_MUJOCO_QVEL_LEFT_WHEEL,
+    MB_MUJOCO_QVEL_RIGHT_WHEEL,
+    MB_MUJOCO_QPOS_LEFT_ARM,
+    MB_MUJOCO_QPOS_LEFT_GRIP_L,
+    MB_MUJOCO_QPOS_RIGHT_ARM,
+    MB_MUJOCO_QPOS_RIGHT_GRIP_L,
+    MB_MUJOCO_CTRL_BASE,
+    MB_MUJOCO_CTRL_LEFT_ARM,
+    MB_MUJOCO_CTRL_LEFT_GRIP,
+    MB_MUJOCO_CTRL_RIGHT_ARM,
+    MB_MUJOCO_CTRL_RIGHT_GRIP,
+    MB_MUJOCO_QPOS_ARM_SEQUENTIAL,
 )
-from trossen_ai_sim.core.base_kinematics import quat_to_yaw, world_to_body
+from trossen_ai_sim.core.base_kinematics import base_to_wheels, wheels_to_base
 
-class MobileAISim:
+
+class MuJoCoMobileAI:
     """MuJoCo simulation wrapper for Trossen Mobile AI.
 
     Handles:
@@ -59,12 +68,16 @@ class MobileAISim:
 
     @property
     def qpos(self) -> np.ndarray:
-        """Current joint positions (view into MuJoCo data)."""
-        return self._data.qpos
+        """Current 16-D 'arm' joint positions in sequential layout (simulator-agnostic).
+
+        Layout: [left_arm(6), left_grip_L, left_grip_R,
+                 right_arm(6), right_grip_L, right_grip_R]
+        """
+        return self._data.qpos[MB_MUJOCO_QPOS_ARM_SEQUENTIAL]
 
     @property
     def dt(self) -> float:
-        """Simulation timestep."""
+        """Physics timestep in seconds."""
         return self._model.opt.timestep
 
     @property
@@ -96,7 +109,7 @@ class MobileAISim:
 
     def render_cameras(self) -> dict[str, np.ndarray]:
         """Render all cameras and return RGB images."""
-        images = {}
+        images: dict[str, np.ndarray] = {}
         for name in MB_CAMERA_NAMES:
             self._renderer.update_scene(self._data, camera=name)
             images[name] = self._renderer.render().copy()
@@ -110,53 +123,50 @@ class MobileAISim:
         Arms: direct pass-through
         Grippers: single value (equality constraint links L/R carriages)
         """
-        # Base: differential drive  ω = (v ± w·L/2) / R
-        v_lin = self._action[MB_IDX_BASE][0]
-        v_ang = self._action[MB_IDX_BASE][1]
-        omega_left = (v_lin - v_ang * WHEEL_TRACK / 2.0) / WHEEL_RADIUS
-        omega_right = (v_lin + v_ang * WHEEL_TRACK / 2.0) / WHEEL_RADIUS
-        self._mj_ctrl[MB_IDX_BASE] = [omega_left, omega_right]
+        # Base action: (v, w) -> wheel angular velocities via differential drive
+        v, w = self._action[MB_IDX_BASE]
+        omega_left, omega_right = base_to_wheels(
+            v, w, WHEEL_RADIUS, WHEEL_TRACK)
+        self._mj_ctrl[MB_MUJOCO_CTRL_BASE] = [omega_left, omega_right]
 
-        # Left arm + gripper (ctrl layout == action layout: direct pass-through)
-        self._mj_ctrl[MB_IDX_LEFT_ARM] = self._action[MB_IDX_LEFT_ARM]
-        self._mj_ctrl[MB_IDX_LEFT_GRIP] = self._action[MB_IDX_LEFT_GRIP]
+        # Left arm + gripper
+        self._mj_ctrl[MB_MUJOCO_CTRL_LEFT_ARM] = self._action[MB_IDX_LEFT_ARM]
+        self._mj_ctrl[MB_MUJOCO_CTRL_LEFT_GRIP] = self._action[MB_IDX_LEFT_GRIP]
 
         # Right arm + gripper
-        self._mj_ctrl[MB_IDX_RIGHT_ARM] = self._action[MB_IDX_RIGHT_ARM]
-        self._mj_ctrl[MB_IDX_RIGHT_GRIP] = self._action[MB_IDX_RIGHT_GRIP]
+        self._mj_ctrl[MB_MUJOCO_CTRL_RIGHT_ARM] = self._action[MB_IDX_RIGHT_ARM]
+        self._mj_ctrl[MB_MUJOCO_CTRL_RIGHT_GRIP] = self._action[MB_IDX_RIGHT_GRIP]
 
     def _state_to_obs(self) -> None:
         """Convert MuJoCo state -> 16-D observation.
 
-        Base: freejoint world-frame qvel -> body-frame (v, w)
+        Base: wheel qvel -> body-frame (v, w) via inverse differential drive
         Arms: joint positions pass-through
         Grippers: raw position -> normalized [0, 1]
 
-        Qpos layout (freejoint model):
-            qpos[0:7]   freejoint (xyz + quat wxyz)
-            qpos[7]     left_wheel,  qpos[8] right_wheel
-            qpos[9:17]  caster joints (8 total)
+        MuJoCo qpos/qvel layout:
+            qvel[6]     left wheel
+            qvel[7]     right wheel
             qpos[17:23] left arm joints
-            qpos[24]    left gripper (left_carriage)
+            qpos[23:24] left gripper pair
             qpos[25:31] right arm joints
-            qpos[32]    right gripper (left_carriage)
+            qpos[31:33] right gripper pair
         """
-        # Base: world -> body  (freejoint: qvel[0:3]=linear, qvel[3:6]=angular)
-        vx, vy = self._data.qvel[0], self._data.qvel[1]
-        wz = self._data.qvel[5]
-        qw, qx, qy, qz = self._data.qpos[3:7]
-        theta = quat_to_yaw(qw, qx, qy, qz)
-        v, w = world_to_body(vx, vy, wz, theta)
+        # Base: wheel angular velocities -> body-frame (v, w)
+        omega_left = self._data.qvel[MB_MUJOCO_QVEL_LEFT_WHEEL]
+        omega_right = self._data.qvel[MB_MUJOCO_QVEL_RIGHT_WHEEL]
+        v, w = wheels_to_base(omega_left, omega_right,
+                              WHEEL_RADIUS, WHEEL_TRACK)
         self._observation[MB_IDX_BASE] = [v, w]
 
         # Left arm
-        self._observation[MB_IDX_LEFT_ARM] = self._data.qpos[MJ_QPOS_LEFT_ARM]
+        self._observation[MB_IDX_LEFT_ARM] = self._data.qpos[MB_MUJOCO_QPOS_LEFT_ARM]
         self._observation[MB_IDX_LEFT_GRIP] = (
-            self._data.qpos[MJ_QPOS_LEFT_GRIP] - GRIPPER_CLOSE
+            self._data.qpos[MB_MUJOCO_QPOS_LEFT_GRIP_L] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
 
         # Right arm
-        self._observation[MB_IDX_RIGHT_ARM] = self._data.qpos[MJ_QPOS_RIGHT_ARM]
+        self._observation[MB_IDX_RIGHT_ARM] = self._data.qpos[MB_MUJOCO_QPOS_RIGHT_ARM]
         self._observation[MB_IDX_RIGHT_GRIP] = (
-            self._data.qpos[MJ_QPOS_RIGHT_GRIP] - GRIPPER_CLOSE
+            self._data.qpos[MB_MUJOCO_QPOS_RIGHT_GRIP_L] - GRIPPER_CLOSE
         ) / (GRIPPER_OPEN - GRIPPER_CLOSE)
