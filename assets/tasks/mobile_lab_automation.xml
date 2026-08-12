@@ -1,0 +1,260 @@
+<mujoco>
+    <compiler angle="radian" meshdir="../meshes" texturedir="../materials" autolimits="true"/>
+
+    <!-- multiccd: generate multiple contact points for convex/primitive pairs so flat-bottomed
+         objects (beaker cylinder on desk) rest stably instead of balancing on a single point -->
+    <option>
+        <flag multiccd="enable"/>
+    </option>
+
+    <include file="../scenes/suseo_laboratory.xml"/>
+    <include file="../robots/mobile_ai/mobile_ai.xml"/>
+
+    <asset>
+        <!-- lab objects: STL modeled in millimeters -> scale 0.001 to meters -->
+        <!-- beaker uses convex-hull collision; maxhullvert caps hull complexity for cheap contact -->
+        <mesh name="beaker" file="suseo_lab/beaker.stl" scale="0.001 0.001 0.001" maxhullvert="32"/>
+        <mesh name="centrifuge_tube" file="suseo_lab/centrifuge_tube.stl" scale="0.001 0.001 0.001"/>
+        <mesh name="opentrons_base" file="suseo_lab/opentrons_base.stl" scale="0.001 0.001 0.001"/>
+        <mesh name="opentrons_tube_rack" file="suseo_lab/opentrons_tube_rack.stl" scale="0.001 0.001 0.001"/>
+        <!-- refrigerator: 48MB / 172k tris - heavy visual; used VISUAL-ONLY (no collision). Consider decimating. -->
+        <mesh name="refrigerator" file="suseo_lab/refrigerator.stl" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf" file="suseo_lab/shelf.stl" scale="0.001 0.001 0.001"/>
+        <mesh name="tray" file="suseo_lab/tray.stl" scale="0.001 0.001 0.001" maxhullvert="32"/>
+
+        <material name="mat_beaker" rgba="0.75 0.82 0.88 0.45"/>
+        <material name="mat_tube" rgba="0.85 0.88 0.92 0.55"/>
+        <material name="mat_opentrons" rgba="0.30 0.32 0.36 1"/>
+        <material name="mat_rack" rgba="0.18 0.20 0.24 1"/>
+        <material name="mat_tray" rgba="0.55 0.57 0.62 1"/>
+        <material name="mat_fridge" rgba="0.85 0.86 0.88 1"/>
+        <material name="mat_shelf" rgba="0.50 0.52 0.55 1"/>
+
+        <!-- Rack collision: 60 convex parts (CoACD) preserving the well holes so tubes can insert -->
+        <mesh name="rack_col_00" file="suseo_lab/opentrons_tube_rack_col/part_00.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_01" file="suseo_lab/opentrons_tube_rack_col/part_01.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_02" file="suseo_lab/opentrons_tube_rack_col/part_02.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_03" file="suseo_lab/opentrons_tube_rack_col/part_03.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_04" file="suseo_lab/opentrons_tube_rack_col/part_04.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_05" file="suseo_lab/opentrons_tube_rack_col/part_05.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_06" file="suseo_lab/opentrons_tube_rack_col/part_06.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_07" file="suseo_lab/opentrons_tube_rack_col/part_07.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_08" file="suseo_lab/opentrons_tube_rack_col/part_08.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_09" file="suseo_lab/opentrons_tube_rack_col/part_09.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_10" file="suseo_lab/opentrons_tube_rack_col/part_10.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_11" file="suseo_lab/opentrons_tube_rack_col/part_11.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_12" file="suseo_lab/opentrons_tube_rack_col/part_12.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_13" file="suseo_lab/opentrons_tube_rack_col/part_13.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_14" file="suseo_lab/opentrons_tube_rack_col/part_14.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_15" file="suseo_lab/opentrons_tube_rack_col/part_15.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_16" file="suseo_lab/opentrons_tube_rack_col/part_16.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_17" file="suseo_lab/opentrons_tube_rack_col/part_17.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_18" file="suseo_lab/opentrons_tube_rack_col/part_18.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_19" file="suseo_lab/opentrons_tube_rack_col/part_19.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_20" file="suseo_lab/opentrons_tube_rack_col/part_20.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_21" file="suseo_lab/opentrons_tube_rack_col/part_21.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_22" file="suseo_lab/opentrons_tube_rack_col/part_22.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_23" file="suseo_lab/opentrons_tube_rack_col/part_23.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_24" file="suseo_lab/opentrons_tube_rack_col/part_24.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_25" file="suseo_lab/opentrons_tube_rack_col/part_25.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_26" file="suseo_lab/opentrons_tube_rack_col/part_26.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_27" file="suseo_lab/opentrons_tube_rack_col/part_27.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_28" file="suseo_lab/opentrons_tube_rack_col/part_28.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_29" file="suseo_lab/opentrons_tube_rack_col/part_29.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_30" file="suseo_lab/opentrons_tube_rack_col/part_30.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_31" file="suseo_lab/opentrons_tube_rack_col/part_31.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_32" file="suseo_lab/opentrons_tube_rack_col/part_32.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_33" file="suseo_lab/opentrons_tube_rack_col/part_33.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_34" file="suseo_lab/opentrons_tube_rack_col/part_34.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_35" file="suseo_lab/opentrons_tube_rack_col/part_35.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_36" file="suseo_lab/opentrons_tube_rack_col/part_36.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_37" file="suseo_lab/opentrons_tube_rack_col/part_37.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_38" file="suseo_lab/opentrons_tube_rack_col/part_38.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_39" file="suseo_lab/opentrons_tube_rack_col/part_39.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_40" file="suseo_lab/opentrons_tube_rack_col/part_40.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_41" file="suseo_lab/opentrons_tube_rack_col/part_41.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_42" file="suseo_lab/opentrons_tube_rack_col/part_42.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_43" file="suseo_lab/opentrons_tube_rack_col/part_43.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_44" file="suseo_lab/opentrons_tube_rack_col/part_44.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_45" file="suseo_lab/opentrons_tube_rack_col/part_45.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_46" file="suseo_lab/opentrons_tube_rack_col/part_46.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_47" file="suseo_lab/opentrons_tube_rack_col/part_47.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_48" file="suseo_lab/opentrons_tube_rack_col/part_48.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_49" file="suseo_lab/opentrons_tube_rack_col/part_49.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_50" file="suseo_lab/opentrons_tube_rack_col/part_50.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_51" file="suseo_lab/opentrons_tube_rack_col/part_51.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_52" file="suseo_lab/opentrons_tube_rack_col/part_52.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_53" file="suseo_lab/opentrons_tube_rack_col/part_53.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_54" file="suseo_lab/opentrons_tube_rack_col/part_54.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_55" file="suseo_lab/opentrons_tube_rack_col/part_55.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_56" file="suseo_lab/opentrons_tube_rack_col/part_56.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_57" file="suseo_lab/opentrons_tube_rack_col/part_57.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_58" file="suseo_lab/opentrons_tube_rack_col/part_58.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="rack_col_59" file="suseo_lab/opentrons_tube_rack_col/part_59.obj" scale="0.001 0.001 0.001"/>
+
+        <!-- Shelf collision: 20 convex parts (CoACD) preserving the open frame/shelf gaps -->
+        <mesh name="shelf_col_00" file="suseo_lab/shelf_col/part_00.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_01" file="suseo_lab/shelf_col/part_01.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_02" file="suseo_lab/shelf_col/part_02.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_03" file="suseo_lab/shelf_col/part_03.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_04" file="suseo_lab/shelf_col/part_04.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_05" file="suseo_lab/shelf_col/part_05.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_06" file="suseo_lab/shelf_col/part_06.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_07" file="suseo_lab/shelf_col/part_07.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_08" file="suseo_lab/shelf_col/part_08.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_09" file="suseo_lab/shelf_col/part_09.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_10" file="suseo_lab/shelf_col/part_10.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_11" file="suseo_lab/shelf_col/part_11.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_12" file="suseo_lab/shelf_col/part_12.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_13" file="suseo_lab/shelf_col/part_13.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_14" file="suseo_lab/shelf_col/part_14.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_15" file="suseo_lab/shelf_col/part_15.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_16" file="suseo_lab/shelf_col/part_16.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_17" file="suseo_lab/shelf_col/part_17.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_18" file="suseo_lab/shelf_col/part_18.obj" scale="0.001 0.001 0.001"/>
+        <mesh name="shelf_col_19" file="suseo_lab/shelf_col/part_19.obj" scale="0.001 0.001 0.001"/>
+    </asset>
+
+    <worldbody>
+
+        <!-- ===== Opentrons station on desk3 (desk top z=0.75) ===== -->
+        <!-- base: open-frame holder, VISUAL ONLY (its center is hollow; tubes pass through to the desk below) -->
+        <body name="opentrons_base" pos="-2.05 0 0.75" euler="0 0 1.5707964">
+            <geom type="mesh" mesh="opentrons_base" contype="0" conaffinity="0" material="mat_opentrons"/>
+        </body>
+        <!-- rack: sits on base rim (z=0.75+0.044). visual mesh + 60 invisible convex collision parts (holes preserved) -->
+        <body name="opentrons_tube_rack" pos="-2.0105 -0.0605 0.794" euler="0 0 1.5707964">
+            <geom type="mesh" mesh="opentrons_tube_rack" contype="0" conaffinity="0" material="mat_rack"/>
+            <geom type="mesh" mesh="rack_col_00" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_01" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_02" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_03" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_04" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_05" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_06" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_07" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_08" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_09" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_10" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_11" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_12" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_13" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_14" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_15" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_16" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_17" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_18" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_19" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_20" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_21" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_22" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_23" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_24" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_25" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_26" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_27" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_28" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_29" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_30" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_31" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_32" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_33" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_34" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_35" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_36" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_37" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_38" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_39" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_40" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_41" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_42" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_43" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_44" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_45" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_46" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_47" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_48" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_49" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_50" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_51" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_52" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_53" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_54" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_55" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_56" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_57" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_58" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+            <geom type="mesh" mesh="rack_col_59" contype="1" conaffinity="1" group="3" rgba="0.9 0.5 0.2 0" friction="0.15 0.005 0.0001"/>
+        </body>
+
+        <!-- ===== Centrifuge tubes (pre-inserted in two rack wells; tip rests on desk, rack centers them) ===== -->
+        <!-- tube1: free body. visual=mesh (mass 0); collision=body cylinder r0.006 low-friction (passes/extracts rack hole) + cap cylinder r0.0145 -->
+        <body name="tube1" pos="-2.0495 -0.0255 0.751" euler="1.5707964 0 0">
+            <freejoint/>
+            <geom type="mesh" mesh="centrifuge_tube" contype="0" conaffinity="0" material="mat_tube" mass="0"/>
+            <geom type="cylinder" fromto="0 0 0 0 0.108 0" size="0.006" contype="1" conaffinity="1" group="3" rgba="0.2 0.9 0.9 0" friction="0.15 0.005 0.0001"/>
+            <geom type="cylinder" fromto="0 0.108 0 0 0.120 0" size="0.0145" contype="1" conaffinity="1" group="3" rgba="0.2 0.9 0.9 0"/>
+        </body>
+        <!-- tube2: free body. visual=mesh (mass 0); collision=body cylinder r0.006 low-friction (passes/extracts rack hole) + cap cylinder r0.0145 -->
+        <body name="tube2" pos="-2.0245 0.0255 0.751" euler="1.5707964 0 0">
+            <freejoint/>
+            <geom type="mesh" mesh="centrifuge_tube" contype="0" conaffinity="0" material="mat_tube" mass="0"/>
+            <geom type="cylinder" fromto="0 0 0 0 0.108 0" size="0.006" contype="1" conaffinity="1" group="3" rgba="0.2 0.9 0.9 0" friction="0.15 0.005 0.0001"/>
+            <geom type="cylinder" fromto="0 0.108 0 0 0.120 0" size="0.0145" contype="1" conaffinity="1" group="3" rgba="0.2 0.9 0.9 0"/>
+        </body>
+
+        <!-- ===== Beaker on desk3, left of the opentrons station ===== -->
+        <!-- visual=mesh (mass 0); collision=cylinder (flat bottom -> stable rest, no jitter). r=body radius, h=height -->
+        <body name="beaker" pos="-1 0.7 0.75" euler="1.5707964 0 0">
+            <freejoint/>
+            <geom type="mesh" mesh="beaker" contype="0" conaffinity="0" material="mat_beaker" mass="0"/>
+            <geom type="cylinder" fromto="0 0 0 0 0.113 0" size="0.043" mass="0.15" contype="1" conaffinity="1" group="3" rgba="0.7 0.4 0.9 0"/>
+        </body>
+
+        <!-- ===== Tray behind the beaker (static staging fixture; visual mesh + convex-hull collision) ===== -->
+        <!-- Y-up mesh -> euler rotates it flat; base rests on desk (z=0.75). Convex hull fills the shallow cavity. -->
+        <body name="tray" pos="-1 0.9 0.749" euler="1.5707964 0 0">
+            <geom type="mesh" mesh="tray" contype="1" conaffinity="1" material="mat_tray"/>
+        </body>
+
+        <!-- ===== Desktop furniture (background). Visual = mesh; collision = bounding box (child geom follows body pose) ===== -->
+        <!-- refrigerator: base on desk (z=0.75). Box collision defined in native mesh coords -> follows pos+yaw. -->
+        <body name="refrigerator" pos="-0.4044 1.2 0.770" euler="0 0 3.141592">
+            <geom type="mesh" mesh="refrigerator" contype="0" conaffinity="0" material="mat_fridge"/>
+            <geom type="box" pos="-0.0005 0.207 0.30" size="0.2285 0.220 0.320" contype="1" conaffinity="1" group="3" rgba="0.85 0.86 0.88 0"/>
+        </body>
+        <!-- shelf: base on desk. Collision = 20 convex parts (CoACD) preserving the open shelf gaps -->
+        <body name="shelf" pos="0.5142 1 1.248" euler="1.5707964 0 0">
+            <geom type="mesh" mesh="shelf" contype="0" conaffinity="0" material="mat_shelf"/>
+            <geom type="mesh" mesh="shelf_col_00" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_01" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_02" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_03" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_04" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_05" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_06" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_07" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_08" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_09" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_10" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_11" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_12" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_13" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_14" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_15" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_16" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_17" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_18" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+            <geom type="mesh" mesh="shelf_col_19" contype="1" conaffinity="1" group="3" rgba="0.50 0.52 0.55 0"/>
+        </body>
+
+    </worldbody>
+
+    <!-- TODO: Add sensors here if necessary -->
+
+    <!-- home keyframe: robot at origin/home + objects at their desk placement.
+         qpos layout (54): base(7) wheels(2) casters(4+4) L-arm+grip(8) R-arm+grip(8) | tube1(7) tube2(7) beaker(7) -->
+    <keyframe>
+        <key name="home" qpos="0 0 0 0.70710678 0 0 0.70710678  0 0  0 0 0 0  0 0 0 0  0 0 0 0 0 0 0 0  0 0 0 0 0 0 0 0  -2.0495 -0.0255 0.751 0.70710678 0.70710678 0 0  -2.0245 0.0255 0.751 0.70710678 0.70710678 0 0  -1 0.7 0.75 0.70710678 0.70710678 0 0" ctrl="0 0  0 0 0 0 0 0 0  0 0 0 0 0 0 0"/>
+    </keyframe>
+</mujoco>

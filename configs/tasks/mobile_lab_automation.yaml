@@ -1,0 +1,3 @@
+robot: mobile
+# name: lab_automation
+xml: tasks/mobile_lab_automation.xml  # relative path w.r.t `assets/`

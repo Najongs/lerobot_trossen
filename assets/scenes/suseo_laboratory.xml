@@ -1,27 +1,47 @@
 <mujocoinclude>
   <visual>
+    <!-- znear: near clipping plane distance (meters). 0.001=1mm to avoid clipping close objects on wrist cameras -->
+    <map fogstart="1.5" fogend="5" force="0.1" znear="0.001"/>
+    <quality shadowsize="4096" offsamples="4"/>
+    <!-- <headlight ambient="0.4 0.4 0.4"/> -->
     <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3" specular="0 0 0"/>
     <rgba haze="0.15 0.25 0.35 1"/>
     <global azimuth="120" elevation="-20"/>
   </visual>
 
   <asset>
-    <!-- <texture type="skybox" builtin="gradient" rgb1="0.3 0.5 0.7" rgb2="0 0 0" width="512" height="3072"/> -->
-    <!-- <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3"
-      markrgb="0.8 0.8 0.8" width="300" height="300"/> -->
-    <!-- <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/> -->
+    <texture type="2d" name="groundplane" builtin="checker" mark="edge" rgb1="0.2 0.3 0.4" rgb2="0.1 0.2 0.3" markrgb="0.8 0.8 0.8" width="300" height="300"/>
+    <material name="groundplane" texture="groundplane" texuniform="true" texrepeat="5 5" reflectance="0.2"/>
+
     <mesh name="suseo_lab_room" file="suseo_lab/room.obj"/>
+    <material name="suseo_lab_room" rgba="0.8 0.8 0.8 1"/>
     <mesh name="suseo_lab_desk" file="suseo_lab/desk.obj"/>
+    <material name="suseo_lab_desk" rgba="0.8 0.8 0.8 1"/>
   </asset>
 
   <worldbody>
     <light pos="0 0 1.5" dir="0 0 -1" directional="true"/>
-    <!-- <geom name="floor" size="0 0 0.05" type="plane" material="groundplane"/> -->
-    <!-- room: visual-only (collision disabled to avoid expensive mesh contact) -->
-    <geom name="suseo_lab_room" pos="0 0 1.7382364" euler="0 0 0" type="mesh" mesh="suseo_lab_room"
-        contype="1" conaffinity="1"/>
-    <!-- desk: with collision so objects can rest on it -->
-    <geom name="suseo_lab_desk" pos="-2.0165377 -1.6840346 0.9249992" euler="1.5707964 0 0" type="mesh" mesh="suseo_lab_desk"
-        contype="1" conaffinity="1"/>
+    <!-- ===== Visual meshes: rendering only, no collision (contype=0 conaffinity=0) ===== -->
+    <geom name="room" pos="0 1.4 1.5382382" euler="0 0 0" type="mesh" mesh="suseo_lab_room" contype="0" conaffinity="0" material="suseo_lab_room"/>
+    <geom name="desk1" pos="-2.05 0.5 0.7249992" euler="1.5707964 1.5707964 0" type="mesh" mesh="suseo_lab_desk" contype="0" conaffinity="0" material="suseo_lab_desk"/>
+    <geom name="desk2" pos="-1 0.85 0.7249992" euler="1.5707964 0 0" type="mesh" mesh="suseo_lab_desk" contype="0" conaffinity="0" material="suseo_lab_desk"/>
+    <geom name="desk3" pos="0.4 0.85 0.7249992" euler="1.5707964 0 0" type="mesh" mesh="suseo_lab_desk" contype="0" conaffinity="0" material="suseo_lab_desk"/>
+
+    <!-- ===== Collision primitives: cheap boxes replacing expensive mesh contact ===== -->
+    <!-- Invisible (rgba alpha=0). To visualize/verify alignment, raise alpha (e.g. 0.4). Grouped in group 3. -->
+    <!-- Desk tabletops: top surface at z=0.75 (matches visual mesh top plate) -->
+    <geom name="desk1_top_col" type="box" pos="-2.05 0.5 0.7375" size="0.35 0.70 0.0125" contype="1" conaffinity="1" group="3" rgba="0.3 0.9 0.3 0"/>
+    <geom name="desk2_top_col" type="box" pos="-1 0.85 0.7375" size="0.70 0.35 0.0125" contype="1" conaffinity="1" group="3" rgba="0.3 0.9 0.3 0"/>
+    <geom name="desk3_top_col" type="box" pos="0.4 0.85 0.7375" size="0.70 0.35 0.0125" contype="1" conaffinity="1" group="3" rgba="0.3 0.9 0.3 0"/>
+    <!-- Room floor: top surface at z=0, spans room footprint -->
+    <geom name="room_floor_col" type="box" pos="-0.1465 -0.3 -0.05" size="3.8615 1.70 0.05" contype="1" conaffinity="1" group="3" rgba="0.3 0.6 0.9 0"/>
+    <!-- Room walls: z=0 to 3.13 (south side left open, matching the mesh) -->
+    <geom name="room_wall_west_col" type="box" pos="-3.908 -0.3 1.565" size="0.10 1.70 1.565" contype="1" conaffinity="1" group="3" rgba="0.3 0.6 0.9 0"/>
+    <geom name="room_wall_east_col" type="box" pos="3.5375 -0.3 1.565" size="0.1775 1.70 1.565" contype="1" conaffinity="1" group="3" rgba="0.3 0.6 0.9 0"/>
+    <geom name="room_wall_north_col" type="box" pos="-0.1465 1.30 1.565" size="3.8615 0.10 1.565" contype="1" conaffinity="1" group="3" rgba="0.3 0.6 0.9 0"/>
+
+    <!-- * Objects on the table -->
+
+    <!-- <geom name="floor" size="5 5 0.05" type="plane" material="groundplane" pos="0 0 0"/> -->
   </worldbody>
 </mujocoinclude>
