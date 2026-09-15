@@ -1,0 +1,721 @@
+#!/usr/bin/env python
+"""Train a LeRobot policy on many datasets at once, without merging them on disk.
+
+lerobot 0.4.1 refuses a list of ``repo_id`` (``factory.py:113``), so the usual route is
+``aggregate_datasets`` -- which copies every frame to a new location. That costs a second
+full copy of the data and forces every source to share one video codec, because
+``concatenate_video_files`` stream-copies. With ~50 GB of sources and 48 GB free that is
+not an option, and our sources are a mix of h264 (GIST) and av1 (kiro, community).
+
+This wrapper concatenates the datasets in memory instead. Each ``LeRobotDataset`` decodes
+its own videos, so codecs may differ freely and nothing is copied. It swaps out
+``lerobot_train.make_dataset``, which is resolved as a module attribute at call time, so
+the training code itself is untouched -- same trick as ``train_weighted.py``.
+
+Two per-dataset knobs live in the manifest:
+
+``action_perm``
+    Column order fix. Our data (GIST/kiro) and ``gym_trossen_ai`` both use
+    ``[left 7, right 7, x.vel, theta.vel]``, but the ``trossen_ai_mobile`` datasets on the
+    hub put the base first: ``[linear_vel, angular_vel, left 7, right 7]``. Both are 16-D,
+    so mixing them silently trains garbage. Pass ``"base_first"`` to reorder such a
+    dataset on the fly (both the samples and its stats).
+
+``episodes``
+    Which episodes to keep. Note that ``LeRobotDataset(episodes=...)`` does NOT do this in
+    lerobot 0.4.1 -- it only narrows which files get *downloaded* (``load_hf_dataset`` reads
+    every parquet under ``data/`` regardless), so a local dataset is never filtered and
+    ``num_frames`` stays at the full count. The selection is applied here instead, over both
+    the sampled frames and the normalization stats.
+
+``state_select``
+    Column selection for ``observation.state`` when a dataset carries a superset. E.g.
+    ``JulienRineau/trossen_folds_v30_256`` stores 55 dims (odometry, EE poses, relative
+    frames) around the 16 we use; ``[0..13, 17, 18]`` picks out the arms and the base
+    velocities in our order.
+
+``resize_images``
+    Handled automatically: a dataset whose decoded frames differ from the reference
+    resolution is resized to match, otherwise the batch cannot be collated. Needed because
+    ``info.json`` is not always truthful -- ``JulienRineau/trossen_folds_v30_256`` declares
+    480x640 but decodes 256x256.
+
+``scale``
+    Per-dimension multiplier applied after the column selection, for datasets that record a
+    channel in a different unit. Eight datasets (``mrrl-emcnei/*`` and
+    ``trossen_ai_mobile_lego``) log the *left* gripper as a joint angle in radians (0..2.97)
+    while every other dataset -- and their own right gripper -- logs carriage travel in
+    metres (0..0.041). Pooled without a fix, the shared std for that channel comes out 66x
+    too large and the left-gripper signal is squashed for 88% of the corpus.
+
+``tolerance_s``
+    Per-dataset timestamp tolerance for video decoding. lerobot defaults to 1e-4 s, which
+    some hub datasets violate: their consolidated video files drift by exactly one frame
+    period against the recorded timestamps, and the decoder aborts the whole batch. Raising
+    it to just over ``1/fps`` accepts the nearest frame, so the image can be at most one
+    frame (33 ms at 30 fps) away from its state/action. Set it only where needed.
+
+``weight``
+    Relative share of sampled frames.
+
+``--multi.recycle-batches``
+    How many batches one dataloader pass yields before the sampler is exhausted. lerobot
+    wraps the loader in ``cycle()``, which calls ``iter()`` again when a pass ends, and that
+    tears down the worker processes and spawns fresh ones. Without a bound the workers live
+    for the whole run and whatever they leak accumulates until the machine OOMs -- which is
+    what killed two runs here (a worker reached 16.2 GB; 7 ranks x 6 workers does not fit in
+    503 GB). Set it low enough that a worker never grows dangerously; 0 disables recycling.
+
+A decode failure on a single frame is not allowed to kill the run: under DDP one dead rank
+leaves the other seven spinning forever in all-reduce, so a multi-day job stalls silently on
+one bad sample. ``__getitem__`` retries instead, and reports what it skipped at the end.
+
+The failures seen here are transient rather than corruption -- ffmpeg decodes every file in
+the corpus cleanly, and the frames that killed a training run replay fine on their own. They
+only appear with 8 ranks x 6 workers all decoding at once, so the retry first tries the same
+frame again, then neighbours, then jumps somewhere else in the dataset (a different video
+file) rather than grinding away at the same few frames. Without it a merged corpus is sampled uniformly,
+    which pins each source's share to its frame count -- GIST alone would be ~60% and the
+    small community sets would vanish.
+
+Manifest (JSON list)::
+
+    [
+      {"repo_id": "kiroaiseoul/task08_takeout_and_put_beaker_gist",
+       "root": "data/gist/task8-swap-beakers-in-fridge_0804", "weight": 3.0},
+      {"repo_id": "mrrl-emcnei/trossen_ai_mobile_handoff", "action_perm": "base_first"}
+    ]
+
+Usage::
+
+    accelerate launch --num_processes=8 scripts/train_multi.py \
+        --multi.manifest=configs/foundation_datasets.json \
+        --policy.type=smolvla --output_dir=outputs/foundation --steps=200000
+"""
+
+import copy
+import glob
+import os
+import random
+import json
+import logging
+import sys
+from pathlib import Path
+
+import datasets as hf_datasets
+import numpy as np
+import pandas as pd
+import torch
+import torch.nn.functional as F
+import torch.utils.data as torch_data
+from torch.utils.data import WeightedRandomSampler
+
+import lerobot.scripts.lerobot_train as lerobot_train
+from lerobot.datasets.compute_stats import aggregate_stats
+from lerobot.datasets.factory import resolve_delta_timestamps
+from lerobot.datasets.lerobot_dataset import LeRobotDataset, LeRobotDatasetMetadata
+from lerobot.datasets.transforms import ImageTransforms
+
+# 16-D action layouts. Ours puts the base last; some hub datasets put it first.
+BASE_FIRST_TO_BASE_LAST = list(range(2, 16)) + [0, 1]
+ACTION_KEY = "action"
+STATE_KEY = "observation.state"
+
+
+def _pop_arg(name: str, default: str | None = None) -> str:
+    """Remove ``--name=value`` (or ``--name value``) from argv and return the value.
+
+    Must run before draccus parses argv, which rejects unknown arguments.
+    """
+    for i, arg in enumerate(sys.argv):
+        if arg == name and i + 1 < len(sys.argv):
+            value = sys.argv[i + 1]
+            del sys.argv[i : i + 2]
+            return value
+        if arg.startswith(f"{name}="):
+            del sys.argv[i]
+            return arg.split("=", 1)[1]
+    if default is None:
+        raise SystemExit(f"{name} is required")
+    return default
+
+
+def _sanitize_stats(stats: dict, label: str) -> dict:
+    """Drop non-finite entries so one bad dataset cannot poison the aggregate.
+
+    Several hub datasets ship ``std = nan`` on the base-velocity axes -- their base never
+    moved and whatever computed the stats divided by zero. ``aggregate_stats`` propagates
+    that to every dataset, normalization then divides by nan, and the loss is nan from the
+    first step with nothing in the logs pointing at the cause.
+    """
+    out = copy.deepcopy(stats)
+    for key, feature in out.items():
+        for name, value in feature.items():
+            arr = np.asarray(value, dtype=np.float64)
+            if not np.all(np.isfinite(arr)):
+                n = int(np.sum(~np.isfinite(arr)))
+                logging.warning(
+                    f"{label}: {key}/{name} has {n} non-finite value(s); treating them as 0"
+                )
+                arr = np.nan_to_num(arr, nan=0.0, posinf=0.0, neginf=0.0)
+            feature[name] = arr
+    return out
+
+
+def _floor_std(stats: dict) -> dict:
+    """Give constant channels std=1 so normalization centers them instead of exploding.
+
+    A channel that never varies (a frozen mobile base, a gripper held shut) aggregates to
+    std ~ 0; dividing by that turns rounding noise into huge inputs.
+    """
+    out = copy.deepcopy(stats)
+    for key, feature in out.items():
+        if "std" not in feature:
+            continue
+        std = np.asarray(feature["std"], dtype=np.float64)
+        flat = np.where(std < 1e-6)
+        if flat[0].size:
+            names = None
+            logging.warning(
+                f"{key}: {flat[0].size} channel(s) have no variance across the corpus"
+                f" (indices {np.unique(flat[0]).tolist()}); using std=1 for them"
+            )
+            std = np.where(std < 1e-6, 1.0, std)
+        feature["std"] = std
+    return out
+
+
+def _remap_stats(stats: dict, index_map: dict[str, list[int]]) -> dict:
+    """Apply the per-feature column selection to the stats, matching the samples."""
+    out = copy.deepcopy(stats)
+    for key, idx in index_map.items():
+        if key not in out:
+            continue
+        for stat_name, value in out[key].items():
+            arr = np.asarray(value)
+            if arr.ndim == 1 and arr.shape[0] > max(idx):
+                out[key][stat_name] = arr[idx]
+    return out
+
+
+def _scale_map(entry: dict) -> dict[str, np.ndarray] | None:
+    """Per-feature multiplier vector from a manifest ``scale`` block, or None."""
+    spec = entry.get("scale")
+    if not spec:
+        return None
+    vec = np.ones(16, dtype=np.float64)
+    for dim, factor in spec.items():
+        vec[int(dim)] = float(factor)
+    return {ACTION_KEY: vec, STATE_KEY: vec}
+
+
+def _scale_stats(stats: dict, scale: dict[str, np.ndarray]) -> dict:
+    """Rescale the stats exactly as the samples are rescaled.
+
+    ``count`` is a sample count, not a measurement; min/max/mean/std are all linear in the
+    data and scale directly.
+    """
+    out = copy.deepcopy(stats)
+    for key, vec in scale.items():
+        if key not in out:
+            continue
+        for name, value in out[key].items():
+            if name == "count":
+                continue
+            arr = np.asarray(value, dtype=np.float64)
+            if arr.shape == vec.shape:
+                out[key][name] = arr * vec
+    return out
+
+
+def _index_map(entry: dict) -> dict[str, list[int]] | None:
+    """Per-feature column selection for one manifest entry, or None if it needs no fixing."""
+    out = {}
+    if entry.get("action_perm") == "base_first":
+        out[ACTION_KEY] = BASE_FIRST_TO_BASE_LAST
+    elif isinstance(entry.get("action_perm"), list):
+        out[ACTION_KEY] = entry["action_perm"]
+    if entry.get("state_select"):
+        out[STATE_KEY] = entry["state_select"]
+    elif ACTION_KEY in out:
+        # state shares the action layout unless told otherwise
+        out[STATE_KEY] = out[ACTION_KEY]
+    return out or None
+
+
+def _episode_rows(dataset: LeRobotDataset) -> pd.DataFrame:
+    """Raw episode table including the ``stats/*`` columns that ``load_episodes`` drops."""
+    files = sorted(glob.glob(str(Path(dataset.root) / "meta" / "episodes" / "**" / "*.parquet"),
+                             recursive=True))
+    return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
+
+
+def _frame_indices(dataset: LeRobotDataset, episodes: list[int] | None) -> np.ndarray | None:
+    """Global row indices belonging to ``episodes``; ``None`` means the whole dataset."""
+    if episodes is None:
+        return None
+    rows = _episode_rows(dataset).set_index("episode_index")
+    keep = rows.loc[sorted(set(episodes) & set(rows.index))]
+    spans = [
+        np.arange(int(a), int(b), dtype=np.int64)
+        for a, b in zip(keep["dataset_from_index"], keep["dataset_to_index"], strict=True)
+    ]
+    return np.concatenate(spans) if spans else np.empty(0, dtype=np.int64)
+
+
+def _flat_floats(value) -> np.ndarray:
+    """Read one stats cell into a flat float array without letting numpy guess.
+
+    The episode parquet nests every element in its own one-element array --
+    ``array([array([0.435])], dtype=object)`` for each image channel. Handing that to
+    ``np.asarray(..., dtype=float)`` works today but emits a DeprecationWarning per cell and
+    is slated to become an error, so unwrap it explicitly. Nesting is walked to any depth
+    rather than assuming one level, and nothing is dropped.
+    """
+    arr = np.asarray(value)
+    if arr.dtype != object:
+        return arr.astype(np.float64).ravel()
+    out: list[float] = []
+    pending = list(arr.ravel())
+    while pending:
+        item = np.asarray(pending.pop(0))
+        if item.dtype == object:
+            pending = list(item.ravel()) + pending
+        else:
+            out.extend(item.astype(np.float64).ravel().tolist())
+    return np.asarray(out, dtype=np.float64)
+
+
+def _subset_stats(dataset: LeRobotDataset, episodes: list[int]) -> dict:
+    """Normalization stats over the selected episodes only.
+
+    Whole-dataset stats would be wrong here: ``task9-close-fridge-door`` keeps 1 episode out
+    of 1897, and the 1896 discarded ones have a frozen base, so their std for the base axes
+    is ~0. Normalizing by that blows the base channels up.
+    """
+    rows = _episode_rows(dataset)
+    rows = rows[rows["episode_index"].isin(set(episodes))]
+    stat_cols = [c for c in rows.columns if c.startswith("stats/")]
+    keys = sorted({c.split("/")[1] for c in stat_cols})
+    wanted = ("min", "max", "mean", "std", "count")
+
+    per_episode = []
+    for _, row in rows.iterrows():
+        entry = {}
+        for key in keys:
+            got = {}
+            for name in wanted:
+                col = f"stats/{key}/{name}"
+                if col not in rows.columns:
+                    continue
+                # lerobot validates shapes strictly: count is (1,), image stats are (3,1,1).
+                # The parquet stores them nested, so unwrap and reshape rather than let
+                # aggregation fail and silently fall back to whole-dataset stats.
+                arr = _flat_floats(row[col])
+                if name == "count":
+                    arr = arr.reshape(1)
+                elif "image" in key:
+                    arr = arr.reshape(3, 1, 1)
+                else:
+                    arr = np.atleast_1d(arr)
+                got[name] = arr
+            if len(got) == len(wanted):
+                entry[key] = got
+        per_episode.append(entry)
+
+    try:
+        return aggregate_stats(per_episode)
+    except Exception as exc:  # pragma: no cover - stats schema drift
+        logging.warning(f"{dataset.repo_id}: per-episode stats aggregation failed ({exc});"
+                        " falling back to whole-dataset stats")
+        return dataset.meta.stats
+
+
+class ConcatLeRobotDataset(torch_data.Dataset):
+    """Several ``LeRobotDataset`` objects presented as one, with per-dataset column fixes.
+
+    Only what ``lerobot_train`` touches is reproduced: ``__getitem__``/``__len__``,
+    ``num_frames``, ``num_episodes``, and a ``meta`` carrying merged stats. The features,
+    fps and camera keys are taken from the first dataset -- callers must pass datasets that
+    agree on those (the manifest builder checks this).
+    """
+
+    def __init__(
+        self,
+        datasets: list[LeRobotDataset],
+        perms: list[list[int] | None],
+        episode_sets: list[list[int] | None] | None = None,
+        scales: list[dict | None] | None = None,
+    ):
+        self.datasets = datasets
+        self.perms = perms
+        self.scales = scales or [None] * len(datasets)
+        self.episode_sets = episode_sets or [None] * len(datasets)
+
+        self.index_maps = [
+            _frame_indices(d, eps) for d, eps in zip(datasets, self.episode_sets, strict=True)
+        ]
+        self.lengths = [len(m) if m is not None else len(d)
+                        for m, d in zip(self.index_maps, datasets, strict=True)]
+        self.offsets = np.cumsum([0] + self.lengths)
+
+        self.num_frames = int(self.offsets[-1])
+        self.num_episodes = sum(
+            len(eps) if eps is not None else d.num_episodes
+            for d, eps in zip(datasets, self.episode_sets, strict=True)
+        )
+        self.skipped = [0] * len(datasets)
+        self._rng = random.Random(0)
+        self.image_keys = list(datasets[0].meta.video_keys)
+        self.target_hw = self._probe_image_size(0)
+        self.resize_from = {}
+        for i in range(1, len(datasets)):
+            hw = self._probe_image_size(i)
+            if hw != self.target_hw:
+                self.resize_from[i] = hw
+                logging.warning(
+                    f"{datasets[i].repo_id}: images decode as {hw}, resizing to"
+                    f" {self.target_hw} to match the rest"
+                )
+        self.meta = self._build_meta()
+
+    def _probe_image_size(self, ds_idx: int) -> tuple[int, int]:
+        index_map = self.index_maps[ds_idx]
+        local = int(index_map[0]) if index_map is not None else 0
+        sample = self.datasets[ds_idx][local]
+        return tuple(sample[self.image_keys[0]].shape[-2:])
+
+    def _build_meta(self):
+        # Shallow copy: assigning here must not disturb datasets[0]'s own lookups.
+        meta = copy.copy(self.datasets[0].meta)
+        stats = []
+        for i, (d, p, eps) in enumerate(
+            zip(self.datasets, self.perms, self.episode_sets, strict=True)
+        ):
+            st = _subset_stats(d, eps) if eps is not None else d.meta.stats
+            st = _sanitize_stats(st, d.repo_id)
+            if p:
+                st = _remap_stats(st, p)
+            if self.scales[i] is not None:
+                st = _scale_stats(st, self.scales[i])
+            stats.append(st)
+        meta.stats = _floor_std(aggregate_stats(stats))
+        meta.info = {
+            **self.datasets[0].meta.info,
+            "total_episodes": self.num_episodes,
+            "total_frames": self.num_frames,
+        }
+        meta.episodes = self._concat_episodes()
+        return meta
+
+    def _concat_episodes(self):
+        """Concatenate the episode tables, shifting the frame-index columns per dataset.
+
+        Only needed by ``EpisodeAwareSampler`` (policies with ``drop_n_last_frames``);
+        built anyway so the meta is not quietly wrong. Falls back to the first table if the
+        schemas do not line up, which would only affect that sampler.
+        """
+        tables = []
+        try:
+            for i, d in enumerate(self.datasets):
+                offset = int(self.offsets[i])
+                ep = d.meta.episodes
+                eps = self.episode_sets[i]
+                if eps is not None:
+                    keep = set(eps)
+                    ep = ep.filter(lambda row, k=keep: row["episode_index"] in k)
+                # Selected episodes are laid out back to back in the compacted index space,
+                # so their spans are the running sum of their own lengths -- the original
+                # from/to values no longer apply once episodes are dropped.
+                lengths = [t - f for f, t in zip(ep["dataset_from_index"], ep["dataset_to_index"],
+                                                 strict=True)]
+                starts = np.cumsum([0] + lengths[:-1]) + offset
+                ep = ep.remove_columns(["dataset_from_index", "dataset_to_index"])
+                ep = ep.add_column("dataset_from_index", [int(x) for x in starts])
+                ep = ep.add_column("dataset_to_index",
+                                   [int(x + n) for x, n in zip(starts, lengths, strict=True)])
+                tables.append(ep)
+            common = set.intersection(*(set(t.column_names) for t in tables))
+            tables = [t.select_columns(sorted(common)) for t in tables]
+            return hf_datasets.concatenate_datasets(tables)
+        except Exception as exc:  # pragma: no cover - schema drift across dataset versions
+            logging.warning(f"episode table concat failed ({exc}); EpisodeAwareSampler unavailable")
+            return self.datasets[0].meta.episodes
+
+    def __len__(self) -> int:
+        return self.num_frames
+
+    def __getitem__(self, idx: int):
+        ds_idx = int(np.searchsorted(self.offsets, idx, side="right") - 1)
+        item = self._get_with_retry(ds_idx, idx - int(self.offsets[ds_idx]))
+        if ds_idx in self.resize_from:
+            for key in self.image_keys:
+                if key in item:
+                    img = item[key]
+                    flat = img.reshape(-1, *img.shape[-3:])
+                    flat = F.interpolate(flat, size=self.target_hw, mode="bilinear",
+                                         align_corners=False)
+                    item[key] = flat.reshape(*img.shape[:-2], *self.target_hw)
+
+        index_map = self.perms[ds_idx]
+        if index_map:
+            for key, idx in index_map.items():
+                if key in item:
+                    item[key] = item[key].index_select(-1, torch.as_tensor(idx))
+
+        scale = self.scales[ds_idx]
+        if scale:
+            for key, vec in scale.items():
+                if key in item:
+                    item[key] = item[key] * torch.as_tensor(vec, dtype=item[key].dtype)
+        return item
+
+    def _get_with_retry(self, ds_idx: int, local: int, attempts: int = 12):
+        """Fetch one frame, retrying elsewhere if the video decoder refuses it.
+
+        Attempt order: the frame itself, then it again, then two neighbours, then random
+        positions. Adjacent frames usually live in the same video file, so retrying only
+        those repeats the same failure -- the jump is what actually recovers.
+        """
+        index_map = self.index_maps[ds_idx]
+        n = self.lengths[ds_idx]
+        first_error = None
+        for attempt in range(attempts):
+            if attempt == 0 or attempt == 1:
+                pos = local
+            elif attempt <= 3:
+                pos = (local + attempt - 1) % n
+            else:
+                pos = self._rng.randrange(n)
+            real = int(index_map[pos]) if index_map is not None else pos
+            try:
+                return self.datasets[ds_idx][real]
+            except Exception as exc:  # torchcodec raises bare RuntimeError
+                if first_error is None:
+                    first_error = exc
+                self.skipped[ds_idx] += 1
+        raise RuntimeError(
+            f"{self.datasets[ds_idx].repo_id}: {attempts} attempts around frame {local}"
+            f" failed to decode ({type(first_error).__name__}: {first_error})"
+        ) from first_error
+
+    def skip_report(self) -> str:
+        total = int(sum(self.skipped))
+        if not total:
+            return "no frames were skipped for decode errors"
+        worst = sorted(
+            ((n, self.datasets[i].repo_id) for i, n in enumerate(self.skipped) if n),
+            reverse=True,
+        )
+        detail = ", ".join(f"{repo}={n}" for n, repo in worst[:8])
+        return f"skipped {total} undecodable frames ({detail})"
+
+    def sample_weights(self, weights: list[float]) -> torch.Tensor:
+        """Per-frame weights that give each dataset its requested share of samples."""
+        total = sum(weights)
+        per_frame = [
+            (w / total) / max(n, 1) for w, n in zip(weights, self.lengths, strict=True)
+        ]
+        return torch.tensor(
+            np.repeat(per_frame, self.lengths), dtype=torch.double
+        )
+
+
+def load_manifest(path: str) -> list[dict]:
+    entries = json.loads(Path(path).read_text())
+    if not isinstance(entries, list) or not entries:
+        raise SystemExit(f"{path}: expected a non-empty JSON list")
+    return entries
+
+
+def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
+    image_transforms = (
+        ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
+    )
+    datasets, perms, episode_sets, scales = [], [], [], []
+    delta_timestamps = None
+    for entry in entries:
+        repo_id = entry["repo_id"]
+        root = entry.get("root")
+        if delta_timestamps is None:
+            probe = LeRobotDatasetMetadata(repo_id, root=root)
+            delta_timestamps = resolve_delta_timestamps(cfg.policy, probe)
+        # `episodes` is deliberately not passed through: in lerobot 0.4.1 it only narrows
+        # the download, never the sampling. ConcatLeRobotDataset applies it for real.
+        ds_kwargs = {}
+        if entry.get("tolerance_s") is not None:
+            ds_kwargs["tolerance_s"] = float(entry["tolerance_s"])
+        ds = LeRobotDataset(
+            repo_id,
+            root=root,
+            delta_timestamps=delta_timestamps,
+            image_transforms=image_transforms,
+            video_backend=cfg.dataset.video_backend,
+            **ds_kwargs,
+        )
+        datasets.append(ds)
+        episode_sets.append(entry.get("episodes"))
+        perms.append(_index_map(entry))
+        scales.append(_scale_map(entry))
+
+    _check_compatible(datasets, perms)
+    concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales)
+    for i, (entry, perm) in enumerate(zip(entries, perms, strict=True)):
+        eps = episode_sets[i]
+        n_ep = len(eps) if eps is not None else datasets[i].num_episodes
+        note = ""
+        if perm:
+            bits = []
+            if ACTION_KEY in perm:
+                bits.append("action reordered")
+            if STATE_KEY in perm and len(perm[STATE_KEY]) != 16:
+                bits.append(f"state {len(perm[STATE_KEY])}D selected")
+            elif STATE_KEY in perm:
+                bits.append("state reordered")
+            note = f"  [{', '.join(bits)}]"
+        if entry.get("scale"):
+            note += f"  [rescaled dims {sorted(int(k) for k in entry['scale'])}]"
+        if entry.get("tolerance_s") is not None:
+            note += f"  [tolerance_s={entry['tolerance_s']}]"
+        if eps is not None:
+            note += f"  [{datasets[i].num_episodes - n_ep} ep filtered out]"
+        logging.info(
+            f"  {entry['repo_id']:<60} {n_ep:>6} ep {concat.lengths[i]:>9,} frames{note}"
+        )
+    logging.info(f"  {'TOTAL':<60} {concat.num_episodes:>6} ep {concat.num_frames:>9,} frames")
+    return concat
+
+
+def _check_compatible(datasets: list[LeRobotDataset], maps: list[dict | None]) -> None:
+    """Fail loudly on the mismatches that would otherwise train silently-wrong models.
+
+    Shapes are compared *after* the per-dataset column selection, since that is what the
+    policy actually sees.
+    """
+    ref = datasets[0].meta
+    for ds, index_map in zip(datasets, maps, strict=True):
+        if ds.meta.fps != ref.fps:
+            raise SystemExit(f"{ds.repo_id}: fps {ds.meta.fps} != {ref.fps}")
+        if sorted(ds.meta.camera_keys) != sorted(ref.camera_keys):
+            raise SystemExit(f"{ds.repo_id}: cameras {ds.meta.camera_keys} != {ref.camera_keys}")
+        for key in (ACTION_KEY, STATE_KEY):
+            got = ds.meta.features[key]["shape"][0]
+            if index_map and key in index_map:
+                got = len(index_map[key])
+            want = ref.features[key]["shape"][0]
+            if got != want:
+                raise SystemExit(
+                    f"{ds.repo_id}: {key} shape ({got},) != ({want},)"
+                    + ("  -- add a state_select/action_perm for it" if not index_map else "")
+                )
+
+
+def _pin_local_device() -> None:
+    """Make this rank build its model on its own GPU instead of everyone piling onto one.
+
+    ``make_policy`` ends with ``policy.to(cfg.device)`` (``policies/factory.py:305``) and
+    ``cfg.device`` is a bare ``"cuda"``, which means the *current* device -- 0 for every
+    rank. So all seven ranks allocate the 450M model on one card, accelerate then moves them
+    to their own, and the caching allocator never returns that first allocation: ~1.2 GB per
+    rank stays stranded, leaving one card ~8 GB heavier and close to OOM.
+
+    ``CUDA_VISIBLE_DEVICES`` does not fix this -- it only changes *which* physical card ends
+    up as device 0, so the pile just moves there. Naming the device explicitly does fix it,
+    which is why this rewrites ``--policy.device`` to ``cuda:<local_rank>`` before draccus
+    parses. (Newer lerobot uses ``accelerator.device`` here; 0.4.1 does not, and upgrading
+    is not an option while Isaac Sim pins numpy 1.26.)
+    """
+    if not torch.cuda.is_available():
+        return
+    local_rank = None
+    for var in ("LOCAL_RANK", "ACCELERATE_LOCAL_PROCESS_INDEX", "SLURM_LOCALID"):
+        value = os.environ.get(var)
+        if value is not None and value.isdigit():
+            local_rank = int(value)
+            break
+    if local_rank is None or local_rank >= torch.cuda.device_count():
+        return
+
+    torch.cuda.set_device(local_rank)
+    target = f"cuda:{local_rank}"
+    for i, arg in enumerate(sys.argv):
+        if arg.startswith("--policy.device="):
+            sys.argv[i] = f"--policy.device={target}"
+            return
+        if arg == "--policy.device" and i + 1 < len(sys.argv):
+            sys.argv[i + 1] = target
+            return
+    sys.argv.append(f"--policy.device={target}")
+
+
+def main() -> None:
+    _pin_local_device()
+    manifest_path = _pop_arg("--multi.manifest")
+    recycle_batches = int(_pop_arg("--multi.recycle-batches", "250"))
+    entries = load_manifest(manifest_path)
+
+    # draccus requires dataset.repo_id even though make_dataset is overridden below.
+    # Point it at the first entry so its root/revision defaults stay coherent in the log.
+    if not any(a.startswith("--dataset.repo_id") for a in sys.argv):
+        sys.argv.append(f"--dataset.repo_id={entries[0]['repo_id']}")
+        if entries[0].get("root"):
+            sys.argv.append(f"--dataset.root={entries[0]['root']}")
+    weights = [float(e.get("weight", 1.0)) for e in entries]
+    use_weights = any(w != weights[0] for w in weights)
+
+    holder: dict[str, ConcatLeRobotDataset] = {}
+
+    def make_dataset(cfg):
+        logging.info(f"Creating {len(entries)} datasets from {manifest_path}")
+        dataset = build_dataset(cfg, entries)
+        holder["dataset"] = dataset
+        return dataset
+
+    lerobot_train.make_dataset = make_dataset
+
+    # The wrapper carries two independent jobs: weighted sampling, and bounding how long a
+    # worker lives. Either one alone is reason enough to install it -- recycling must not
+    # quietly do nothing just because every dataset happens to share a weight.
+    if use_weights or recycle_batches > 0:
+        real_dataloader = torch_data.DataLoader
+
+        class WeightedDataLoader(real_dataloader):
+            def __init__(self, dataset, *args, sampler=None, shuffle=False, **kwargs):
+                concat = holder.get("dataset")
+                if sampler is None and concat is not None and dataset is concat:
+                    batch_size = kwargs.get("batch_size") or 1
+                    num_samples = (
+                        recycle_batches * batch_size if recycle_batches > 0 else len(concat)
+                    )
+                    if use_weights:
+                        per_frame = concat.sample_weights(weights)
+                    else:
+                        per_frame = torch.ones(len(concat), dtype=torch.double)
+                    sampler = WeightedRandomSampler(
+                        per_frame, num_samples=num_samples, replacement=True
+                    )
+                    shuffle = False
+                    if recycle_batches > 0:
+                        logging.info(
+                            f"Workers recycle every {recycle_batches} batches"
+                            " (bounds per-worker memory growth)"
+                        )
+                    if use_weights:
+                        logging.info("Weighted sampling active: " + ", ".join(
+                            f"{e['repo_id'].split('/')[-1]}={w:g}"
+                            for e, w in zip(entries, weights, strict=True)
+                        ))
+                super().__init__(dataset, *args, sampler=sampler, shuffle=shuffle, **kwargs)
+
+        torch_data.DataLoader = WeightedDataLoader
+
+    try:
+        lerobot_train.train()
+    finally:
+        dataset = holder.get("dataset")
+        if dataset is not None:
+            logging.info(dataset.skip_report())
+
+
+if __name__ == "__main__":
+    main()

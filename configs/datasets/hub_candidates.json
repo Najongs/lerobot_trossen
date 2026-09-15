@@ -1,0 +1,866 @@
+[
+ {
+  "repo": "JulienRineau/trossen_folds_v30_256",
+  "group": "hub",
+  "eps": 601,
+  "frames": 2393034,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 55,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   17,
+   18
+  ]
+ },
+ {
+  "repo": "Po-lien/mobileai-pick-and-place-0506-2113",
+  "group": "hub",
+  "eps": 10,
+  "frames": 10716,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "Po-lien/mobileai-pick-and-place-0507-2017",
+  "group": "hub",
+  "eps": 20,
+  "frames": 21809,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "Po-lien/mobileai-pick-and-place-0512-2110",
+  "group": "hub",
+  "eps": 30,
+  "frames": 14126,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "Po-lien/mobileai-pick-and-place-0514-1950",
+  "group": "hub",
+  "eps": 50,
+  "frames": 30192,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "Po-lien/mobileai-pick-and-place-0728-1426",
+  "group": "hub",
+  "eps": 102,
+  "frames": 64700,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "TrossenRoboticsCommunity/lerobot_cli_mobile_block_transfer_v3",
+  "group": "hub",
+  "eps": 48,
+  "frames": 28479,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "TrossenRoboticsCommunity/mobile-block-transfer-v3",
+  "group": "hub",
+  "eps": 21,
+  "frames": 12491,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "TrossenRoboticsCommunity/trossen_ai_mobile_block_transfer",
+  "group": "hub",
+  "eps": 98,
+  "frames": 55821,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "TrossenRoboticsCommunity/trossen_ai_mobile_lego",
+  "group": "hub",
+  "eps": 52,
+  "frames": 29641,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ },
+ {
+  "repo": "TrossenRoboticsCommunity/trossen_ui_mobile_block_transfer_v3",
+  "group": "hub",
+  "eps": 50,
+  "frames": 27342,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "bkgrf/mobile_ai_transfer_centrifuge_tube_v1",
+  "group": "hub",
+  "eps": 85,
+  "frames": 134097,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "gerald163642/mobileaiteast",
+  "group": "hub",
+  "eps": 20,
+  "frames": 11057,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "gerald163642/tape_pick_mobileai",
+  "group": "hub",
+  "eps": 20,
+  "frames": 9246,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "hamza-trossen/Mobile-throw-away-water-bottle",
+  "group": "hub",
+  "eps": 15,
+  "frames": 21554,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "jaimechao/mobileai-pick-and-place",
+  "group": "hub",
+  "eps": 30,
+  "frames": 15411,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "jaimechao/mobileai-pick-and-place-0518",
+  "group": "hub",
+  "eps": 30,
+  "frames": 22321,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "jaimechao/mobileai-pick-and-place_0515",
+  "group": "hub",
+  "eps": 30,
+  "frames": 19593,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task01_move_to_tube_rack",
+  "group": "kiro",
+  "eps": 100,
+  "frames": 18742,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task02_pickup_tubes",
+  "group": "kiro",
+  "eps": 100,
+  "frames": 41784,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task03_turn_to_face_beaker",
+  "group": "kiro",
+  "eps": 5,
+  "frames": 1190,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker",
+  "group": "kiro",
+  "eps": 130,
+  "frames": 41199,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task05_tube_disposal",
+  "group": "kiro",
+  "eps": 74,
+  "frames": 23864,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
+  "group": "kiro",
+  "eps": 100,
+  "frames": 59031,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task07_open_refrigerator",
+  "group": "kiro",
+  "eps": 224,
+  "frames": 82034,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task08_takeout_and_put_beaker",
+  "group": "kiro",
+  "eps": 200,
+  "frames": 75845,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task09_close_refrigerator",
+  "group": "kiro",
+  "eps": 203,
+  "frames": 59744,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task10_move_to_beaker_shelf",
+  "group": "kiro",
+  "eps": 102,
+  "frames": 39653,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "mrrl-emcnei/trossen_PnPblock02",
+  "group": "hub",
+  "eps": 10,
+  "frames": 9656,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ },
+ {
+  "repo": "mrrl-emcnei/trossen_PnPcube",
+  "group": "hub",
+  "eps": 50,
+  "frames": 32403,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ },
+ {
+  "repo": "mrrl-emcnei/trossen_PnPcube01",
+  "group": "hub",
+  "eps": 25,
+  "frames": 12994,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ },
+ {
+  "repo": "mrrl-emcnei/trossen_ai_mobile_bimanualPnH",
+  "group": "hub",
+  "eps": 100,
+  "frames": 141136,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ },
+ {
+  "repo": "mrrl-emcnei/trossen_ai_mobile_cupstack",
+  "group": "hub",
+  "eps": 52,
+  "frames": 50907,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ },
+ {
+  "repo": "mrrl-emcnei/trossen_ai_mobile_handoff",
+  "group": "hub",
+  "eps": 100,
+  "frames": 119354,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ },
+ {
+  "repo": "mrrl-emcnei/trossen_mojo_pnp_objlib",
+  "group": "hub",
+  "eps": 50,
+  "frames": 35898,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ },
+ {
+  "repo": "mrrl-emcnei/trossen_openwipes",
+  "group": "hub",
+  "eps": 15,
+  "frames": 36139,
+  "order": "base_first",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 19,
+  "shape": [
+   480,
+   640,
+   3
+  ],
+  "state_select": [
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   3,
+   4
+  ]
+ }
+]
