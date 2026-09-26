@@ -73,7 +73,12 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     index_map = tm._index_map(entry)
     scale = tm._scale_map(entry)
     spans = _eo.episode_spans(ds, entry.get("episodes"))
-    chosen = sorted(spans)[:: max(1, len(spans) // max(n_episodes, 1))][:n_episodes]
+    # linspace 로 전 구간에 균등 분포시킨다. 기존의 `[::len//k]` 는 몫이 내림이라
+    # 뒤쪽 에피소드를 버렸다 -- 117개에서 8개를 뽑으면 14칸씩 뛰어 앞 112개만 쓰고,
+    # 그 구간이 체계적으로 쉬웠다 (docs §35: 8ep 26.5% vs 나머지 34.0%).
+    _keys = sorted(spans)
+    _idx = np.unique(np.linspace(0, len(_keys) - 1, min(n_episodes, len(_keys))).astype(int))
+    chosen = [_keys[i] for i in _idx]
 
     rows = []
     for ep in chosen:
@@ -110,10 +115,14 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                     size=(1, cfg.chunk_size, getattr(cfg, "max_action_dim", 32)),
                     generator=g, dtype=torch.float32,
                 ).to(device)
+            # pre() 를 반드시 통과시켜야 한다. predict_action_chunk 는 정규화를
+            # 하지 않으므로(modeling_act.py:124) 이걸 빼면 원단위 관측이 그대로
+            # 모델에 들어간다 -- 팔 관절각은 rad, 영상은 0~1 이라 학습 분포와 어긋난다.
+            processed = pre(batch)
             try:
-                chunk = policy.predict_action_chunk(batch, noise=noise)
+                chunk = policy.predict_action_chunk(processed, noise=noise)
             except TypeError:                 # ACT 는 noise 인자를 받지 않는다
-                chunk = policy.predict_action_chunk(batch)
+                chunk = policy.predict_action_chunk(processed)
             chunk = post(chunk)[0].float().cpu().numpy()
 
             take = min(exec_steps, chunk.shape[0], hi - t)
