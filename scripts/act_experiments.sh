@@ -51,11 +51,37 @@ LR_DEFAULT=3e-5
 #   bigbatch 배치 64 -- 손실 동일, 궤적 18% 로 열세 + 스텝당 2배 느림 (docs §24)
 #   noaug    증강 제거 -- 10K 에서 116%/비율0.18. 더 좋은 LR 을 쓰고도 기존 조합(45%)의
 #            2.6배 나쁘다. 색상 증강은 필수다 (docs §27)
+#   drive4   주행 4개 합본 -- 10K 에서 task03 116%, task01 79%. 대조군(5K 33%)과 비교하면
+#            학습 부족이 아니다. 왕복 태스크(06·10)가 섞이면 «안 도는» 해로 눌린다 (docs §29)
+#   novae    VAE 제거 -- 10K 에서 33%/비율0.62. ctrl 10K(20%/0.98)의 1.6배 나쁘다.
+#            끄면 다중모드가 «덜 도는» 평균으로 수렴한다 (docs §31)
+#
+#   turn2    주행 2개 합본(01+03) -- 10K 에서 90%/98%, 비율 0.14~0.16. 왕복 태스크를
+#            빼도 drive4 와 같다. 합본 자체가 문제다 (docs §32)
+#   ★ chunk60 은 기각이 아니라 **최고 기록**이다 (10K 에서 11~12%, chunk30 의 20% 대비).
+#     "chunk 30/10 이 같으니 청크는 무관" 이라 보고 우선순위를 낮췄던 것이 오판이었다 --
+#     짧은 쪽만 보고 긴 쪽을 안 봤다. 더 긴 청크(100·150)를 확인 중이다 (docs §33)
+#
+# ⛔ 2026-09-26: 위 기각 목록과 판정 기준은 채점 버그(정규화 누락) 이전 것이다.
+#    docs/mobile_base_investigation.md §37 을 먼저 읽을 것. 재측정 후:
+#      - LR 3e-5 채택 철회 -- 1e-5 와 차이 없다 (6% vs 7%)
+#      - 긴 청크(60/100)만 확실히 나쁘다 (14~22% vs 30 의 4~6%)
+#      - 학습량이 유일하게 확실한 레버 -- 5~10K 14%, 20K+ 4~6%, 팔은 60K 까지 개선
+#      - 최고 4% = 관측 미사용 최선과 같다. 학습 에피소드 채점은 포화됐다
+#    exp_chunk60 / exp_chunk100 은 halt_exp.sh 로 중단했다 (체크포인트 보존).
+#
+# ★ 새 판정 기준: 학습 에피소드가 아니라 **홀드아웃**으로 본다.
+#    exp_ho_lr1e5 / exp_ho_lr3e5 -- 에피소드 0~92 로 학습, 93~116 으로 채점.
+#    뒤쪽 24개를 남긴 이유: §36 에서 앞쪽 표본이 체계적으로 쉬운 것을 확인했으므로
+#    쉬운 쪽을 홀드아웃으로 두면 일반화를 과대평가한다.
+#    채점: eval_rollout.py --manifest configs/datasets/foundation_task03_ho.json
+#          --episodes 24 --exec 30 --seed 0
+#   (task03 단독·증강O·VAE켬·LR 3e-5). 새 조건은 반드시 이것과 같은 스텝에서 비교할 것.
 EXPERIMENTS=(
-  "task01_lr3e5|foundation_task01|--steps=100000"
-  "drive4|foundation_drive|--steps=150000"
-  "novae|foundation_task03|--policy.use_vae=false --steps=100000"
-  "chunk60|foundation_task03|--policy.chunk_size=60 --policy.n_action_steps=60 --steps=100000"
+  "chunk100|foundation_task03|--policy.chunk_size=100 --policy.n_action_steps=100 --steps=20000"
+  "chunk150|foundation_task03|--policy.chunk_size=150 --policy.n_action_steps=150 --steps=20000"
+  "seed2|foundation_task03|--seed=2000 --steps=20000"
+  "seed3|foundation_task03|--seed=3000 --steps=20000"
 )
 
 # 이 실행에서 이미 배정한 GPU. nvidia-smi 는 프로세스가 컨텍스트를 만들기까지
