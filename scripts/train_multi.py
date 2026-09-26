@@ -71,6 +71,21 @@ Two per-dataset knobs live in the manifest:
 ``weight``
     Relative share of sampled frames.
 
+``base_state``
+    What the two base slots of ``observation.state`` (dims 14, 15) carry. The state stays
+    16-D either way, so a checkpoint's shapes do not change -- only the meaning of the slots:
+
+    - ``"vel"`` (default): the recorded ``x.vel``/``theta.vel``, i.e. the measured base
+      velocity. Because the base has no leader device, this equals ``action[14:16]`` on every
+      frame of our data, so replaying recorded observations hands the policy the answer.
+    - ``"zero"``: both slots pinned to 0. Carries no information -- the functional twin of the
+      14-D state the robot now records by default (``include_base_in_state=false``).
+    - ``"odom"``: distance (m) and heading (rad) integrated from the start of the episode,
+      *excluding* the current frame -- where the base has got to before action t runs. On the
+      robot this is the running sum of the base's own velocity, which the driver can supply.
+
+    Stats for the replaced slots are recomputed from the replaced values.
+
 ``--multi.recycle-batches``
     How many batches one dataloader pass yields before the sampler is exhausted. lerobot
     wraps the loader in ``cycle()``, which calls ``iter()`` again when a pass ends, and that
@@ -133,6 +148,61 @@ from lerobot.datasets.transforms import ImageTransforms
 BASE_FIRST_TO_BASE_LAST = list(range(2, 16)) + [0, 1]
 ACTION_KEY = "action"
 STATE_KEY = "observation.state"
+BASE = slice(14, 16)
+BASE_STATE_MODES = ("vel", "zero", "odom")
+
+
+def odometry_table(dataset: LeRobotDataset) -> np.ndarray:
+    """Per-frame (distance m, heading rad) integrated from each episode's start.
+
+    Row ``i`` is indexed by the dataset's global ``index`` column. The sum is exclusive: frame
+    t holds the integral of frames before t, which is where the base is when observation t is
+    taken. Integrates the *measured* velocity in ``observation.state``, as the robot would.
+    """
+    files = sorted(glob.glob(str(Path(dataset.root) / "data" / "**" / "*.parquet"), recursive=True))
+    df = pd.concat([pd.read_parquet(f, columns=["index", "episode_index", STATE_KEY]) for f in files])
+    df = df.sort_values("index")
+    vel = np.stack(df[STATE_KEY].to_numpy())[:, BASE].astype(np.float64) / dataset.meta.fps
+    ep = df["episode_index"].to_numpy()
+    cum = np.zeros_like(vel)
+    for col in range(2):
+        cum[:, col] = pd.Series(vel[:, col]).groupby(ep).cumsum().to_numpy() - vel[:, col]
+    out = np.zeros((int(df["index"].max()) + 1, 2), dtype=np.float32)
+    out[df["index"].to_numpy()] = cum
+    return out
+
+
+def apply_base_state(state: torch.Tensor, mode: str, odom=None) -> torch.Tensor:
+    """Rewrite the base slots of one state vector for ``mode``; ``odom`` is (dist, heading)."""
+    if mode == "vel":
+        return state
+    state = state.clone()
+    if mode == "zero":
+        state[..., BASE] = 0.0
+    elif mode == "odom":
+        state[..., BASE] = torch.as_tensor(odom, dtype=state.dtype)
+    else:
+        raise ValueError(f"base_state must be one of {BASE_STATE_MODES}, got {mode!r}")
+    return state
+
+
+def _base_state_stats(stats: dict, mode: str, values: np.ndarray | None) -> dict:
+    """Stats for the replaced base slots, so normalization matches what the model sees."""
+    if mode == "vel" or STATE_KEY not in stats:
+        return stats
+    out = copy.deepcopy(stats)
+    st = out[STATE_KEY]
+    if mode == "zero":
+        new = {"mean": np.zeros(2), "std": np.zeros(2), "min": np.zeros(2), "max": np.zeros(2)}
+    else:
+        new = {"mean": values.mean(0), "std": values.std(0),
+               "min": values.min(0), "max": values.max(0)}
+    for name, vec in new.items():
+        if name in st:
+            arr = np.asarray(st[name], dtype=np.float64).copy()
+            arr[BASE] = vec
+            st[name] = arr
+    return out
 
 
 def _pop_arg(name: str, default: str | None = None) -> str:
@@ -360,8 +430,12 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         episode_sets: list[list[int] | None] | None = None,
         scales: list[dict | None] | None = None,
         tasks: list[list[str] | None] | None = None,
+        base_modes: list[str] | None = None,
     ):
         self.datasets = datasets
+        self.base_modes = base_modes or ["vel"] * len(datasets)
+        self.odom = [odometry_table(d) if m == "odom" else None
+                     for d, m in zip(datasets, self.base_modes, strict=True)]
         self.perms = perms
         self.scales = scales or [None] * len(datasets)
         self.episode_sets = episode_sets or [None] * len(datasets)
@@ -413,6 +487,11 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                 st = _remap_stats(st, p)
             if self.scales[i] is not None:
                 st = _scale_stats(st, self.scales[i])
+            if self.base_modes[i] == "odom":
+                rows = self.index_maps[i] if self.index_maps[i] is not None else slice(None)
+                st = _base_state_stats(st, "odom", self.odom[i][rows])
+            else:
+                st = _base_state_stats(st, self.base_modes[i], None)
             stats.append(st)
         meta.stats = _floor_std(aggregate_stats(stats))
         meta.info = {
@@ -487,6 +566,11 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             for key, vec in scale.items():
                 if key in item:
                     item[key] = item[key] * torch.as_tensor(vec, dtype=item[key].dtype)
+
+        mode = self.base_modes[ds_idx]
+        if mode != "vel" and STATE_KEY in item:
+            odom = self.odom[ds_idx][int(item["index"])] if mode == "odom" else None
+            item[STATE_KEY] = apply_base_state(item[STATE_KEY], mode, odom)
         return item
 
     def _get_with_retry(self, ds_idx: int, local: int, attempts: int = 12):
@@ -551,7 +635,7 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     image_transforms = (
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
-    datasets, perms, episode_sets, scales, tasks = [], [], [], [], []
+    datasets, perms, episode_sets, scales, tasks, base_modes = [], [], [], [], [], []
     delta_timestamps = None
     for entry in entries:
         repo_id = entry["repo_id"]
@@ -578,9 +662,13 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         scales.append(_scale_map(entry))
         aliases = entry.get("task_aliases") or ([entry["task"]] if entry.get("task") else None)
         tasks.append(aliases)
+        mode = entry.get("base_state", "vel")
+        if mode not in BASE_STATE_MODES:
+            raise SystemExit(f"{repo_id}: base_state must be one of {BASE_STATE_MODES}, got {mode!r}")
+        base_modes.append(mode)
 
     _check_compatible(datasets, perms)
-    concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks)
+    concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks, base_modes)
     for i, (entry, perm) in enumerate(zip(entries, perms, strict=True)):
         eps = episode_sets[i]
         n_ep = len(eps) if eps is not None else datasets[i].num_episodes
@@ -602,6 +690,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += f"  [rescaled dims {sorted(int(k) for k in entry['scale'])}]"
         if entry.get("tolerance_s") is not None:
             note += f"  [tolerance_s={entry['tolerance_s']}]"
+        if base_modes[i] != "vel":
+            note += f"  [base_state={base_modes[i]}]"
         if eps is not None:
             note += f"  [{datasets[i].num_episodes - n_ep} ep filtered out]"
         logging.info(

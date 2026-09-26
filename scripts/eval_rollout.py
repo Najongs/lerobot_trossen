@@ -24,6 +24,16 @@
         --manifest configs/datasets/foundation_task03.json \\
         --episodes 8 --seed 0
 
+    # 베이스 state 를 녹화값 대신 정책 자신의 실행 명령으로 만든다 (실기 조건)
+    uv run python scripts/eval_rollout.py --checkpoint ... --manifest configs/datasets/foundation_task03_odom.json \
+        --exec 30 --seed 0 --self-base
+
+``--self-base`` 가 필요한 이유: 우리 데이터는 ``action[14:16] == state[14:16]`` 이 100% 라,
+녹화된 state 를 그대로 주면 16D 정책은 실연자의 현재 속도를 받아 본다 -- 실기에서는 없는
+정보다. 이 옵션은 매니페스트의 ``base_state`` 에 맞춰 베이스 2칸을 **이미 실행한 예측**에서
+만든다: ``vel`` 이면 직전에 실행한 속도 명령, ``odom`` 이면 실행한 명령의 누적 적분,
+``zero`` 면 0. 영상과 팔 state 는 여전히 녹화본이다.
+
     # chunk 30 vs chunk 10 을 같은 실행 주기(10)로 비교
     uv run python scripts/eval_rollout.py --checkpoint .../task03/... --exec 10 ...
     uv run python scripts/eval_rollout.py --checkpoint .../task03_chunk10/... --exec 10 ...
@@ -62,7 +72,7 @@ BASE_X, BASE_TH = 14, 15
 
 @torch.no_grad()
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
-            skip_head=0):
+            skip_head=0, self_base=False):
     kwargs = {}
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
@@ -79,6 +89,8 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     _keys = sorted(spans)
     _idx = np.unique(np.linspace(0, len(_keys) - 1, min(n_episodes, len(_keys))).astype(int))
     chosen = [_keys[i] for i in _idx]
+    mode = entry.get("base_state", "vel")
+    odom_table = tm.odometry_table(ds) if (mode == "odom" and not self_base) else None
 
     rows = []
     for ep in chosen:
@@ -98,6 +110,22 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                 for key, vec in scale.items():
                     if key in item:
                         item[key] = item[key] * torch.as_tensor(vec, dtype=item[key].dtype)
+
+            state = item.get(tm.STATE_KEY)
+            if state is not None and self_base:
+                done = np.concatenate(pred_seq) if pred_seq else np.zeros((0, 16))
+                if mode == "zero" or not len(done):
+                    base = np.zeros(2)
+                elif mode == "vel":
+                    base = done[-1, [BASE_X, BASE_TH]]
+                else:
+                    base = done[:, [BASE_X, BASE_TH]].sum(0) / FPS
+                state = state.clone()
+                state[tm.BASE] = torch.as_tensor(base, dtype=state.dtype)
+                item[tm.STATE_KEY] = state
+            elif state is not None:
+                odom = odom_table[int(item["index"])] if odom_table is not None else None
+                item[tm.STATE_KEY] = tm.apply_base_state(state, mode, odom)
 
             batch = {}
             for k, v in item.items():
@@ -182,6 +210,8 @@ def main():
     ap.add_argument("--skip-head", type=int, default=0,
                     help="각 청크의 앞 N 스텝을 채점에서 뺀다. ⚠️ 회전(적분) 지표의 퇴화해는 "
                          "이것으로 막히지 않는다 -- exec 를 키워야 한다 (docs §21)")
+    ap.add_argument("--self-base", action="store_true",
+                    help="베이스 state 를 녹화값이 아니라 정책이 실행한 명령에서 만든다 (실기 조건)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -196,14 +226,15 @@ def main():
 
     print(f"체크포인트: {args.checkpoint}")
     print(f"chunk_size={cfg.chunk_size}  실행 {exec_steps} 스텝마다 재질의  seed={args.seed}"
-          + (f"  청크 앞 {args.skip_head} 스텝 제외" if args.skip_head else ""))
+          + (f"  청크 앞 {args.skip_head} 스텝 제외" if args.skip_head else "")
+          + ("  베이스 state=자기 명령" if args.self_base else "  베이스 state=녹화값"))
 
     allrows = {}
     for entry in manifest:
         try:
             rows = rollout(entry, cfg, policy, pre, post, args.device,
                            args.episodes, exec_steps, args.seed, args.max_frames,
-                           args.skip_head)
+                           args.skip_head, args.self_base)
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
             continue
@@ -238,7 +269,9 @@ def main():
     if args.out:
         Path(args.out).write_text(json.dumps(
             {"checkpoint": args.checkpoint, "chunk_size": cfg.chunk_size,
-             "exec_steps": exec_steps, "per_dataset": allrows}, indent=1, ensure_ascii=False))
+             "exec_steps": exec_steps, "self_base": args.self_base,
+             "base_state": {e["repo_id"]: e.get("base_state", "vel") for e in manifest},
+             "per_dataset": allrows}, indent=1, ensure_ascii=False))
         print(f"\n-> {args.out}")
 
 
