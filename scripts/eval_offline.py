@@ -92,7 +92,12 @@ def evaluate_entry(entry, cfg, policy, pre, post, device, n_episodes, stride, ma
     index_map = tm._index_map(entry)
     scale = tm._scale_map(entry)
     spans = episode_spans(ds, entry.get("episodes"))
-    chosen = sorted(spans)[:: max(1, len(spans) // max(n_episodes, 1))][:n_episodes]
+    # linspace 로 전 구간에 균등 분포시킨다. 기존의 `[::len//k]` 는 몫이 내림이라
+    # 뒤쪽 에피소드를 버렸다 -- 117개에서 8개를 뽑으면 14칸씩 뛰어 앞 112개만 쓰고,
+    # 그 구간이 체계적으로 쉬웠다 (docs §35: 8ep 26.5% vs 나머지 34.0%).
+    _keys = sorted(spans)
+    _idx = np.unique(np.linspace(0, len(_keys) - 1, min(n_episodes, len(_keys))).astype(int))
+    chosen = [_keys[i] for i in _idx]
 
     errs, horizon_err, grip_hit, grip_n, frames = [], [], 0, 0, 0
     for ep in chosen:
@@ -121,15 +126,20 @@ def evaluate_entry(entry, cfg, policy, pre, post, device, n_episodes, stride, ma
             # 시드를 주면 플로우매칭 시작 노이즈를 프레임마다 고정한다. 노이즈를 명시적으로
             # 넘기면 적분 루프는 RNG 를 더 쓰지 않으므로, num_steps 를 바꿔도 같은 노이즈에서
             # 출발한다 -- 그래야 5 와 10 의 차이가 적분 단계 수만의 차이가 된다.
+            # ACT 는 플로우매칭이 아니라 결정적이다 -- max_action_dim 도, noise 인자도
+            # 없다. 시드를 줘도 고정할 노이즈가 없으므로 그냥 부른다.
             noise = None
-            if seed is not None:
+            if seed is not None and hasattr(cfg, "max_action_dim"):
                 g = torch.Generator().manual_seed(seed + ep * 100003 + idx)
                 noise = torch.normal(
                     0.0, 1.0,
                     size=(1, cfg.chunk_size, cfg.max_action_dim),
                     generator=g, dtype=torch.float32,
                 ).to(device)
-            pred = policy.predict_action_chunk(processed, noise=noise)
+            try:
+                pred = policy.predict_action_chunk(processed, noise=noise)
+            except TypeError:                      # ACT 는 noise 를 받지 않는다
+                pred = policy.predict_action_chunk(processed)
             pred = post(pred)[0].float().cpu()                   # (n_steps, dim)
 
             n = min(pred.shape[0], truth.shape[0])
@@ -215,7 +225,7 @@ def main() -> None:
 
     print()
     print(f"체크포인트: {args.checkpoint}")
-    print(f"num_steps={cfg.num_steps}  seed={args.seed}")
+    print(f"num_steps={getattr(cfg, 'num_steps', '-')}  seed={args.seed}")
     print(f"데이터셋 {len(results)}개 · 총 {int(weights.sum())} 프레임")
     print()
     print(f"{'i':>2} {'dim':<32} {'MAE':>10} {'상대(std 대비)':>14}")

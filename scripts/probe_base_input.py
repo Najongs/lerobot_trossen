@@ -75,8 +75,7 @@ def main():
     ap.add_argument("--device", default="cuda")
     a = ap.parse_args()
 
-    cfg, policy, pre, post = _er.load(a.checkpoint, a.device) if hasattr(_er, "load") \
-        else _er.load_policy(a.checkpoint, a.device)
+    cfg, policy, pre, post = _er._eo.load_policy(a.checkpoint, a.device)
     entry = json.loads(Path(a.manifest).read_text())[0]
     d = probe(entry, cfg, policy, pre, post, a.device, a.episodes, a.exec_steps)
 
