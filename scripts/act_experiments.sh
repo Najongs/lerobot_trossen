@@ -76,6 +76,12 @@ LR_DEFAULT=3e-5
 #    쉬운 쪽을 홀드아웃으로 두면 일반화를 과대평가한다.
 #    채점: eval_rollout.py --manifest configs/datasets/foundation_task03_ho.json
 #          --episodes 24 --exec 30 --seed 0
+#    주의 1: --episodes 24 는 24개 **전체**다. 표본이 아니므로 linspace 샘플러가
+#            무효이고 "24개 이상" 규칙도 여기엔 적용되지 않는다. 줄이지 말 것.
+#    주의 2: 두 런 모두 image_transforms.enable=true 다. 증강 판정이 미확인인
+#            상태에서 증강을 켠 채 비교한다 -- 증강은 이 비교의 변수가 아니다.
+#    주의 3: 매니페스트의 index_map/scale_map 은 둘 다 None 이다(확인함).
+#            학습과 채점이 같은 변환 아래 있다.
 #   (task03 단독·증강O·VAE켬·LR 3e-5). 새 조건은 반드시 이것과 같은 스텝에서 비교할 것.
 EXPERIMENTS=(
   "chunk100|foundation_task03|--policy.chunk_size=100 --policy.n_action_steps=100 --steps=20000"
