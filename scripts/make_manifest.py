@@ -131,6 +131,10 @@ def main() -> None:
     ap.add_argument("--kiro-share", type=float, default=0.2)
     ap.add_argument("--hub-share", type=float, default=0.3)
     ap.add_argument("--skip", nargs="*", default=[], help="repo_ids to leave out")
+    ap.add_argument("--instructions", default=None,
+                    help="스테이지별 지시문 매핑 JSON (configs/datasets/task_instructions.json)")
+    ap.add_argument("--instruction-mode", default="canonical", choices=["canonical", "aliases"],
+                    help="canonical: 스테이지당 문장 하나로 통일 / aliases: 기록된 표현 중 무작위")
     ap.add_argument("--holdout", default=None,
                     help="JSON of episodes reserved for offline evaluation; excluded here")
     ap.add_argument("--outliers", default=None,
@@ -183,7 +187,26 @@ def main() -> None:
             dropped += len(keep_out)
         print(f"  held out {dropped} episode(s) for offline evaluation")
 
-    _fix_gripper_units(entries)
+    # 같은 스테이지가 GIST 와 kiro 에서 다른 문장으로 기록돼 있다 (10개 중 8개가 불일치,
+    # GIST task8 은 자기 두 변형끼리도 다르다). 언어 조건화 정책에는 서로 다른 태스크로
+    # 보이므로 여기서 통일하거나 별칭으로 묶는다.
+    if args.instructions:
+        spec = json.loads(Path(args.instructions).read_text())["stages"]
+        by_repo = {}
+        for stage in spec.values():
+            for repo in stage["datasets"]:
+                by_repo[repo] = stage
+        hit = 0
+        for e in entries:
+            stage = by_repo.get(e["repo_id"])
+            if not stage:
+                continue
+            if args.instruction_mode == "aliases" and len(stage["aliases"]) > 1:
+                e["task_aliases"] = stage["aliases"]
+            else:
+                e["task"] = stage["canonical"]
+            hit += 1
+        print(f"  instructions: {hit} dataset(s) -> {args.instruction_mode}")
 
     shares = {"gist": args.gist_share, "kiro": args.kiro_share, "hub": args.hub_share}
     caps = dict(c.split("=", 1) for c in args.cap)
@@ -209,6 +232,11 @@ def main() -> None:
 
     # A zero-weight entry would still be loaded (and downloaded) for nothing.
     entries = [e for e in entries if e["weight"] > 0]
+
+    # 단위 판별은 실제로 학습에 들어갈 데이터셋만 보고 해야 한다. 가중치 0 으로 빠질
+    # 데이터셋까지 포함하면, 단위가 깨진 것 하나(trossen_PnPblock02 는 그리퍼가 150.8)가
+    # 기준 최댓값이 되어 계수를 망가뜨린다 (0.017453 -> 0.000344 로 관측됨).
+    _fix_gripper_units(entries)
     clean = [{k: v for k, v in e.items() if not k.startswith("_")} for e in entries]
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)

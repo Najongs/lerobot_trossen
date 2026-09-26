@@ -135,12 +135,25 @@ AUG_TFS="{'brightness':{'weight':1.0,'type':'ColorJitter','kwargs':{'brightness'
    # --dataset.image_transforms.enable=true \
    # --dataset.image_transforms.max_num_transforms=3 \
    # --dataset.image_transforms.tfs="$AUG_TFS" \
-HF_HUB_OFFLINE=1 uv run accelerate launch --num_processes=8 -m lerobot.scripts.lerobot_train \
+
+CUDA_VISIBLE_DEVICES=0,1,2,3 uv run accelerate launch --num_processes=4 -m lerobot.scripts.lerobot_train \
    --policy.type=act \
-   --policy.repo_id=kiroaiseoul/task01_move_to_tube_rack \
-   --dataset.repo_id=kiroaiseoul/task01_move_to_tube_rack \
-   --output_dir=outputs/task01_move_to_tube_rack_kiro \
-   --steps=60000 \
+   --policy.repo_id=kiroaiseoul/task02_pickup_tubes_14D \
+   --dataset.repo_id=kiroaiseoul/task02_pickup_tubes_14D \
+   --output_dir=/raid/kiro-ai/outputs/task02_pickup_tubes_14D \
+   --steps=50000 \
+   --policy.device=cuda \
+   --batch_size=16 \
+   --policy.push_to_hub=false
+
+CUDA_VISIBLE_DEVICES=4,5,6,7 uv run accelerate launch --num_processes=4 -m lerobot.scripts.lerobot_train \
+   --policy.type=act \
+   --policy.repo_id=kiroaiseoul/task03_turn_to_face_beaker_14D \
+   --dataset.repo_id=kiroaiseoul/task03_turn_to_face_beaker_14D \
+   --output_dir=/raid/kiro-ai/outputs/task03_turn_to_face_beaker_14D \
+   --steps=50000 \
+   --policy.device=cuda \
+   --batch_size=16 \
    --policy.push_to_hub=false
 
 # ---------------------------------------------------------------------------
@@ -246,6 +259,12 @@ uv run lerobot-record \
   --dataset.rename_map='{"observation.images.cam_high":"observation.images.camera1","observation.images.cam_left_wrist":"observation.images.camera2","observation.images.cam_right_wrist":"observation.images.camera3"}' \
   --policy.path=outputs/pickup_tubes_smolvla_kiro/checkpoints/last/pretrained_model
 
+# !! 아래 블록은 폐기됨 (2026-09-17). 두 가지 결함이 있다:
+#    1) --policy.path=lerobot/smolvla_base 로 주면 베이스 모델의 feature 가 남아
+#       16D 데이터를 6D action 으로 학습한다 (factory.py:403 은 비어 있을 때만 채운다).
+#    2) --dataset.video_backend 지정이 없어 torchcodec 이 쓰이는데, 새 영상 파일마다
+#       약 2.9MB 를 누수해 워커가 16GB 까지 자라고 OOM 으로 죽는다.
+#    현재 파이프라인은 파일 맨 아래 "파운데이션 학습 (현행)" 절 참고.
 # tmux 실행 코드
 
 tmux new -s foundation
@@ -282,3 +301,149 @@ uv run python scripts/eval_offline.py \
 # 특정 스테이지만 (기존 모델과 직접 비교할 때)
 uv run python scripts/eval_offline.py \
   --checkpoint <경로> --datasets kiroaiseoul/task05_tube_disposal
+
+# ===========================================================================
+# 파운데이션 학습 (현행) -- 2026-09-17
+# ===========================================================================
+# 위쪽 블록들은 이력용으로 남겨둔 것이고, 실제로 쓰는 건 이 절이다.
+# 모든 실행은 scripts/train_foundation.sh 를 거친다. 거기에 아래가 다 들어 있고
+# 각 설정에 왜 그런지 주석이 달려 있다 (전부 실패에서 나온 것이라 바꾸기 전에 확인할 것):
+#   - --policy.type=smolvla + --policy.pretrained_path  (--policy.path 로 주면 6D 로 학습됨)
+#   - --dataset.video_backend=pyav                      (torchcodec 은 파일당 2.9MB 누수 -> OOM)
+#   - CUDA_VISIBLE_DEVICES + train_multi.py 의 _pin_local_device  (안 하면 한 카드에 컨텍스트 쌓임)
+#   - --multi.recycle-batches                           (워커 수명 상한)
+#   - --save_freq 촘촘하게                              (/raid 4.7TB, 드물게 저장하면 크래시에 며칠 날림)
+
+# ---------------------------------------------------------------------------
+# 1) 데이터셋 동기화
+# ---------------------------------------------------------------------------
+# 받은 직후 0행 parquet 격리 + LeRobotDataset 실제 로딩까지 검증한다.
+# 파일 수/용량 대조로는 안 잡히는 결함이 있어서다 (GIST 배포본에 0행 parquet 24개가 있었다).
+# _14D 변형은 받지 않는다: observation.state 가 14D(베이스 2축 없음)라 16D 코퍼스와 못 섞는다.
+HF_LEROBOT_HOME=/raid/kiro-ai/lerobot uv run python scripts/fetch_datasets.py --groups kiro
+# 서드파티까지 받으려면: --groups kiro hub
+
+# ---------------------------------------------------------------------------
+# 2) 매니페스트 생성
+# ---------------------------------------------------------------------------
+# --instructions: 같은 스테이지가 GIST/kiro 에서 다른 문장으로 기록돼 있어(10개 중 8개 불일치)
+#   언어 조건화가 쪼개진다. canonical 로 통일한다. 원본 데이터는 안 건드리고 로딩 시 덮어쓴다.
+# --outliers: 베이스 속도가 1e20~1e32 로 튀는 에피소드 13개 제외.
+# --skip: trossen_PnPblock02 는 팔 관절이 307 rad 까지 간다 (10 에피소드 전부).
+# --cap: trossen_folds_v30_256 은 티셔츠 접기 단일 태스크 2.39M frames 라 그냥 두면 21.4% 를
+#   먹는다. 256x256 업스케일이기도 해서 5% 로 제한한다.
+
+# (a) 전체 -- GIST + kiro + 서드파티 53개 / 10,518,862 frames
+uv run python scripts/make_manifest.py --out configs/datasets/foundation.json \
+  --instructions configs/datasets/task_instructions.json --instruction-mode canonical \
+  --outliers /raid/kiro-ai/outliers.json \
+  --skip mrrl-emcnei/trossen_PnPblock02 \
+  --cap JulienRineau/trossen_folds_v30_256=0.05
+
+# (b) 실험실만 -- GIST + kiro 28개 / 7,168,401 frames
+# 프레임 수로는 gist 가 91% 라 그대로 두면 kiro(평가 환경과 같은 실험실)가 묻힌다.
+uv run python scripts/make_manifest.py --out configs/datasets/foundation_lab.json \
+  --instructions configs/datasets/task_instructions.json --instruction-mode canonical \
+  --outliers /raid/kiro-ai/outliers.json \
+  --gist-share 0.7 --kiro-share 0.3 --hub-share 0.0
+
+# (c) kiro 만 -- 11개 / 644,735 frames (2026-09-21)
+# 마지막 단계. GIST 를 빼고 배포 로봇이 실제로 쓰는 실험실 데이터에만 맞춘다.
+uv run python scripts/make_manifest.py --out configs/datasets/foundation_kiro.json \
+  --instructions configs/datasets/task_instructions.json --instruction-mode canonical \
+  --outliers /raid/kiro-ai/outliers.json \
+  --gist-share 0.0 --kiro-share 1.0 --hub-share 0.0
+#
+# 동기화 확인 -- 로컬(/raid/kiro-ai/lerobot/kiroaiseoul/)과 허브가 같은지:
+#   HF_HUB_OFFLINE=0 uv run python -c "
+#   import json; from huggingface_hub import hf_hub_download
+#   for n in ['task01_move_to_tube_rack', ...]:
+#       h=json.load(open(hf_hub_download(f'kiroaiseoul/{n}','meta/info.json',repo_type='dataset')))
+#       l=json.load(open(f'/raid/kiro-ai/lerobot/kiroaiseoul/{n}/meta/info.json'))
+#       print(n, l['total_episodes'], h['total_episodes'])"
+#
+# ⚠️ 2026-09-21 기준 16D repo 11개는 로컬=허브 로 이미 동기 상태다 (1,741 ep / 644,735 frames).
+#    최근 쌓인 33개(task06 +32, task11 +1)는 kiroaiseoul/<task>_14D repo 에만 있는데,
+#    그쪽은 state 가 14D(베이스 2축 없음)라 섞으면 관측 분포가 갈라진다 -- action 은 16D 로
+#    같지만 state 가 다르다. 16D 로 재업로드되기 전까지는 쓰지 않는다.
+
+# ---------------------------------------------------------------------------
+# 3) 학습
+# ---------------------------------------------------------------------------
+tmux new -s foundation
+
+scripts/train_foundation.sh              # 새로 (전체 코퍼스, GPU 1~7)
+scripts/train_foundation.sh resume       # 마지막 체크포인트에서 이어서
+scripts/train_foundation.sh phase2       # 1단계 가중치 + 색상 증강 + LR 재설정
+scripts/train_foundation.sh phase2-resume  # 2단계 이어서
+scripts/train_foundation.sh lab          # GIST+kiro 만, GPU 8장, 112k step (4 epoch)
+scripts/train_foundation.sh kiro         # kiro 11개만, lab 마지막 체크포인트에서 100k step
+#
+# kiro 모드 메모 (2026-09-21):
+#   lab 런은 112k 목표였으나 87k 에서 외부 종료됐다. 마지막 체크포인트는 085000 이고
+#   kiro 모드는 KIRO_FROM 을 안 주면 그걸 자동으로 집는다. 다른 데서 시작하려면:
+#     KIRO_FROM=/raid/kiro-ai/outputs/foundation_smolvla_lab/checkpoints/060000/pretrained_model \
+#       scripts/train_foundation.sh kiro
+#   100k 는 kiro 644,735 frames 기준 약 39.7 에폭이다 (lab 에서 본 6.5 에폭에 더해 누적 46).
+#   홀드아웃을 두지 않았으므로 오프라인 평가가 train set 기준이고 암기와 학습을 구분하지
+#   못한다. MAE 하락이 성공률을 보장하지 않으니 체크포인트를 실기로 확인하면서 갈 것.
+
+# 시작 후 확인할 것:
+#   lr:  이 9e-06 근처인가            (2.5e-06 이면 LR 설정이 안 먹은 것)
+#   첫 체크포인트 config.json 의 action shape 가 [16] 인가
+#   nvidia-smi 에서 GPU 마다 프로세스가 1개씩인가  (한 카드에 몰리면 device 주입 실패)
+#   ps -eo rss,comm | grep pt_data_worker | sort -rn | head -1   -> 3GB 대면 정상
+
+# ---------------------------------------------------------------------------
+# 3b) 태스크별 ACT 전문가  (2026-09-24)
+# ---------------------------------------------------------------------------
+# 파운데이션(SmolVLA)과 별개로, task01/02/03 을 각각 전담하는 ACT 3개를 굽는다.
+# ACT 는 52M 라 SmolVLA(450M)의 1/9 이고 스텝당 0.25s 로 11배 빠르다.
+# GPU 2장씩 써서 셋이 동시에 돈다 (GPU 6,7 은 비워 둔다).
+#
+scripts/train_act_tasks.sh              # 세 개 동시
+scripts/train_act_tasks.sh status       # 진행 확인
+scripts/train_act_tasks.sh stop         # 중단
+scripts/train_act_tasks.sh task01       # 하나만
+#
+# chunk_size 를 태스크마다 다르게 준다 -- 자기상관 실측이 근거다:
+#              lag10   lag30   lag50   lag100     베이스 활성
+#   task01 θ̇   +0.84   +0.11   -0.38   -0.20       81.7%   -> chunk 30
+#   task03 θ̇   +0.79   -0.03   -0.49   -0.22       74.6%   -> chunk 30
+#   task02 팔  +0.93   +0.58   +0.11   -0.54       11.2%   -> chunk 100 (기본)
+# 주행 태스크의 theta.vel 은 lag30 에서 이미 0 근처라, 기본 청크 100(3.3초)이면
+# 뒷부분이 「지금과 반대 방향」을 예측해야 해서 학습이 어렵다.
+# task02 는 사실상 팔 태스크고 에피소드도 14.2초로 길어 100 을 유지한다.
+#
+# ⚠️ 데이터가 100~133 에피소드로 작아 과적합이 빠를 수 있다. 5000 스텝마다 체크포인트를
+#    남기므로 실기 평가로 최적 지점을 고를 것 -- 마지막이 최선이 아닐 수 있다.
+# ⚠️ task01 은 회전량 변동계수가 0.03 이다 (100개가 전부 같은 57도 회전). 정책이 그 값을
+#    외울 것이고 시작 위치가 다르면 어긋난다. 데이터 한계라 이 학습으로는 해결 안 된다.
+#    배경: docs/mobile_base_investigation.md
+
+# ---------------------------------------------------------------------------
+# 4) 평가 (오프라인 궤적 재현)
+# ---------------------------------------------------------------------------
+# 시뮬레이터는 환경 갭이 커서, 녹화된 에피소드를 다시 먹여 예측 궤적을 원본과 비교한다.
+# "본 것을 재현하는가" 를 재는 하한선 검사이지 태스크 성공률이 아니다. 다만 체크포인트끼리
+# 같은 조건에서 비교할 수 있다.
+#
+# 기준선 (기존 단일 태스크 모델 tube_disposal_smolvla_kiro2, 자기 학습 데이터에서):
+#   팔 관절 MAE 채널 std 대비 2~5% / 그리퍼 개폐 일치율 99.6% / 50스텝 오차 증가 2.7배
+uv run python scripts/eval_offline.py \
+  --checkpoint /raid/kiro-ai/outputs/foundation_smolvla_lab/checkpoints/last/pretrained_model \
+  --manifest configs/datasets/foundation_lab.json \
+  --episodes-per-dataset 5 --stride 20 --max-frames 200 \
+  --out /raid/kiro-ai/eval_lab.json
+
+# 특정 스테이지만 (기존 모델과 직접 비교)
+uv run python scripts/eval_offline.py --checkpoint <경로> \
+  --datasets kiroaiseoul/task05_tube_disposal
+
+# ---------------------------------------------------------------------------
+# 참고 문서
+# ---------------------------------------------------------------------------
+#   docs/foundation_dataset_manifest.md    학습에 쓰는 데이터셋 구성과 적용한 보정
+#   docs/corpus_distribution_audit.md      분포/정규화 점검 (그리퍼 단위 불일치 등)
+#   docs/trossen_16d_public_datasets.md    허브 서드파티 16D 데이터셋 전수 조사
+#   configs/datasets/task_instructions.json  11 스테이지 지시문 (배포 시 쓸 문장)

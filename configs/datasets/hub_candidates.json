@@ -399,8 +399,8 @@
  {
   "repo": "kiroaiseoul/task02_pickup_tubes",
   "group": "kiro",
-  "eps": 100,
-  "frames": 41784,
+  "eps": 133,
+  "frames": 56849,
   "order": "base_last",
   "fps": 30,
   "cams": [
@@ -418,8 +418,8 @@
  {
   "repo": "kiroaiseoul/task03_turn_to_face_beaker",
   "group": "kiro",
-  "eps": 5,
-  "frames": 1190,
+  "eps": 117,
+  "frames": 31189,
   "order": "base_last",
   "fps": 30,
   "cams": [
@@ -475,8 +475,8 @@
  {
   "repo": "kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
   "group": "kiro",
-  "eps": 100,
-  "frames": 59031,
+  "eps": 200,
+  "frames": 131573,
   "order": "base_last",
   "fps": 30,
   "cams": [
@@ -494,8 +494,8 @@
  {
   "repo": "kiroaiseoul/task07_open_refrigerator",
   "group": "kiro",
-  "eps": 224,
-  "frames": 82034,
+  "eps": 279,
+  "frames": 106292,
   "order": "base_last",
   "fps": 30,
   "cams": [
@@ -513,8 +513,8 @@
  {
   "repo": "kiroaiseoul/task08_takeout_and_put_beaker",
   "group": "kiro",
-  "eps": 200,
-  "frames": 75845,
+  "eps": 251,
+  "frames": 96871,
   "order": "base_last",
   "fps": 30,
   "cams": [
@@ -532,8 +532,8 @@
  {
   "repo": "kiroaiseoul/task09_close_refrigerator",
   "group": "kiro",
-  "eps": 203,
-  "frames": 59744,
+  "eps": 250,
+  "frames": 71211,
   "order": "base_last",
   "fps": 30,
   "cams": [
@@ -551,8 +551,27 @@
  {
   "repo": "kiroaiseoul/task10_move_to_beaker_shelf",
   "group": "kiro",
-  "eps": 102,
-  "frames": 39653,
+  "eps": 107,
+  "frames": 39758,
+  "order": "base_last",
+  "fps": 30,
+  "cams": [
+   "cam_high",
+   "cam_left_wrist",
+   "cam_right_wrist"
+  ],
+  "state_dim": 16,
+  "shape": [
+   480,
+   640,
+   3
+  ]
+ },
+ {
+  "repo": "kiroaiseoul/task11_place_beaker_on_the_shelf",
+  "group": "kiro",
+  "eps": 100,
+  "frames": 27187,
   "order": "base_last",
   "fps": 30,
   "cams": [

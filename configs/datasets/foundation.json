@@ -2044,6 +2044,7 @@
    2633,
    2634
   ],
+  "task": "Move to the tube rack",
   "weight": 0.04008866
  },
  {
@@ -2862,6 +2863,7 @@
    1991,
    1992
   ],
+  "task": "Move to the beaker storage shelf",
   "weight": 0.01473872
  },
  {
@@ -4074,6 +4076,7 @@
    1203,
    1204
   ],
+  "task": "Move to the beaker storage shelf",
   "weight": 0.02026391
  },
  {
@@ -5241,6 +5244,7 @@
    1159,
    1160
   ],
+  "task": "Place the beaker on the shelf",
   "weight": 0.02088741
  },
  {
@@ -6145,6 +6149,7 @@
    919,
    920
   ],
+  "task": "Place the beaker on the shelf",
   "weight": 0.01906551
  },
  {
@@ -7995,6 +8000,7 @@
    2017,
    2018
   ],
+  "task": "Pick up the two tubes from the rack with both hands",
   "weight": 0.0614308
  },
  {
@@ -10089,6 +10095,7 @@
    2226,
    2227
   ],
+  "task": "Turn in place to face the beaker",
   "weight": 0.02288016
  },
  {
@@ -11485,6 +11492,7 @@
    2038,
    2039
   ],
+  "task": "Pour the liquid from the tubes into the leftmost beaker",
   "weight": 0.03931639
  },
  {
@@ -13487,6 +13495,7 @@
    1999,
    2000
   ],
+  "task": "Drop the two empty tubes into the tube disposal tray",
   "weight": 0.04433021
  },
  {
@@ -13971,6 +13980,7 @@
    777,
    778
   ],
+  "task": "Grab and shake the filled beaker, then move to the front of the fridge",
   "weight": 0.02366622
  },
  {
@@ -15542,6 +15552,7 @@
    1563,
    1564
   ],
+  "task": "Grab and shake the filled beaker, then move to the front of the fridge",
   "weight": 0.07331476
  },
  {
@@ -16445,6 +16456,7 @@
    998,
    999
   ],
+  "task": "Open the fridge door while holding the beaker",
   "weight": 0.01349257
  },
  {
@@ -17451,6 +17463,7 @@
    1008,
    1009
   ],
+  "task": "Open the fridge door while holding the beaker",
   "weight": 0.01199778
  },
  {
@@ -17525,6 +17538,7 @@
    166,
    167
   ],
+  "task": "Take out the stored beaker and put the held beaker into the fridge",
   "weight": 0.0039346
  },
  {
@@ -19358,6 +19372,7 @@
    1829,
    1830
   ],
+  "task": "Take out the stored beaker and put the held beaker into the fridge",
   "weight": 0.06783119
  },
  {
@@ -19366,6 +19381,7 @@
   "episodes": [
    1895
   ],
+  "task": "Close the fridge door while holding the beaker",
   "weight": 2.146e-05
  },
  {
@@ -20371,6 +20387,7 @@
    1047,
    1048
   ],
+  "task": "Close the fridge door while holding the beaker",
   "weight": 0.02273967
  },
  {
@@ -20833,52 +20850,68 @@
  {
   "repo_id": "kiroaiseoul/task01_move_to_tube_rack",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task01_move_to_tube_rack",
-  "weight": 0.00845976
+  "task": "Move to the tube rack",
+  "weight": 0.00581386
  },
  {
   "repo_id": "kiroaiseoul/task02_pickup_tubes",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task02_pickup_tubes",
-  "weight": 0.01886045
+  "task": "Pick up the two tubes from the rack with both hands",
+  "weight": 0.01763484
  },
  {
   "repo_id": "kiroaiseoul/task03_turn_to_face_beaker",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task03_turn_to_face_beaker",
-  "weight": 0.00053714
+  "task": "Turn in place to face the beaker",
+  "weight": 0.00967498
  },
  {
   "repo_id": "kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker",
-  "weight": 0.01859639
+  "task": "Pour the liquid from the tubes into the leftmost beaker",
+  "weight": 0.01278013
  },
  {
   "repo_id": "kiroaiseoul/task05_tube_disposal",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task05_tube_disposal",
-  "weight": 0.01077172
+  "task": "Drop the two empty tubes into the tube disposal tray",
+  "weight": 0.00740273
  },
  {
   "repo_id": "kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
-  "weight": 0.02664539
+  "task": "Grab and shake the filled beaker, then move to the front of the fridge",
+  "weight": 0.0408146
  },
  {
   "repo_id": "kiroaiseoul/task07_open_refrigerator",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task07_open_refrigerator",
-  "weight": 0.03702848
+  "task": "Open the fridge door while holding the beaker",
+  "weight": 0.03297231
  },
  {
   "repo_id": "kiroaiseoul/task08_takeout_and_put_beaker",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task08_takeout_and_put_beaker",
-  "weight": 0.03423489
+  "task": "Take out the stored beaker and put the held beaker into the fridge",
+  "weight": 0.03004987
  },
  {
   "repo_id": "kiroaiseoul/task09_close_refrigerator",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task09_close_refrigerator",
-  "weight": 0.02696723
+  "task": "Close the fridge door while holding the beaker",
+  "weight": 0.02209001
  },
  {
   "repo_id": "kiroaiseoul/task10_move_to_beaker_shelf",
   "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task10_move_to_beaker_shelf",
-  "weight": 0.01789856
+  "task": "Move to the beaker storage shelf",
+  "weight": 0.01233313
+ },
+ {
+  "repo_id": "kiroaiseoul/task11_place_beaker_on_the_shelf",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task11_place_beaker_on_the_shelf",
+  "task": "Place the beaker on the shelf",
+  "weight": 0.00843354
  },
  {
   "repo_id": "mrrl-emcnei/trossen_PnPcube",

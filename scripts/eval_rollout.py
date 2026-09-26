@@ -1,0 +1,237 @@
+#!/usr/bin/env python
+"""학습 에피소드를 처음부터 끝까지 재생하며 정책이 같은 궤적을 그리는지 본다.
+
+``eval_offline.py`` 는 한 프레임을 주고 그 자리의 청크만 채점한다. 그걸로는
+"매 순간 그럴듯한가" 는 알아도 "에피소드를 끝까지 원하는 대로 가는가" 는 모른다.
+이 스크립트는 실기 제어 루프와 같은 순서로 에피소드 전체를 돈다: 기록된 프레임 t 를
+정책에 주고, 정책이 낸 청크에서 ``n_action_steps`` 만큼 실행했다 치고, 그만큼 건너뛴
+프레임 t+n 을 다시 준다. 정책의 출력이 다음 관측에 영향을 주지 않으므로(기록된 영상을
+쓰니까) 진짜 폐루프는 아니지만, **청크 이음매와 실행 주기가 실기와 같아진다.**
+
+베이스는 여기서 특별히 중요하다. 팔은 절대 관절각이라 매 청크가 목표를 다시 찍지만,
+베이스는 속도라 ``각도 = 속도 x dt`` 로 적분된다 -- 매 스텝의 작은 오차가 그대로 누적돼
+최종 회전량이 어긋난다. 그래서 팔은 스텝별 오차로, 베이스는 **적분된 누적 각도/거리**로
+채점한다. 후자가 "덜 갔다 / 과회전했다" 를 직접 재는 숫자다.
+
+``--policy.n_action_steps`` 에 해당하는 실행 길이는 ``--exec`` 로 바꿀 수 있다.
+체크포인트의 ``n_action_steps`` 가 기본값이고, chunk 30 과 chunk 10 을 비교할 때처럼
+서로 다른 청크 길이를 **같은 실행 주기**로 맞춰 보려면 명시하면 된다.
+
+사용법::
+
+    uv run python scripts/eval_rollout.py \\
+        --checkpoint /raid/kiro-ai/outputs/act/task03/checkpoints/last/pretrained_model \\
+        --manifest configs/datasets/foundation_task03.json \\
+        --episodes 8 --seed 0
+
+    # chunk 30 vs chunk 10 을 같은 실행 주기(10)로 비교
+    uv run python scripts/eval_rollout.py --checkpoint .../task03/... --exec 10 ...
+    uv run python scripts/eval_rollout.py --checkpoint .../task03_chunk10/... --exec 10 ...
+"""
+
+import argparse
+import importlib.util
+import json
+import logging
+import warnings
+from pathlib import Path
+
+import numpy as np
+import torch
+
+warnings.filterwarnings("ignore")
+
+_spec = importlib.util.spec_from_file_location(
+    "eval_offline", Path(__file__).with_name("eval_offline.py")
+)
+_eo = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(_eo)
+tm = _eo.tm
+
+from lerobot.datasets.factory import resolve_delta_timestamps  # noqa: E402
+from lerobot.datasets.lerobot_dataset import (  # noqa: E402
+    LeRobotDataset,
+    LeRobotDatasetMetadata,
+)
+
+FPS = 30.0
+ARM = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
+GRIP = [6, 13]
+BASE_X, BASE_TH = 14, 15
+
+
+@torch.no_grad()
+def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
+            skip_head=0):
+    kwargs = {}
+    if entry.get("tolerance_s") is not None:
+        kwargs["tolerance_s"] = float(entry["tolerance_s"])
+    meta = LeRobotDatasetMetadata(entry["repo_id"], entry.get("root"))
+    ds = LeRobotDataset(entry["repo_id"], root=entry.get("root"),
+                        delta_timestamps=resolve_delta_timestamps(cfg, meta), **kwargs)
+
+    index_map = tm._index_map(entry)
+    scale = tm._scale_map(entry)
+    spans = _eo.episode_spans(ds, entry.get("episodes"))
+    chosen = sorted(spans)[:: max(1, len(spans) // max(n_episodes, 1))][:n_episodes]
+
+    rows = []
+    for ep in chosen:
+        lo, hi = spans[ep]
+        if max_frames:
+            hi = min(hi, lo + max_frames)
+
+        pred_seq, true_seq = [], []
+        t = lo
+        while t < hi:
+            item = ds[t]
+            if index_map:
+                for key, order in index_map.items():
+                    if key in item:
+                        item[key] = item[key].index_select(-1, torch.as_tensor(order))
+            if scale:
+                for key, vec in scale.items():
+                    if key in item:
+                        item[key] = item[key] * torch.as_tensor(vec, dtype=item[key].dtype)
+
+            batch = {}
+            for k, v in item.items():
+                if isinstance(v, torch.Tensor):
+                    batch[k] = v.unsqueeze(0).to(device)
+                elif isinstance(v, str):
+                    batch[k] = [v]
+            batch.pop("action", None)
+
+            noise = None
+            if seed is not None:
+                g = torch.Generator().manual_seed(seed + ep * 100003 + t)
+                noise = torch.normal(
+                    0.0, 1.0,
+                    size=(1, cfg.chunk_size, getattr(cfg, "max_action_dim", 32)),
+                    generator=g, dtype=torch.float32,
+                ).to(device)
+            try:
+                chunk = policy.predict_action_chunk(batch, noise=noise)
+            except TypeError:                 # ACT 는 noise 인자를 받지 않는다
+                chunk = policy.predict_action_chunk(batch)
+            chunk = post(chunk)[0].float().cpu().numpy()
+
+            take = min(exec_steps, chunk.shape[0], hi - t)
+            pred_seq.append(chunk[:take])
+            # 정답은 그 구간의 실제 action. delta_timestamps 때문에 item["action"] 은
+            # 청크 모양이라, 프레임을 하나씩 읽는 대신 앞부분을 그대로 쓴다.
+            true_seq.append(item["action"][:take].numpy())
+            t += take
+
+        P = np.concatenate(pred_seq)[: hi - lo]
+        T = np.concatenate(true_seq)[: len(P)]
+
+        # ⚠️ skip_head 는 회전 지표의 퇴화해를 **막지 못한다** (실측, docs §21).
+        # 회전은 적분값이라 구간을 빼면 예측과 정답에서 똑같이 빠져 상쇄된다.
+        # 퇴화해를 실제로 가르는 것은 exec 값이다 -- 에코 정책의 회전 오차가
+        # exec=1 에서 0.00°, exec=10 에서 0.49°, exec=30 에서 4.31°(정답의 7.6%) 다.
+        # 이 옵션은 팔/스텝별 지표를 볼 때만 의미가 있다.
+        if skip_head and exec_steps > skip_head:
+            keep = np.ones(len(P), dtype=bool)
+            for st in range(0, len(P), exec_steps):
+                keep[st : st + skip_head] = False
+            if keep.sum() >= 10:
+                P, T = P[keep], T[keep]
+
+        # 베이스는 적분해서 "총 얼마나 돌았나 / 갔나" 로 본다.
+        rot_p = float(np.degrees(P[:, BASE_TH].sum() / FPS))
+        rot_t = float(np.degrees(T[:, BASE_TH].sum() / FPS))
+        fwd_p = float(P[:, BASE_X].sum() / FPS)
+        fwd_t = float(T[:, BASE_X].sum() / FPS)
+        # 총 이동량도 같이 본다 -- 왕복 궤적은 순 변위가 0 이라 순 변위만 보면 못 잡는다.
+        trot_p = float(np.degrees(np.abs(P[:, BASE_TH]).sum() / FPS))
+        trot_t = float(np.degrees(np.abs(T[:, BASE_TH]).sum() / FPS))
+
+        rows.append({
+            "episode": int(ep), "frames": int(len(P)),
+            "arm_mae": float(np.abs(P[:, ARM] - T[:, ARM]).mean()),
+            "grip_mae": float(np.abs(P[:, GRIP] - T[:, GRIP]).mean()),
+            "rot_pred": rot_p, "rot_true": rot_t, "rot_err": rot_p - rot_t,
+            "fwd_pred": fwd_p, "fwd_true": fwd_t, "fwd_err": fwd_p - fwd_t,
+            "trot_pred": trot_p, "trot_true": trot_t,
+            "base_step_mae": float(np.abs(P[:, [BASE_X, BASE_TH]] - T[:, [BASE_X, BASE_TH]]).mean()),
+        })
+    return rows
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--checkpoint", required=True)
+    ap.add_argument("--manifest", required=True)
+    ap.add_argument("--datasets", nargs="*", default=None)
+    ap.add_argument("--episodes", type=int, default=8)
+    ap.add_argument("--exec", type=int, default=None, dest="exec_steps",
+                    help="청크에서 실행할 스텝 수 (기본: 체크포인트의 n_action_steps)")
+    ap.add_argument("--max-frames", type=int, default=None, help="에피소드당 상한")
+    ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--skip-head", type=int, default=0,
+                    help="각 청크의 앞 N 스텝을 채점에서 뺀다. ⚠️ 회전(적분) 지표의 퇴화해는 "
+                         "이것으로 막히지 않는다 -- exec 를 키워야 한다 (docs §21)")
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--out", default=None)
+    args = ap.parse_args()
+
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    cfg, policy, pre, post = _eo.load_policy(args.checkpoint, args.device)
+    exec_steps = args.exec_steps or getattr(cfg, "n_action_steps", None) or cfg.chunk_size
+
+    manifest = json.loads(Path(args.manifest).read_text())
+    if args.datasets:
+        manifest = [e for e in manifest if e["repo_id"] in set(args.datasets)]
+
+    print(f"체크포인트: {args.checkpoint}")
+    print(f"chunk_size={cfg.chunk_size}  실행 {exec_steps} 스텝마다 재질의  seed={args.seed}"
+          + (f"  청크 앞 {args.skip_head} 스텝 제외" if args.skip_head else ""))
+
+    allrows = {}
+    for entry in manifest:
+        try:
+            rows = rollout(entry, cfg, policy, pre, post, args.device,
+                           args.episodes, exec_steps, args.seed, args.max_frames,
+                           args.skip_head)
+        except Exception as exc:
+            logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
+            continue
+        allrows[entry["repo_id"]] = rows
+
+        print(f"\n=== {entry['repo_id']} ({len(rows)} 에피소드) ===")
+        print(f"{'ep':>5}{'프레임':>7}{'팔MAE':>9}{'그리퍼':>9}"
+              f"{'회전(예측/정답)':>20}{'오차':>8}{'전진(예측/정답)':>20}{'오차':>8}")
+        for r in rows:
+            print(f"{r['episode']:>5}{r['frames']:>7}{r['arm_mae']:>9.4f}{r['grip_mae']:>9.5f}"
+                  f"{r['rot_pred']:>10.1f}/{r['rot_true']:>7.1f}°{r['rot_err']:>+8.1f}"
+                  f"{r['fwd_pred']:>10.3f}/{r['fwd_true']:>7.3f}m{r['fwd_err']:>+8.3f}")
+
+        a = np.array([r["arm_mae"] for r in rows])
+        re_ = np.array([r["rot_err"] for r in rows])
+        fe = np.array([r["fwd_err"] for r in rows])
+        rt = np.array([r["rot_true"] for r in rows])
+        ft = np.array([r["fwd_true"] for r in rows])
+        tp = np.array([r["trot_pred"] for r in rows])
+        tt = np.array([r["trot_true"] for r in rows])
+        print(f"\n  팔 MAE          {a.mean():.4f} ± {a.std():.4f}")
+        print(f"  회전 오차        {re_.mean():+.1f}° ± {re_.std():.1f}"
+              f"   (절대 {np.abs(re_).mean():.1f}°, 정답 평균 {rt.mean():+.1f}°)")
+        if np.abs(rt).mean() > 3:
+            print(f"     -> 정답 대비 {np.abs(re_).mean()/np.abs(rt).mean()*100:.0f}% 오차")
+        print(f"  전진 오차        {fe.mean():+.3f}m ± {fe.std():.3f}"
+              f"   (절대 {np.abs(fe).mean():.3f}m, 정답 평균 {ft.mean():+.3f}m)")
+        print(f"  총회전량        예측 {tp.mean():.1f}° / 정답 {tt.mean():.1f}°"
+              f"   비율 {tp.mean()/max(tt.mean(),1e-9):.2f}")
+        print("     (왕복 궤적은 순 회전이 0 이라 총회전량으로 봐야 한다)")
+
+    if args.out:
+        Path(args.out).write_text(json.dumps(
+            {"checkpoint": args.checkpoint, "chunk_size": cfg.chunk_size,
+             "exec_steps": exec_steps, "per_dataset": allrows}, indent=1, ensure_ascii=False))
+        print(f"\n-> {args.out}")
+
+
+if __name__ == "__main__":
+    main()

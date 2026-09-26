@@ -1,0 +1,26 @@
+[
+  {
+    "repo_id": "kiroaiseoul/task01_move_to_tube_rack",
+    "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task01_move_to_tube_rack",
+    "task": "Move to the tube rack",
+    "weight": 0.08470502
+  },
+  {
+    "repo_id": "kiroaiseoul/task03_turn_to_face_beaker",
+    "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task03_turn_to_face_beaker",
+    "task": "Turn in place to face the beaker",
+    "weight": 0.14095957
+  },
+  {
+    "repo_id": "kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
+    "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
+    "task": "Grab and shake the filled beaker, then move to the front of the fridge",
+    "weight": 0.59464797
+  },
+  {
+    "repo_id": "kiroaiseoul/task10_move_to_beaker_shelf",
+    "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task10_move_to_beaker_shelf",
+    "task": "Move to the beaker storage shelf",
+    "weight": 0.17968744
+  }
+]

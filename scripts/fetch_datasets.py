@@ -32,7 +32,10 @@ KIRO = [
     "task04_pour_liquid_from_tubes_to_beaker", "task05_tube_disposal",
     "task06_pickup_beaker_and_move_to_refrigerator", "task07_open_refrigerator",
     "task08_takeout_and_put_beaker", "task09_close_refrigerator", "task10_move_to_beaker_shelf",
+    "task11_place_beaker_on_the_shelf",
 ]
+
+# _14D 변형은 받지 않는다: observation.state 가 14D(베이스 2축 없음)라 16D 코퍼스와 섞을 수 없다.
 
 
 def quarantine_empty_parquet(root: Path, bin_dir: Path) -> list[str]:

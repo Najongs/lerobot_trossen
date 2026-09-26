@@ -55,9 +55,13 @@ GRIPPER_DIMS = (6, 13)
 BASE_DIMS = (14, 15)
 
 
-def load_policy(checkpoint: str, device: str):
+def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
     cfg = PreTrainedConfig.from_pretrained(checkpoint)
     cfg.device = device
+    if num_steps is not None:
+        # 체크포인트가 저장한 값을 덮어쓴다. 실기 추론에서 --policy.num_steps 로 하는 것과
+        # 같은 조작이라, 여기서 잰 정확도 손실이 거기서 사는 지연 감소의 대가다.
+        cfg.num_steps = num_steps
     policy = get_policy_class(cfg.type).from_pretrained(checkpoint, config=cfg)
     policy.to(device).eval()
     preprocessor, postprocessor = make_pre_post_processors(cfg, pretrained_path=checkpoint)
@@ -76,7 +80,7 @@ def episode_spans(dataset: LeRobotDataset, episodes: list[int] | None) -> dict[i
 
 
 @torch.no_grad()
-def evaluate_entry(entry, cfg, policy, pre, post, device, n_episodes, stride, max_frames):
+def evaluate_entry(entry, cfg, policy, pre, post, device, n_episodes, stride, max_frames, seed=None):
     kwargs = {}
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
@@ -114,7 +118,18 @@ def evaluate_entry(entry, cfg, policy, pre, post, device, n_episodes, stride, ma
             batch.pop("action", None)
 
             processed = pre(batch)
-            pred = policy.predict_action_chunk(processed)
+            # 시드를 주면 플로우매칭 시작 노이즈를 프레임마다 고정한다. 노이즈를 명시적으로
+            # 넘기면 적분 루프는 RNG 를 더 쓰지 않으므로, num_steps 를 바꿔도 같은 노이즈에서
+            # 출발한다 -- 그래야 5 와 10 의 차이가 적분 단계 수만의 차이가 된다.
+            noise = None
+            if seed is not None:
+                g = torch.Generator().manual_seed(seed + ep * 100003 + idx)
+                noise = torch.normal(
+                    0.0, 1.0,
+                    size=(1, cfg.chunk_size, cfg.max_action_dim),
+                    generator=g, dtype=torch.float32,
+                ).to(device)
+            pred = policy.predict_action_chunk(processed, noise=noise)
             pred = post(pred)[0].float().cpu()                   # (n_steps, dim)
 
             n = min(pred.shape[0], truth.shape[0])
@@ -159,10 +174,14 @@ def main() -> None:
     ap.add_argument("--max-frames", type=int, default=60, help="per dataset")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--seed", type=int, default=None,
+                    help="플로우매칭 시작 노이즈를 프레임마다 고정한다 (체크포인트/설정 비교용)")
+    ap.add_argument("--num-steps", type=int, default=None,
+                    help="플로우매칭 적분 단계 수를 덮어쓴다 (체크포인트 기본값 대신)")
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    cfg, policy, pre, post, = load_policy(args.checkpoint, args.device)
+    cfg, policy, pre, post, = load_policy(args.checkpoint, args.device, args.num_steps)
 
     manifest = json.loads(Path(args.manifest).read_text())
     if args.datasets:
@@ -176,7 +195,8 @@ def main() -> None:
     for entry in manifest:
         try:
             r = evaluate_entry(entry, cfg, policy, pre, post, args.device,
-                               args.episodes_per_dataset, args.stride, args.max_frames)
+                               args.episodes_per_dataset, args.stride, args.max_frames,
+                               seed=args.seed)
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: skipped ({type(exc).__name__}: {exc})")
             continue
@@ -195,6 +215,7 @@ def main() -> None:
 
     print()
     print(f"체크포인트: {args.checkpoint}")
+    print(f"num_steps={cfg.num_steps}  seed={args.seed}")
     print(f"데이터셋 {len(results)}개 · 총 {int(weights.sum())} 프레임")
     print()
     print(f"{'i':>2} {'dim':<32} {'MAE':>10} {'상대(std 대비)':>14}")

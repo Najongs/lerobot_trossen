@@ -1,0 +1,131 @@
+{
+ "_comment": "11단계 실험실 프로토콜의 지시문. canonical 은 사용자가 지정한 배포용 문장이고, aliases 는 코퍼스에 실제로 기록돼 있던 표현들이다. 같은 동작을 GIST 와 kiro 가 다르게 적어둬서 (겹치는 10개 중 8개 불일치, GIST task8 은 자기 두 변형끼리도 다름) 언어 조건화가 쪼개지는 문제를 여기서 통일한다. 원본 데이터는 건드리지 않고 train_multi.py 가 로딩 시점에 덮어쓴다.",
+ "stages": {
+  "1_move_to_tube_rack": {
+   "canonical": "Move to the tube rack",
+   "aliases": [
+    "Move to the tube rack",
+    "Move from the start point to face the tube rack"
+   ],
+   "datasets": [
+    "gist/task1-move-to-tube-rack",
+    "kiroaiseoul/task01_move_to_tube_rack"
+   ]
+  },
+  "2_pick_tubes": {
+   "canonical": "Pick up the two tubes from the rack with both hands",
+   "aliases": [
+    "Pick up the two tubes from the rack with both hands",
+    "Pick two tubes out of the rack with both hands"
+   ],
+   "datasets": [
+    "gist/task2-pick-two-tubes-from-rack",
+    "kiroaiseoul/task02_pickup_tubes"
+   ]
+  },
+  "3_face_beaker": {
+   "canonical": "Turn in place to face the beaker",
+   "aliases": [
+    "Turn in place to face the beaker"
+   ],
+   "datasets": [
+    "gist/task3-scan-and-move-to-beaker",
+    "kiroaiseoul/task03_turn_to_face_beaker"
+   ]
+  },
+  "4_pour": {
+   "canonical": "Pour the liquid from the tubes into the leftmost beaker",
+   "aliases": [
+    "Pour the liquid from the tubes into the leftmost beaker",
+    "Pour the solution from both tubes into the leftmost beaker"
+   ],
+   "datasets": [
+    "gist/task4-pour-tubes-into-leftmost-beaker",
+    "kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker"
+   ]
+  },
+  "5_dispose_tubes": {
+   "canonical": "Drop the two empty tubes into the tube disposal tray",
+   "aliases": [
+    "Drop the two empty tubes into the tube disposal tray",
+    "Dispose of the two empty tubes into the tube disposal tray"
+   ],
+   "datasets": [
+    "gist/task5-dispose-empty-tubes-in-tray",
+    "kiroaiseoul/task05_tube_disposal"
+   ]
+  },
+  "6_move_to_fridge": {
+   "canonical": "Grab and shake the filled beaker, then move to the front of the fridge",
+   "aliases": [
+    "Pick up the beaker and move to the refrigerator",
+    "Grab and shake the filled beaker, then move to the front of the fridge"
+   ],
+   "datasets": [
+    "gist/task6-shake-beaker-and-move-to-fridge",
+    "gist/task6-shake-beaker-and-move-to-fridge_0804",
+    "kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator"
+   ]
+  },
+  "7_open_fridge": {
+   "canonical": "Open the fridge door while holding the beaker",
+   "aliases": [
+    "Open the refrigerator door",
+    "Open the fridge door while holding the beaker"
+   ],
+   "datasets": [
+    "gist/task7-open-fridge-door",
+    "gist/task7-open-fridge-door_0804",
+    "kiroaiseoul/task07_open_refrigerator"
+   ]
+  },
+  "8_swap_beakers": {
+   "canonical": "Take out the stored beaker and put the held beaker into the fridge",
+   "aliases": [
+    "Take out the stored beaker and put the held beaker into the fridge",
+    "Place the held beaker into the fridge and take out the beaker inside"
+   ],
+   "datasets": [
+    "gist/task8-swap-beakers-in-fridge",
+    "gist/task8-swap-beakers-in-fridge_0804",
+    "kiroaiseoul/task08_takeout_and_put_beaker"
+   ]
+  },
+  "9_close_fridge": {
+   "canonical": "Close the fridge door while holding the beaker",
+   "aliases": [
+    "Close the refrigerator door",
+    "Close the fridge door while holding the beaker"
+   ],
+   "datasets": [
+    "gist/task9-close-fridge-door",
+    "gist/task9-close-fridge-door_0804",
+    "kiroaiseoul/task09_close_refrigerator"
+   ]
+  },
+  "10_move_to_shelf": {
+   "canonical": "Move to the beaker storage shelf",
+   "aliases": [
+    "Move to the beaker storage shelf",
+    "Move from the fridge to face the beaker storage shelf"
+   ],
+   "datasets": [
+    "gist/task10-move-to-beaker-storage-shelf",
+    "gist/task10-move-to-beaker-storage-shelf_0804",
+    "kiroaiseoul/task10_move_to_beaker_shelf"
+   ]
+  },
+  "11_place_beaker": {
+   "canonical": "Place the beaker on the shelf",
+   "aliases": [
+    "Place the beaker on the shelf",
+    "Place the beaker on the storage shelf"
+   ],
+   "datasets": [
+    "gist/task11-place-beaker-on-storage-shelf",
+    "gist/task11-place-beaker-on-storage-shelf_0804",
+    "kiroaiseoul/task11_place_beaker_on_the_shelf"
+   ]
+  }
+ }
+}

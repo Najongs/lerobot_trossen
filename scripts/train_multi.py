@@ -55,6 +55,19 @@ Two per-dataset knobs live in the manifest:
     it to just over ``1/fps`` accepts the nearest frame, so the image can be at most one
     frame (33 ms at 30 fps) away from its state/action. Set it only where needed.
 
+``task`` / ``task_aliases``
+    What language instruction this dataset's frames carry. The corpus records the same
+    physical stage under different wording -- GIST says "Move from the start point to face
+    the tube rack" where kiro says "Move to the tube rack", and 8 of the 10 shared stages
+    disagree (GIST's own task8 disagrees between its two variants). A language-conditioned
+    policy treats those as different tasks, which splits the data per instruction and leaves
+    deployment guessing which string the model was trained on.
+
+    ``task`` pins one canonical string for the dataset. ``task_aliases`` gives a list and one
+    is drawn per sample, so the policy learns the phrasings are interchangeable -- more
+    useful for a foundation model, at the cost of some variance. Set neither to keep whatever
+    the dataset recorded.
+
 ``weight``
     Relative share of sampled frames.
 
@@ -346,6 +359,7 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         perms: list[list[int] | None],
         episode_sets: list[list[int] | None] | None = None,
         scales: list[dict | None] | None = None,
+        tasks: list[list[str] | None] | None = None,
     ):
         self.datasets = datasets
         self.perms = perms
@@ -365,6 +379,7 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             for d, eps in zip(datasets, self.episode_sets, strict=True)
         )
         self.skipped = [0] * len(datasets)
+        self.tasks = tasks or [None] * len(datasets)
         self._rng = random.Random(0)
         self.image_keys = list(datasets[0].meta.video_keys)
         self.target_hw = self._probe_image_size(0)
@@ -463,6 +478,10 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                 if key in item:
                     item[key] = item[key].index_select(-1, torch.as_tensor(idx))
 
+        choices = self.tasks[ds_idx]
+        if choices:
+            item["task"] = choices[0] if len(choices) == 1 else self._rng.choice(choices)
+
         scale = self.scales[ds_idx]
         if scale:
             for key, vec in scale.items():
@@ -532,7 +551,7 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     image_transforms = (
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
-    datasets, perms, episode_sets, scales = [], [], [], []
+    datasets, perms, episode_sets, scales, tasks = [], [], [], [], []
     delta_timestamps = None
     for entry in entries:
         repo_id = entry["repo_id"]
@@ -557,9 +576,11 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         episode_sets.append(entry.get("episodes"))
         perms.append(_index_map(entry))
         scales.append(_scale_map(entry))
+        aliases = entry.get("task_aliases") or ([entry["task"]] if entry.get("task") else None)
+        tasks.append(aliases)
 
     _check_compatible(datasets, perms)
-    concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales)
+    concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks)
     for i, (entry, perm) in enumerate(zip(entries, perms, strict=True)):
         eps = episode_sets[i]
         n_ep = len(eps) if eps is not None else datasets[i].num_episodes
@@ -573,6 +594,10 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             elif STATE_KEY in perm:
                 bits.append("state reordered")
             note = f"  [{', '.join(bits)}]"
+        if entry.get("task_aliases"):
+            note += f"  [task: {len(entry['task_aliases'])}개 표현 무작위]"
+        elif entry.get("task"):
+            note += f"  [task 고정: {entry['task'][:40]}...]"
         if entry.get("scale"):
             note += f"  [rescaled dims {sorted(int(k) for k in entry['scale'])}]"
         if entry.get("tolerance_s") is not None:
