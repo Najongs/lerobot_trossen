@@ -895,6 +895,20 @@ def main() -> None:
         sys.argv.append(f"--dataset.repo_id={entries[0]['repo_id']}")
         if entries[0].get("root"):
             sys.argv.append(f"--dataset.root={entries[0]['root']}")
+    # 매니페스트를 output_dir 에 **함께 저장한다.** ``--multi.manifest`` 는 draccus 파싱 전에
+    # argv 에서 지워지므로 저장된 train_config.json 에 남지 않는다 -- 그러면 체크포인트만 보고
+    # 이 정책의 베이스 입출력이 위치인지 속도인지 알 수 없고, 채점 쪽이 잘못된 표현으로
+    # 조용히 틀린 수치를 낸다 (codex 교차 검토 [치명], docs §50).
+    _out = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--output_dir=")), None)
+    if _out:
+        try:
+            d = Path(_out)
+            d.mkdir(parents=True, exist_ok=True)
+            (d / "multi_manifest.json").write_text(
+                json.dumps(entries, indent=1, ensure_ascii=False), encoding="utf-8")
+        except OSError as exc:
+            logging.warning(f"매니페스트 사본을 못 남겼다: {exc}")
+
     weights = [float(e.get("weight", 1.0)) for e in entries]
     use_weights = any(w != weights[0] for w in weights)
 

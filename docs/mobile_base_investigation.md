@@ -2610,9 +2610,29 @@ task01(전진+회전)에서는 넣는 편이 낫다. **`odom` 만 두 태스크 
 클램프로 원인을 없앴으므로 둘 다 안전해졌다. 다만 **SmolVLA 로 이 노브를 쓸 때는
 경계 처리를 다시 확인할 것** — 그쪽은 패딩 마스킹 자체가 깨져 있다.
 
+### 추가로 고친 것 — 사본 매니페스트로 표현을 봉인했다
+
+codex 가 「저장되는 postprocessor 가 정석」 이라 했는데 그건 더 큰 작업이다.
+**중간 단계로 매니페스트 사본을 남겨 채점 쪽이 대조하게 했다:**
+
+- `train_multi.py` 가 시작 시 `<output_dir>/multi_manifest.json` 을 쓴다
+- `eval_rollout.py` 가 체크포인트에서 세 단계 위의 사본을 읽어
+  **학습 표현과 채점 매니페스트가 다르면 `SystemExit`** 한다 (사본이 없으면 통과 — 구 체크포인트)
+
+**홀드아웃 매니페스트에 `base_state` 가 없던 것도 잡았다.** `foundation_task03_iidho.json` 은
+`base_state` 키가 없어 기본 `vel` 이 된다 — **odom 으로 학습한 정책에 vel state 를 주고 있었을 것이다.**
+`_odom`·`_aodom` 버전을 만들어 표현을 맞췄다.
+
+⚠️ **그 과정에서 내가 채점 경로를 한 번 깨뜨렸다.** `odometry_table` 의 반환을
+`(cum, last)` 튜플로 바꿨는데 `eval_rollout.py:149`(2호기 코드)가 단일 배열로 받고 있었다 —
+`expand(... size=[2])` 로 모든 에피소드를 건너뛰고 **결과가 0건인데 종료 코드는 0** 이었다.
+§37 에서 겪은 것과 같은 실패 모드다. 고쳤고, 재실행으로 수치가 나오는 것을 확인했다.
+**공유 함수의 시그니처를 바꿀 때는 호출부를 grep 하는 것이 최소 의무다.**
+
 ### 남은 미해결
 
-- **체크포인트가 자기 표현을 모른다.** `_pop_arg("--multi.manifest")` 가 draccus 파싱 전에
+- **체크포인트가 자기 표현을 모른다** (사본 매니페스트로 **부분 완화**됨 — 위 참조).
+  근본 해결은 저장되는 postprocessor 다. `_pop_arg("--multi.manifest")` 가 draccus 파싱 전에
   argv 에서 매니페스트를 지우므로 저장된 train config 에 안 남고, 복사도 안 한다.
   **체크포인트만 보면 베이스 출력이 위치인지 속도인지 알 수 없다.** `base_state` 도 같은 구멍이다.
   lerobot 0.4.1 에 `ProcessorStepRegistry`(`processor/pipeline.py`)와 체크포인트에 저장되는

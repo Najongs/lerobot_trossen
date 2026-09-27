@@ -70,6 +70,26 @@ GRIP = [6, 13]
 BASE_X, BASE_TH = 14, 15
 
 
+def _trained_modes(ckpt: str):
+    """체크포인트가 학습될 때 쓴 (base_state, base_action) 을 사본 매니페스트에서 읽는다.
+
+    ``train_multi.py`` 가 ``<output_dir>/multi_manifest.json`` 에 남긴다.
+    체크포인트 경로는 ``<output_dir>/checkpoints/<step>/pretrained_model`` 이므로 세 단계 위다.
+    없으면 ``None`` -- 사본을 남기기 전에 만든 체크포인트다.
+    """
+    for up in (3, 2, 4):
+        f = Path(ckpt).resolve().parents[up - 1] / "multi_manifest.json"
+        if f.exists():
+            try:
+                e = json.loads(f.read_text())
+            except (OSError, ValueError):
+                return None
+            if not e:
+                return None
+            return e[0].get("base_state", "vel"), e[0].get("base_action", "vel")
+    return None
+
+
 def _undiff_base(chunk, start, fps):
     """누적 위치로 학습한 정책의 출력을 속도로 되돌린다 (H10, train_multi.apply_base_action 의 역).
 
@@ -86,7 +106,7 @@ def _undiff_base(chunk, start, fps):
 
 @torch.no_grad()
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
-            skip_head=0, self_base=False, base_action="vel"):
+            skip_head=0, self_base=False, base_action="vel", cfg_dir=None):
     kwargs = {}
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
@@ -104,6 +124,18 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     _keys = sorted(spans)
     _idx = np.unique(np.linspace(0, len(_keys) - 1, min(n_episodes, len(_keys))).astype(int))
     chosen = [_keys[i] for i in _idx]
+    # 체크포인트가 **어떤 표현으로 학습됐는지**를 사본 매니페스트에서 읽어 대조한다.
+    # 없으면(구 체크포인트) 경고만 하고 넘어간다.
+    trained = _trained_modes(cfg_dir) if cfg_dir else None
+    if trained is not None:
+        tb, ta = trained
+        if tb != entry.get("base_state", "vel") or ta != entry.get("base_action", "vel"):
+            raise SystemExit(
+                f"체크포인트는 base_state={tb!r} base_action={ta!r} 로 학습됐는데 "
+                f"채점 매니페스트는 base_state={entry.get('base_state','vel')!r} "
+                f"base_action={entry.get('base_action','vel')!r} 이다. "
+                f"표현이 다르면 조용히 틀린 수치가 나온다 (docs §50).")
+
     want = entry.get("base_action", "vel")
     if want != base_action:
         raise SystemExit(
@@ -114,7 +146,8 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
             "--base-action odom 은 --self-base 와 함께만 쓴다. 녹화 state 경로는 정책이 보는 "
             "기준계(참 odom)와 역차분 시작점(예측 누적)이 달라 teacher forcing 이 된다 (docs §50).")
     mode = entry.get("base_state", "vel")
-    odom_table = tm.odometry_table(ds) if (mode == "odom" and not self_base) else None
+    # odometry_table 은 (누적, 에피소드 끝 index) 를 돌려준다 -- 여기서는 누적만 쓴다
+    odom_table = tm.odometry_table(ds)[0] if (mode == "odom" and not self_base) else None
 
     rows = []
     for ep in chosen:
@@ -268,7 +301,8 @@ def main():
         try:
             rows = rollout(entry, cfg, policy, pre, post, args.device,
                            args.episodes, exec_steps, args.seed, args.max_frames,
-                           args.skip_head, args.self_base, args.base_action)
+                           args.skip_head, args.self_base, args.base_action,
+                           args.checkpoint)
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
             continue
