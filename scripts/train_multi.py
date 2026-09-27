@@ -128,6 +128,8 @@ import random
 import json
 import logging
 import sys
+import time
+import threading
 from pathlib import Path
 
 import datasets as hf_datasets
@@ -895,20 +897,6 @@ def main() -> None:
         sys.argv.append(f"--dataset.repo_id={entries[0]['repo_id']}")
         if entries[0].get("root"):
             sys.argv.append(f"--dataset.root={entries[0]['root']}")
-    # 매니페스트를 output_dir 에 **함께 저장한다.** ``--multi.manifest`` 는 draccus 파싱 전에
-    # argv 에서 지워지므로 저장된 train_config.json 에 남지 않는다 -- 그러면 체크포인트만 보고
-    # 이 정책의 베이스 입출력이 위치인지 속도인지 알 수 없고, 채점 쪽이 잘못된 표현으로
-    # 조용히 틀린 수치를 낸다 (codex 교차 검토 [치명], docs §50).
-    _out = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--output_dir=")), None)
-    if _out:
-        try:
-            d = Path(_out)
-            d.mkdir(parents=True, exist_ok=True)
-            (d / "multi_manifest.json").write_text(
-                json.dumps(entries, indent=1, ensure_ascii=False), encoding="utf-8")
-        except OSError as exc:
-            logging.warning(f"매니페스트 사본을 못 남겼다: {exc}")
-
     weights = [float(e.get("weight", 1.0)) for e in entries]
     use_weights = any(w != weights[0] for w in weights)
 
@@ -919,6 +907,45 @@ def main() -> None:
         dataset = build_dataset(cfg, entries)
         holder["dataset"] = dataset
         return dataset
+
+    def _save_manifest_copy() -> None:
+        """매니페스트를 ``<output_dir>/multi_manifest.json`` 에 남긴다.
+
+        ``--multi.manifest`` 는 draccus 파싱 전에 argv 에서 지워지므로 저장된
+        ``train_config.json`` 에 안 남는다 -- 그러면 체크포인트만 보고 이 정책의 베이스
+        입출력이 위치인지 속도인지 알 수 없고 채점 쪽이 조용히 틀린다 (docs §50).
+
+        **make_dataset 시점에 쓴다.** 더 일찍 쓰려고 디렉터리를 미리 만들면 lerobot 이
+        「already exists and resume is False」 로 거부한다 (``lerobot_train.py:143``) --
+        실제로 그 버그를 냈다.
+        """
+        out = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--output_dir=")), None)
+        if not out:
+            return
+        d = Path(out)
+        payload = json.dumps(entries, indent=1, ensure_ascii=False)
+
+        def _write_when_ready() -> None:
+            # lerobot 은 output_dir 을 **첫 체크포인트 저장 때** 만든다. 우리가 미리 만들면
+            # "already exists and resume is False" 로 학습이 죽는다(실제로 겪었다).
+            # 그래서 생기기를 기다렸다가 쓴다. 상한 4시간, 30초 간격.
+            for _ in range(480):
+                try:
+                    if d.exists():
+                        (d / "multi_manifest.json").write_text(payload, encoding="utf-8")
+                        return
+                except OSError as exc:
+                    logging.warning(f"매니페스트 사본을 못 남겼다: {exc}")
+                    return
+                time.sleep(30)
+
+        threading.Thread(target=_write_when_ready, daemon=True).start()
+
+    _orig_make_dataset = make_dataset
+
+    def make_dataset(*a, **kw):             # noqa: F811 -- 사본 저장을 끼운다
+        _save_manifest_copy()
+        return _orig_make_dataset(*a, **kw)
 
     lerobot_train.make_dataset = make_dataset
 
