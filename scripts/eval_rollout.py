@@ -104,6 +104,38 @@ def _undiff_base(chunk, start, fps):
     return out
 
 
+def score_pair(P, T, ep, fps):
+    """예측 궤적 P 와 정답 T 한 쌍을 지표 한 줄로 만든다.
+
+    ``eval_baseline.py`` 가 **같은 함수**를 부른다. 기준선을 따로 계산하면 정책 수치와
+    미묘하게 다른 경로가 생기고, 그 어긋남이 정확히 §37 과 §50 에서 두 번 난 사고다.
+    """
+    # 베이스는 적분해서 "총 얼마나 돌았나 / 갔나" 로 본다.
+    rot_p = float(np.degrees(P[:, BASE_TH].sum() / fps))
+    rot_t = float(np.degrees(T[:, BASE_TH].sum() / fps))
+    fwd_p = float(P[:, BASE_X].sum() / fps)
+    fwd_t = float(T[:, BASE_X].sum() / fps)
+    # 총 이동량도 같이 본다 -- 왕복 궤적은 순 변위가 0 이라 순 변위만 보면 못 잡는다.
+    trot_p = float(np.degrees(np.abs(P[:, BASE_TH]).sum() / fps))
+    trot_t = float(np.degrees(np.abs(T[:, BASE_TH]).sum() / fps))
+    return {
+        "episode": int(ep), "frames": int(len(P)),
+        "arm_mae": float(np.abs(P[:, ARM] - T[:, ARM]).mean()),
+        "grip_mae": float(np.abs(P[:, GRIP] - T[:, GRIP]).mean()),
+        "rot_pred": rot_p, "rot_true": rot_t, "rot_err": rot_p - rot_t,
+        "fwd_pred": fwd_p, "fwd_true": fwd_t, "fwd_err": fwd_p - fwd_t,
+        "trot_pred": trot_p, "trot_true": trot_t,
+        "base_step_mae": float(np.abs(P[:, [BASE_X, BASE_TH]] - T[:, [BASE_X, BASE_TH]]).mean()),
+    }
+
+
+def choose_episodes(spans, n_episodes):
+    """에피소드를 전 구간에 균등 분포시켜 고른다 -- 정책 채점과 기준선이 같은 집합을 봐야 한다."""
+    keys = sorted(spans)
+    idx = np.unique(np.linspace(0, len(keys) - 1, min(n_episodes, len(keys))).astype(int))
+    return [keys[i] for i in idx]
+
+
 @torch.no_grad()
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
             skip_head=0, self_base=False, base_action="vel", cfg_dir=None):
@@ -121,9 +153,7 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     # linspace 로 전 구간에 균등 분포시킨다. 기존의 `[::len//k]` 는 몫이 내림이라
     # 뒤쪽 에피소드를 버렸다 -- 117개에서 8개를 뽑으면 14칸씩 뛰어 앞 112개만 쓰고,
     # 그 구간이 체계적으로 쉬웠다 (docs §35: 8ep 26.5% vs 나머지 34.0%).
-    _keys = sorted(spans)
-    _idx = np.unique(np.linspace(0, len(_keys) - 1, min(n_episodes, len(_keys))).astype(int))
-    chosen = [_keys[i] for i in _idx]
+    chosen = choose_episodes(spans, n_episodes)
     # 체크포인트가 **어떤 표현으로 학습됐는지**를 사본 매니페스트에서 읽어 대조한다.
     # 없으면(구 체크포인트) 경고만 하고 넘어간다.
     trained = _trained_modes(cfg_dir) if cfg_dir else None
@@ -176,7 +206,7 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                 elif mode == "vel":
                     base = done[-1, [BASE_X, BASE_TH]]
                 else:
-                    base = done[:, [BASE_X, BASE_TH]].sum(0) / FPS
+                    base = done[:, [BASE_X, BASE_TH]].sum(0) / fps
                 state = state.clone()
                 state[tm.BASE] = torch.as_tensor(base, dtype=state.dtype)
                 item[tm.STATE_KEY] = state
@@ -240,24 +270,7 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
             if keep.sum() >= 10:
                 P, T = P[keep], T[keep]
 
-        # 베이스는 적분해서 "총 얼마나 돌았나 / 갔나" 로 본다.
-        rot_p = float(np.degrees(P[:, BASE_TH].sum() / FPS))
-        rot_t = float(np.degrees(T[:, BASE_TH].sum() / FPS))
-        fwd_p = float(P[:, BASE_X].sum() / FPS)
-        fwd_t = float(T[:, BASE_X].sum() / FPS)
-        # 총 이동량도 같이 본다 -- 왕복 궤적은 순 변위가 0 이라 순 변위만 보면 못 잡는다.
-        trot_p = float(np.degrees(np.abs(P[:, BASE_TH]).sum() / FPS))
-        trot_t = float(np.degrees(np.abs(T[:, BASE_TH]).sum() / FPS))
-
-        rows.append({
-            "episode": int(ep), "frames": int(len(P)),
-            "arm_mae": float(np.abs(P[:, ARM] - T[:, ARM]).mean()),
-            "grip_mae": float(np.abs(P[:, GRIP] - T[:, GRIP]).mean()),
-            "rot_pred": rot_p, "rot_true": rot_t, "rot_err": rot_p - rot_t,
-            "fwd_pred": fwd_p, "fwd_true": fwd_t, "fwd_err": fwd_p - fwd_t,
-            "trot_pred": trot_p, "trot_true": trot_t,
-            "base_step_mae": float(np.abs(P[:, [BASE_X, BASE_TH]] - T[:, [BASE_X, BASE_TH]]).mean()),
-        })
+        rows.append(score_pair(P, T, ep, fps))
     return rows
 
 
