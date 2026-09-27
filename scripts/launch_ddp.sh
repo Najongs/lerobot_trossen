@@ -36,8 +36,13 @@ while read -r uuid; do
   [[ -n "$i" ]] && cnt[$((i/2))]=$(( ${cnt[$((i/2))]} + 1 ))
 done < <(nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader)
 for p in 0 1 2 3; do cnt[$p]=$(( ${cnt[$p]} / 2 )); done          # 랭크 2개 = 잡 1개
+# claim 은 **아직 nvidia-smi 에 안 보이는 잡만** 센다. 컨텍스트가 뜨면 실제
+# 프로세스로 세어지므로 claim 을 그대로 두면 이중 계수가 된다 (2026-09-27 실측:
+# 쌍2 가 2잡인데 4 로 세어져 런처가 거부했다). 180초면 컨텍스트가 뜬다.
 for f in "$CLAIM"/pair*; do
   [[ -e "$f" ]] || continue
+  age=$(( $(date +%s) - $(stat -c %Y "$f") ))
+  if (( age > 180 )); then rm -f "$f"; continue; fi
   p=$(basename "$f" | sed 's/pair\([0-9]\).*/\1/')
   cnt[$p]=$(( ${cnt[$p]} + 1 ))
 done
