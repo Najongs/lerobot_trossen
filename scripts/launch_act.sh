@@ -19,8 +19,13 @@
 # 11.2GB 이므로 32 는 약 22GB -- V100 32GB 에 들어간다 (2호기가 RTX 3090 24GB 에서
 # 배치 32 로 도는 것이 실증이다).
 #
-# video_backend=torchcodec: pyav 대비 1.3배 빠르고 **픽셀이 100% 동일**하다 (40 프레임
-# 비교, 최대 절대차 0.000000). 결과에 영향이 없다.
+# ⛔ video_backend 는 **pyav 를 쓴다.** torchcodec 을 권했다가 되돌렸다:
+#   단일 스레드에서는 pyav 보다 빠르고 픽셀도 100% 동일한데(40 프레임, 최대 절대차
+#   0.000000), **멀티프로세스 데이터로더에서 간헐적으로 죽는다.**
+#   실측: num_workers=0 은 40 배치 정상(0.49 b/s), num_workers=4 는 배치 하나는
+#   통과하고 40 배치를 돌리면 워커에서 RuntimeError 가 난다.
+#   2호기도 같은 증상을 봤다 -- 첫 200 스텝은 data_s 0.047(pyav 의 1/4)로 빠르다가 멈춤.
+#   학습은 num_workers>0 이 필수이므로 torchcodec 은 쓸 수 없다.
 set -u
 n=${1:?사용법: $0 <실험이름> <GPU번호> <매니페스트> [추가인자...]}
 g=${2:?GPU 번호}
@@ -41,10 +46,10 @@ CUDA_VISIBLE_DEVICES=$g nohup .venv/bin/python scripts/train_multi.py \
   --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \
   --policy.chunk_size=30 --policy.n_action_steps=30 \
-  --dataset.video_backend=torchcodec --num_workers=8 \
+  --dataset.video_backend=pyav --num_workers=8 \
   --dataset.image_transforms.enable=true \
   --output_dir="$out" \
   --batch_size=32 --save_freq=10000 --wandb.enable=false \
   "$@" >>"$log" 2>&1 &
-echo "$n -> GPU $g (여유 ${free}MiB) · 배치 32 · torchcodec · $manifest"
+echo "$n -> GPU $g (여유 ${free}MiB) · 배치 32 · pyav · $manifest"
 echo "  로그 $log"
