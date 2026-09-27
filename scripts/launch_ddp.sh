@@ -14,10 +14,23 @@
 # 동거(쌍당 2잡) 실측: 단독 쌍 util 55% / 동거 쌍 88%. 배치 16 이 12.6GB 이므로
 # 32GB V100 에 2잡이 들어간다. 쌍당 2잡을 상한으로 둔다.
 set -u
-name=${1:?사용법: $0 <이름> <매니페스트> <포트> [추가인자...]}
+name=${1:?사용법: $0 <이름> <매니페스트> <포트> <증강: none|std|strong> [추가인자...]}
 manifest=${2:?매니페스트}
 port=${3:?포트}
-shift 3
+aug=${4:?증강을 명시할 것: none | std | strong}
+shift 4
+
+# 증강을 **필수 인자**로 받는다. lerobot 기본값이 enable=False 인데, 이걸 안 주고
+# 「기본 증강이 들어갔다」고 문서에 적었다가 세 런(iid30/iid60/mix_iid)을 잘못
+# 라벨링했다 (2026-09-27). 산출물 config 로 역검증해 잡았다.
+case "$aug" in
+  none)   AUG=(--dataset.image_transforms.enable=false) ;;
+  std)    AUG=(--dataset.image_transforms.enable=true) ;;   # 6개 중 3개, 고정 순서
+  strong) AUG=(--dataset.image_transforms.enable=true
+               --dataset.image_transforms.max_num_transforms=6
+               --dataset.image_transforms.random_order=true) ;;
+  *) echo "⛔ 증강은 none|std|strong 중 하나"; exit 1 ;;
+esac
 
 CLAIM=/raid/kiro-ai/gpu_claims
 mkdir -p "$CLAIM"
@@ -64,8 +77,9 @@ CUDA_VISIBLE_DEVICES=$g nohup uv run accelerate launch --multi_gpu --num_process
   --policy.chunk_size=30 --policy.n_action_steps=30 \
   --policy.optimizer_lr=3e-5 \
   --dataset.video_backend=pyav --num_workers=6 \
+  "${AUG[@]}" \
   --output_dir="$out" \
   --batch_size=16 --save_freq=10000 --steps=20000 --wandb.enable=false \
   "$@" >>"/raid/kiro-ai/logs/act/$name.log" 2>&1 &
 echo $! > "$CLAIM/pair${best}_${name}"
-echo "$name -> GPU $g (쌍 $best, 기존 $bn잡) · $manifest"
+echo "$name -> GPU $g (쌍 $best, 기존 $bn잡) · $manifest · 증강 $aug"
