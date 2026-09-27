@@ -16,9 +16,18 @@ port=${3:?main_process_port}
 shift 3
 pack=0; [[ "${1:-}" == "--pack" ]] && { pack=1; shift; }
 
-need=$(( pack ? 13000 : 26000 ))   # 동거면 13GB, 단독이면 여유 26GB 이상인 GPU
+# 여유 메모리로 거르고, **잡 수가 적은 GPU 를 먼저** 고른다.
+# 메모리만 보면 같은 GPU 에 계속 몰린다 -- 2026-09-27 에 2,5 로 두 번 연속 갔다.
+need=$(( pack ? 13000 : 26000 ))
+declare -A njob
+for u in $(nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader); do
+  i=$(nvidia-smi --query-gpu=index,uuid --format=csv,noheader | grep -F "$u" | cut -d, -f1 | tr -d ' ')
+  [[ -n "$i" ]] && njob[$i]=$(( ${njob[$i]:-0} + 1 ))
+done
 mapfile -t cand < <(nvidia-smi --query-gpu=index,memory.free --format=csv,noheader,nounits \
-  | awk -F', *' -v n="$need" '$2 >= n {print $2" "$1}' | sort -rn | awk '{print $2}')
+  | awk -F', *' -v n="$need" '$2 >= n {print $1" "$2}' \
+  | while read -r i f; do echo "${njob[$i]:-0} $((999999-f)) $i"; done \
+  | sort -n -k1,1 -k2,2 | awk '{print $3}')
 (( ${#cand[@]} < 2 )) && { echo "⛔ 여유 ${need}MiB 이상인 GPU 가 2장 미만이다"; exit 1; }
 g="${cand[0]},${cand[1]}"
 
