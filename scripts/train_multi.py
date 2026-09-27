@@ -150,6 +150,7 @@ ACTION_KEY = "action"
 STATE_KEY = "observation.state"
 BASE = slice(14, 16)
 BASE_STATE_MODES = ("vel", "zero", "odom")
+BASE_ACTION_MODES = ("vel", "odom")
 
 
 def odometry_table(dataset: LeRobotDataset) -> np.ndarray:
@@ -184,6 +185,57 @@ def apply_base_state(state: torch.Tensor, mode: str, odom=None) -> torch.Tensor:
     else:
         raise ValueError(f"base_state must be one of {BASE_STATE_MODES}, got {mode!r}")
     return state
+
+
+def apply_base_action(action: torch.Tensor, mode: str, odom_rows, fps: float) -> torch.Tensor:
+    """베이스 action 을 속도에서 **누적 위치**로 바꾼다 (H10, docs §49).
+
+    팔이 잘 되는 이유는 **절대 관절각**이라 청크마다 목표를 다시 찍어 오차가 누적되지
+    않기 때문이다. 베이스는 속도라 ``각도 = ∫속도·dt`` 로 적분돼 모든 스텝 오차가 쌓인다.
+    이 변환은 베이스를 팔과 같은 구조로 만든다.
+
+    스텝 k 의 목표는 **그 스텝을 실행한 뒤의 위치**다::
+
+        target[k] = odom[t+k] + action_vel[k] / fps
+
+    ``odom`` 테이블은 배타적(프레임 t 는 t 이전의 적분)이므로 위 식이 곧 ``odom[t+k+1]`` 이다.
+    실기 배포는 차분으로 되돌린다: ``vel[k] = (target[k] - target[k-1]) * fps``,
+    ``target[-1]`` 은 현재 오도메트리다.
+
+    ⚠️ ``odom`` 은 ``observation.state`` 의 **측정** 속도를 적분한 것이다. 우리 데이터에서는
+    ``action[14:16] == state[14:16]`` 이 100% 여서(docs §41) 같은 테이블을 쓸 수 있다.
+    그 등식이 깨진 데이터셋에서는 action 쪽 테이블을 따로 만들어야 한다.
+    """
+    if mode == "vel":
+        return action
+    if mode != "odom":
+        raise ValueError(f"base_action must be one of {BASE_ACTION_MODES}, got {mode!r}")
+    action = action.clone()
+    base = torch.as_tensor(odom_rows, dtype=action.dtype)
+    if base.ndim == 1:                      # 프레임 하나
+        action[..., BASE] = base + action[..., BASE] / fps
+    else:                                   # 청크 (K, 2)
+        k = min(base.shape[0], action.shape[0])
+        action[:k, BASE] = base[:k] + action[:k, BASE] / fps
+        if k < action.shape[0]:             # 에피소드 끝 패딩 -- 마지막 목표를 유지한다
+            action[k:, BASE] = action[k - 1, BASE]
+    return action
+
+
+def _base_action_stats(stats: dict, mode: str, values: np.ndarray | None) -> dict:
+    """누적 위치로 바꾼 베이스 칸의 action 통계. 정규화가 모델이 보는 것과 맞아야 한다."""
+    if mode == "vel" or ACTION_KEY not in stats:
+        return stats
+    out = copy.deepcopy(stats)
+    st = out[ACTION_KEY]
+    new = {"mean": values.mean(0), "std": values.std(0),
+           "min": values.min(0), "max": values.max(0)}
+    for key, vec in new.items():
+        if key in st:
+            arr = np.asarray(st[key], dtype=np.float64).copy()
+            arr[BASE] = vec
+            st[key] = arr
+    return out
 
 
 def _base_state_stats(stats: dict, mode: str, values: np.ndarray | None) -> dict:
@@ -431,11 +483,16 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         scales: list[dict | None] | None = None,
         tasks: list[list[str] | None] | None = None,
         base_modes: list[str] | None = None,
+        action_modes: list[str] | None = None,
     ):
         self.datasets = datasets
         self.base_modes = base_modes or ["vel"] * len(datasets)
+        self.action_modes = action_modes or ["vel"] * len(datasets)
+        # odom 테이블은 state·action 중 **하나라도** odom 이면 필요하다
+        need = ["odom" if "odom" in (a, b) else "vel"
+                for a, b in zip(self.base_modes, self.action_modes, strict=True)]
         self.odom = [odometry_table(d) if m == "odom" else None
-                     for d, m in zip(datasets, self.base_modes, strict=True)]
+                     for d, m in zip(datasets, need, strict=True)]
         self.perms = perms
         self.scales = scales or [None] * len(datasets)
         self.episode_sets = episode_sets or [None] * len(datasets)
@@ -487,11 +544,15 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                 st = _remap_stats(st, p)
             if self.scales[i] is not None:
                 st = _scale_stats(st, self.scales[i])
+            rows = self.index_maps[i] if self.index_maps[i] is not None else slice(None)
             if self.base_modes[i] == "odom":
-                rows = self.index_maps[i] if self.index_maps[i] is not None else slice(None)
                 st = _base_state_stats(st, "odom", self.odom[i][rows])
             else:
                 st = _base_state_stats(st, self.base_modes[i], None)
+            if self.action_modes[i] == "odom":
+                # action 목표는 odom[t] + vel[t]/fps 이므로 분포가 odom 과 거의 같다.
+                # 한 스텝(최대 0.037 rad)만큼 차이 나는데 std 대비 작아 odom 통계를 쓴다.
+                st = _base_action_stats(st, "odom", self.odom[i][rows])
             stats.append(st)
         meta.stats = _floor_std(aggregate_stats(stats))
         meta.info = {
@@ -571,6 +632,17 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         if mode != "vel" and STATE_KEY in item:
             odom = self.odom[ds_idx][int(item["index"])] if mode == "odom" else None
             item[STATE_KEY] = apply_base_state(item[STATE_KEY], mode, odom)
+
+        amode = self.action_modes[ds_idx]
+        if amode != "vel" and ACTION_KEY in item:
+            # action 은 delta_timestamps 때문에 (K, 16) 청크다. 프레임 t 에서 시작하므로
+            # odom 의 t..t+K-1 행이 필요하다.
+            t = int(item["index"])
+            k = item[ACTION_KEY].shape[0] if item[ACTION_KEY].ndim > 1 else 1
+            table = self.odom[ds_idx]
+            rows = table[t: t + k]
+            item[ACTION_KEY] = apply_base_action(
+                item[ACTION_KEY], amode, rows, float(self.datasets[ds_idx].meta.fps))
         return item
 
     def _get_with_retry(self, ds_idx: int, local: int, attempts: int = 12):
@@ -636,6 +708,7 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
     datasets, perms, episode_sets, scales, tasks, base_modes = [], [], [], [], [], []
+    action_modes: list[str] = []
     delta_timestamps = None
     for entry in entries:
         repo_id = entry["repo_id"]
@@ -665,10 +738,15 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         mode = entry.get("base_state", "vel")
         if mode not in BASE_STATE_MODES:
             raise SystemExit(f"{repo_id}: base_state must be one of {BASE_STATE_MODES}, got {mode!r}")
+        amode = entry.get("base_action", "vel")
+        if amode not in BASE_ACTION_MODES:
+            raise SystemExit(f"{repo_id}: base_action must be one of {BASE_ACTION_MODES}, got {amode!r}")
         base_modes.append(mode)
+        action_modes.append(amode)
 
     _check_compatible(datasets, perms)
-    concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks, base_modes)
+    concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks,
+                                  base_modes, action_modes)
     for i, (entry, perm) in enumerate(zip(entries, perms, strict=True)):
         eps = episode_sets[i]
         n_ep = len(eps) if eps is not None else datasets[i].num_episodes
@@ -692,6 +770,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += f"  [tolerance_s={entry['tolerance_s']}]"
         if base_modes[i] != "vel":
             note += f"  [base_state={base_modes[i]}]"
+        if action_modes[i] != "vel":
+            note += f"  [base_action={action_modes[i]}]"
         if eps is not None:
             note += f"  [{datasets[i].num_episodes - n_ep} ep filtered out]"
         logging.info(

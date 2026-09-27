@@ -71,8 +71,22 @@ BASE_X, BASE_TH = 14, 15
 
 
 @torch.no_grad()
+def _undiff_base(chunk, start, fps):
+    """누적 위치로 학습한 정책의 출력을 속도로 되돌린다 (H10, train_multi.apply_base_action 의 역).
+
+    학습 목표가 ``target[k] = odom[t+k] + vel[k]/fps`` 였으므로
+    ``vel[k] = (target[k] - target[k-1]) * fps``, ``target[-1]`` 은 시작 오도메트리다.
+    되돌린 뒤로는 기존 지표(속도 적분)가 그대로 성립한다.
+    """
+    out = chunk.copy()
+    b = chunk[:, BASE_X:BASE_TH + 1]
+    prev = np.concatenate([np.asarray(start, dtype=b.dtype)[None, :], b[:-1]])
+    out[:, BASE_X:BASE_TH + 1] = (b - prev) * fps
+    return out
+
+
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
-            skip_head=0, self_base=False):
+            skip_head=0, self_base=False, base_action="vel"):
     kwargs = {}
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
@@ -153,6 +167,14 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                 chunk = policy.predict_action_chunk(processed)
             chunk = post(chunk)[0].float().cpu().numpy()
 
+            if base_action == "odom":
+                # 정책이 낸 것은 누적 목표다. 직전까지 실행한 속도의 적분을 시작점으로 줘야
+                # 청크 이음매에서 누적이 이어진다.
+                done = np.concatenate(pred_seq) if pred_seq else None
+                start = (done[:, BASE_X:BASE_TH + 1].sum(0) / FPS
+                         if done is not None and len(done) else np.zeros(2))
+                chunk = _undiff_base(chunk, start, FPS)
+
             take = min(exec_steps, chunk.shape[0], hi - t)
             pred_seq.append(chunk[:take])
             # 정답은 그 구간의 실제 action. delta_timestamps 때문에 item["action"] 은
@@ -207,6 +229,8 @@ def main():
                     help="청크에서 실행할 스텝 수 (기본: 체크포인트의 n_action_steps)")
     ap.add_argument("--max-frames", type=int, default=None, help="에피소드당 상한")
     ap.add_argument("--seed", type=int, default=None)
+    ap.add_argument("--base-action", choices=("vel", "odom"), default="vel",
+                    help="정책의 베이스 출력이 누적 위치(odom)면 차분해 속도로 되돌린다 (H10)")
     ap.add_argument("--skip-head", type=int, default=0,
                     help="각 청크의 앞 N 스텝을 채점에서 뺀다. ⚠️ 회전(적분) 지표의 퇴화해는 "
                          "이것으로 막히지 않는다 -- exec 를 키워야 한다 (docs §21)")
@@ -234,7 +258,7 @@ def main():
         try:
             rows = rollout(entry, cfg, policy, pre, post, args.device,
                            args.episodes, exec_steps, args.seed, args.max_frames,
-                           args.skip_head, args.self_base)
+                           args.skip_head, args.self_base, args.base_action)
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
             continue
