@@ -1,35 +1,51 @@
 #!/usr/bin/env bash
-# ACT 실험을 DDP 2장으로 띄운다. **GPU 를 여유 메모리로 고른다.**
+# ACT 실험을 DDP 2장으로 띄운다. **정렬된 쌍**(0,1 / 2,3 / 4,5 / 6,7)에 배치한다.
 #
-# 2026-09-27: GPU 번호를 손으로 박다가 exp_ho_ep60 과 exp_ho_iid 를 같은 0,1 에
-# 얹고 6,7 을 놀렸다. 전역 규칙("GPU 는 util 이 아니라 남은 메모리로 고른다")을
-# 지키지 않은 대가다. 이 스크립트가 그 실수를 막는다.
+# 두 가지를 지킨다:
 #
-# --pack 을 주면 이미 잡이 있는 GPU 에도 얹는다 (동거). 실측(2026-09-27):
-#   단독 쌍  util 32~35% / 97~99%  <- 한쪽이 DDP 동기화로 논다
-#   동거 쌍  util 89% / 99%        <- 그 틈을 다른 잡이 메운다
-# 배치 16 이 12.6GB 이므로 32GB V100 에 2잡까지 들어간다.
+# 1) **쌍을 쪼개지 않는다.** DDP 는 매 스텝 동기화하므로 두 랭크가 부하가 다른 GPU 에
+#    앉으면 느린 쪽에 맞춰 돈다. 초판은 GPU 를 독립적으로 둘 골라서 (2,5) 같은
+#    엇갈린 배치가 나왔다. NVLink 토폴로지상으로도 인접 쌍이 유리하다.
+#
+# 2) **claim 파일로 컨텍스트 지연을 넘는다.** 새 잡의 CUDA 컨텍스트가 nvidia-smi 에
+#    보이기까지 60~90초 걸린다. 그 사이에 다음 잡을 띄우면 같은 쌍을 또 고른다
+#    (2026-09-27 에 iid30/iid60 이 둘 다 4,5 로 갔다). 띄우는 즉시 파일로 선점한다.
+#
+# 동거(쌍당 2잡) 실측: 단독 쌍 util 55% / 동거 쌍 88%. 배치 16 이 12.6GB 이므로
+# 32GB V100 에 2잡이 들어간다. 쌍당 2잡을 상한으로 둔다.
 set -u
-name=${1:?사용법: $0 <이름> <매니페스트> <포트> [--pack] [추가인자...]}
-manifest=${2:?매니페스트 이름}
-port=${3:?main_process_port}
+name=${1:?사용법: $0 <이름> <매니페스트> <포트> [추가인자...]}
+manifest=${2:?매니페스트}
+port=${3:?포트}
 shift 3
-pack=0; [[ "${1:-}" == "--pack" ]] && { pack=1; shift; }
 
-# 여유 메모리로 거르고, **잡 수가 적은 GPU 를 먼저** 고른다.
-# 메모리만 보면 같은 GPU 에 계속 몰린다 -- 2026-09-27 에 2,5 로 두 번 연속 갔다.
-need=$(( pack ? 13000 : 26000 ))
-declare -A njob
-for u in $(nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader); do
-  i=$(nvidia-smi --query-gpu=index,uuid --format=csv,noheader | grep -F "$u" | cut -d, -f1 | tr -d ' ')
-  [[ -n "$i" ]] && njob[$i]=$(( ${njob[$i]:-0} + 1 ))
+CLAIM=/raid/kiro-ai/gpu_claims
+mkdir -p "$CLAIM"
+# 죽은 claim 청소
+for f in "$CLAIM"/*; do
+  [[ -e "$f" ]] || continue
+  pid=$(cat "$f" 2>/dev/null)
+  kill -0 "$pid" 2>/dev/null || rm -f "$f"
 done
-mapfile -t cand < <(nvidia-smi --query-gpu=index,memory.free --format=csv,noheader,nounits \
-  | awk -F', *' -v n="$need" '$2 >= n {print $1" "$2}' \
-  | while read -r i f; do echo "${njob[$i]:-0} $((999999-f)) $i"; done \
-  | sort -n -k1,1 -k2,2 | awk '{print $3}')
-(( ${#cand[@]} < 2 )) && { echo "⛔ 여유 ${need}MiB 이상인 GPU 가 2장 미만이다"; exit 1; }
-g="${cand[0]},${cand[1]}"
+
+# 쌍별 잡 수 = 실제로 보이는 프로세스 + 아직 안 보이는 claim
+declare -A cnt
+for p in 0 1 2 3; do cnt[$p]=0; done
+while read -r uuid; do
+  i=$(nvidia-smi --query-gpu=index,uuid --format=csv,noheader | grep -F "$uuid" | cut -d, -f1 | tr -d ' ')
+  [[ -n "$i" ]] && cnt[$((i/2))]=$(( ${cnt[$((i/2))]} + 1 ))
+done < <(nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader)
+for p in 0 1 2 3; do cnt[$p]=$(( ${cnt[$p]} / 2 )); done          # 랭크 2개 = 잡 1개
+for f in "$CLAIM"/pair*; do
+  [[ -e "$f" ]] || continue
+  p=$(basename "$f" | sed 's/pair\([0-9]\).*/\1/')
+  cnt[$p]=$(( ${cnt[$p]} + 1 ))
+done
+
+best=-1; bn=99
+for p in 0 1 2 3; do (( ${cnt[$p]} < bn )) && { bn=${cnt[$p]}; best=$p; }; done
+(( bn >= 2 )) && { echo "⛔ 모든 쌍이 2잡이다 (현재: ${cnt[0]} ${cnt[1]} ${cnt[2]} ${cnt[3]})"; exit 1; }
+g="$((best*2)),$((best*2+1))"
 
 out=/raid/kiro-ai/outputs/act/$name
 [[ -d "$out" ]] && { echo "⛔ $out 이 이미 있다"; exit 1; }
@@ -46,4 +62,5 @@ CUDA_VISIBLE_DEVICES=$g nohup uv run accelerate launch --multi_gpu --num_process
   --output_dir="$out" \
   --batch_size=16 --save_freq=10000 --steps=20000 --wandb.enable=false \
   "$@" >>"/raid/kiro-ai/logs/act/$name.log" 2>&1 &
-echo "$name -> GPU $g ($( [[ $pack == 1 ]] && echo 동거 || echo 단독 )) · $manifest"
+echo $! > "$CLAIM/pair${best}_${name}"
+echo "$name -> GPU $g (쌍 $best, 기존 $bn잡) · $manifest"
