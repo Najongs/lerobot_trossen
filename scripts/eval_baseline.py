@@ -15,7 +15,16 @@
     적합 분할의 전역 평균 베이스 명령을 매 스텝 낸다 (차원별 상수).
 ``profile``
     적합 분할 에피소드를 시간 정규화해 평균 낸 프로파일을 채점 에피소드 길이로 되늘린다.
-    관측 미사용으로 낼 수 있는 최선이고, **이게 진짜 바닥값이다.**
+    **스텝별 지표(`base_step_mae`)의 바닥값이다.**
+``fixed``
+    같은 평균 프로파일을 **적합 분할의 평균 길이 그대로** 내고, 그 뒤로는 0 을 낸다.
+    ``profile`` 과 달리 채점 에피소드 길이에 맞춰 늘리지 않으므로 적분값(총회전)이
+    길이와 무관한 상수가 된다. **적분 지표(`rot%`)의 바닥값이고, 실기에 올릴 수도 있는
+    형태다** -- 정책이 자기 길이만큼만 명령하고 멈추면 된다.
+
+    ``const`` 와 ``profile`` 이 왜 적분 지표의 바닥이 아닌지: 둘 다 채점 길이만큼 속도를
+    내므로 적분이 길이에 정비례한다. 옛 기준선 ``mean_traj`` 가 r = -1.00 으로 길이에
+    묶였던 것과 같은 함정이다 (docs §53.1).
 
 적합은 ``--fit-manifest`` (학습 분할), 채점은 ``--manifest`` (홀드아웃) 로 분리한다 --
 같은 에피소드로 적합하고 채점하면 기준선이 부당하게 좋아진다.
@@ -84,6 +93,16 @@ def build(kind, fit_segments):
     if kind == "profile":
         prof = np.mean([_resample(s, GRID) for s in fit_segments], axis=0)
         return lambda n: _resample(prof, n).astype(np.float32)
+    if kind == "fixed":
+        prof = np.mean([_resample(s, GRID) for s in fit_segments], axis=0)
+        hold = int(round(np.mean([len(s) for s in fit_segments])))
+
+        def _fixed(n):
+            out = np.zeros((n, dim), dtype=np.float32)
+            take = min(hold, n)
+            out[:take] = _resample(prof, hold)[:take]
+            return out
+        return _fixed
     raise SystemExit(f"모르는 기준선: {kind}")
 
 
@@ -92,7 +111,7 @@ def main():
                                  formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--manifest", required=True, help="채점할 분할 (홀드아웃)")
     ap.add_argument("--fit-manifest", required=True, help="기준선을 적합할 분할 (학습)")
-    ap.add_argument("--kind", choices=("zero", "const", "profile"), default="profile")
+    ap.add_argument("--kind", choices=("zero", "const", "profile", "fixed"), default="profile")
     ap.add_argument("--episodes", type=int, default=24)
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
