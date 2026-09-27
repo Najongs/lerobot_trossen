@@ -70,7 +70,6 @@ GRIP = [6, 13]
 BASE_X, BASE_TH = 14, 15
 
 
-@torch.no_grad()
 def _undiff_base(chunk, start, fps):
     """누적 위치로 학습한 정책의 출력을 속도로 되돌린다 (H10, train_multi.apply_base_action 의 역).
 
@@ -85,12 +84,14 @@ def _undiff_base(chunk, start, fps):
     return out
 
 
+@torch.no_grad()
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
             skip_head=0, self_base=False, base_action="vel"):
     kwargs = {}
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
     meta = LeRobotDatasetMetadata(entry["repo_id"], entry.get("root"))
+    fps = float(getattr(meta, "fps", FPS) or FPS)   # 하드코딩 30 대신 실제 fps
     ds = LeRobotDataset(entry["repo_id"], root=entry.get("root"),
                         delta_timestamps=resolve_delta_timestamps(cfg, meta), **kwargs)
 
@@ -103,6 +104,15 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     _keys = sorted(spans)
     _idx = np.unique(np.linspace(0, len(_keys) - 1, min(n_episodes, len(_keys))).astype(int))
     chosen = [_keys[i] for i in _idx]
+    want = entry.get("base_action", "vel")
+    if want != base_action:
+        raise SystemExit(
+            f"{entry['repo_id']}: 매니페스트 base_action={want!r} 인데 --base-action={base_action!r} 이다. "
+            f"누적 목표를 속도로 채점하면 조용히 틀린다 -- --base-action {want} 를 주거나 매니페스트를 고쳐라.")
+    if base_action == "odom" and not self_base:
+        raise SystemExit(
+            "--base-action odom 은 --self-base 와 함께만 쓴다. 녹화 state 경로는 정책이 보는 "
+            "기준계(참 odom)와 역차분 시작점(예측 누적)이 달라 teacher forcing 이 된다 (docs §50).")
     mode = entry.get("base_state", "vel")
     odom_table = tm.odometry_table(ds) if (mode == "odom" and not self_base) else None
 
@@ -171,9 +181,9 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                 # 정책이 낸 것은 누적 목표다. 직전까지 실행한 속도의 적분을 시작점으로 줘야
                 # 청크 이음매에서 누적이 이어진다.
                 done = np.concatenate(pred_seq) if pred_seq else None
-                start = (done[:, BASE_X:BASE_TH + 1].sum(0) / FPS
+                start = (done[:, BASE_X:BASE_TH + 1].sum(0) / fps
                          if done is not None and len(done) else np.zeros(2))
-                chunk = _undiff_base(chunk, start, FPS)
+                chunk = _undiff_base(chunk, start, fps)
 
             take = min(exec_steps, chunk.shape[0], hi - t)
             pred_seq.append(chunk[:take])

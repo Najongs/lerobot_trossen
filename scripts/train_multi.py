@@ -153,8 +153,11 @@ BASE_STATE_MODES = ("vel", "zero", "odom")
 BASE_ACTION_MODES = ("vel", "odom")
 
 
-def odometry_table(dataset: LeRobotDataset) -> np.ndarray:
-    """Per-frame (distance m, heading rad) integrated from each episode's start.
+def odometry_table(dataset: LeRobotDataset) -> tuple[np.ndarray, np.ndarray]:
+    """에피소드 시작부터 적분한 프레임별 (거리 m, 헤딩 rad) 과 에피소드 끝 index.
+
+    반환: ``(cum, last)`` -- ``cum[i]`` 는 전역 index ``i`` 의 배타적 누적,
+    ``last[i]`` 는 그 프레임이 속한 에피소드의 마지막 전역 index.
 
     Row ``i`` is indexed by the dataset's global ``index`` column. The sum is exclusive: frame
     t holds the integral of frames before t, which is where the base is when observation t is
@@ -170,7 +173,17 @@ def odometry_table(dataset: LeRobotDataset) -> np.ndarray:
         cum[:, col] = pd.Series(vel[:, col]).groupby(ep).cumsum().to_numpy() - vel[:, col]
     out = np.zeros((int(df["index"].max()) + 1, 2), dtype=np.float32)
     out[df["index"].to_numpy()] = cum
-    return out
+    # 각 프레임이 속한 에피소드의 **마지막 전역 index**. 청크 조회를 여기서 잘라야 한다 --
+    # lerobot 은 청크 질의를 에피소드로 클램프하는데(lerobot_dataset.py:911-925) odom 조회에는
+    # 그 클램프가 없어서, 패딩 스텝이 다음 에피소드의 odom(0 에서 재시작)을 읽는다.
+    # 실측(task03 t=186, chunk 30): 목표가 −0.993 rad 에서 0.000 으로 57° 점프하고
+    # 30 스텝 중 24 개가 그 상태다. (frame, step) 쌍의 약 5.8%.
+    last = np.zeros(out.shape[0], dtype=np.int64)
+    gi = df["index"].to_numpy()
+    for _, rows in pd.Series(gi).groupby(ep).groups.items():
+        sel = gi[np.asarray(rows)]
+        last[sel] = sel.max()
+    return out, last
 
 
 def apply_base_state(state: torch.Tensor, mode: str, odom=None) -> torch.Tensor:
@@ -230,6 +243,18 @@ def _base_action_stats(stats: dict, mode: str, values: np.ndarray | None) -> dic
     st = out[ACTION_KEY]
     new = {"mean": values.mean(0), "std": values.std(0),
            "min": values.min(0), "max": values.max(0)}
+    # q* 도 함께 교체한다. 남겨 두면 속도 통계가 되고, NormalizationMode 를
+    # QUANTILES/QUANTILE10 으로 바꾸는 순간 조용히 틀린다 (types.py:34-39).
+    if values is not None:
+        for q in ("q01", "q10", "q50", "q90", "q99"):
+            if q in st:
+                new[q] = np.quantile(values, float(q[1:]) / 100.0, axis=0)
+    # q* 도 함께 교체한다. 남겨 두면 속도 통계가 되고, NormalizationMode 를
+    # QUANTILES/QUANTILE10 으로 바꾸는 순간 조용히 틀린다 (types.py:34-39).
+    if values is not None:
+        for q in ("q01", "q10", "q50", "q90", "q99"):
+            if q in st:
+                new[q] = np.quantile(values, float(q[1:]) / 100.0, axis=0)
     for key, vec in new.items():
         if key in st:
             arr = np.asarray(st[key], dtype=np.float64).copy()
@@ -491,8 +516,10 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         # odom 테이블은 state·action 중 **하나라도** odom 이면 필요하다
         need = ["odom" if "odom" in (a, b) else "vel"
                 for a, b in zip(self.base_modes, self.action_modes, strict=True)]
-        self.odom = [odometry_table(d) if m == "odom" else None
-                     for d, m in zip(datasets, need, strict=True)]
+        tables = [odometry_table(d) if m == "odom" else (None, None)
+                  for d, m in zip(datasets, need, strict=True)]
+        self.odom = [t[0] for t in tables]
+        self.odom_last = [t[1] for t in tables]
         self.perms = perms
         self.scales = scales or [None] * len(datasets)
         self.episode_sets = episode_sets or [None] * len(datasets)
@@ -639,8 +666,11 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             # odom 의 t..t+K-1 행이 필요하다.
             t = int(item["index"])
             k = item[ACTION_KEY].shape[0] if item[ACTION_KEY].ndim > 1 else 1
-            table = self.odom[ds_idx]
-            rows = table[t: t + k]
+            # **에피소드 경계에서 자른다.** lerobot 은 청크 질의를 에피소드로 클램프하고
+            # action_is_pad 를 세우지만 odom 조회에는 그 클램프가 없다 -- 안 자르면
+            # 패딩 스텝이 다음 에피소드의 odom(0 재시작)을 읽어 목표가 57° 점프한다.
+            end = int(self.odom_last[ds_idx][t])
+            rows = self.odom[ds_idx][t: min(t + k, end + 1)]
             item[ACTION_KEY] = apply_base_action(
                 item[ACTION_KEY], amode, rows, float(self.datasets[ds_idx].meta.fps))
         return item
@@ -712,6 +742,22 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     delta_timestamps = None
     for entry in entries:
         repo_id = entry["repo_id"]
+        mode = entry.get("base_state", "vel")
+        if mode not in BASE_STATE_MODES:
+            raise SystemExit(f"{repo_id}: base_state must be one of {BASE_STATE_MODES}, got {mode!r}")
+        amode = entry.get("base_action", "vel")
+        if amode not in BASE_ACTION_MODES:
+            raise SystemExit(f"{repo_id}: base_action must be one of {BASE_ACTION_MODES}, got {amode!r}")
+        # odom 은 **퍼뮤테이션·스케일 전** 의 observation.state[:, 14:16] 을 적분한다.
+        # 퍼뮤테이션이 있으면 팔 관절각을 적분해 베이스 목표에 더하고, 스케일이 있으면
+        # 스케일된 샘플에 raw odom 을 더한다 -- 둘 다 조용히 틀린다. 지금은 겹치는
+        # 매니페스트가 없지만 서드파티를 합본에 넣는 순간 터진다.
+        if "odom" in (mode, amode):
+            for key in ("action_perm", "state_perm", "state_select", "layout", "scale"):
+                if entry.get(key) is not None:
+                    raise SystemExit(
+                        f"{repo_id}: base_state/base_action=odom 은 {key!r} 와 함께 쓸 수 없다. "
+                        f"odom 은 퍼뮤테이션·스케일 전 열을 적분하므로 결과가 어긋난다.")
         root = entry.get("root")
         if delta_timestamps is None:
             probe = LeRobotDatasetMetadata(repo_id, root=root)
@@ -735,12 +781,6 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         scales.append(_scale_map(entry))
         aliases = entry.get("task_aliases") or ([entry["task"]] if entry.get("task") else None)
         tasks.append(aliases)
-        mode = entry.get("base_state", "vel")
-        if mode not in BASE_STATE_MODES:
-            raise SystemExit(f"{repo_id}: base_state must be one of {BASE_STATE_MODES}, got {mode!r}")
-        amode = entry.get("base_action", "vel")
-        if amode not in BASE_ACTION_MODES:
-            raise SystemExit(f"{repo_id}: base_action must be one of {BASE_ACTION_MODES}, got {amode!r}")
         base_modes.append(mode)
         action_modes.append(amode)
 
