@@ -138,7 +138,7 @@ def choose_episodes(spans, n_episodes):
 
 @torch.no_grad()
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
-            skip_head=0, self_base=False, base_action="vel", cfg_dir=None):
+            skip_head=0, self_base=False, base_action="vel", cfg_dir=None, dump=None):
     kwargs = {}
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
@@ -270,7 +270,14 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
             if keep.sum() >= 10:
                 P, T = P[keep], T[keep]
 
-        rows.append(score_pair(P, T, ep, fps))
+        row = score_pair(P, T, ep, fps)
+        if dump is not None:
+            # 베이스 두 칸만 남긴다. 평활·스트라이드 미분 같은 후처리를 GPU 없이
+            # 오프라인으로 쓸어보려면 원본 명령열이 있어야 한다 (docs §55).
+            dump.append({"episode": int(ep), "fps": fps,
+                         "pred": P[:, [BASE_X, BASE_TH]].tolist(),
+                         "true": T[:, [BASE_X, BASE_TH]].tolist()})
+        rows.append(row)
     return rows
 
 
@@ -294,6 +301,8 @@ def main():
                     help="베이스 state 를 녹화값이 아니라 정책이 실행한 명령에서 만든다 (실기 조건)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--dump-pred", default=None,
+                    help="베이스 명령열(예측/정답)을 이 경로에 남긴다 -- 후처리를 GPU 없이 쓸어보려고")
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -310,16 +319,20 @@ def main():
           + ("  베이스 state=자기 명령" if args.self_base else "  베이스 state=녹화값"))
 
     allrows = {}
+    dumps = {}
     for entry in manifest:
+        dump = [] if args.dump_pred else None
         try:
             rows = rollout(entry, cfg, policy, pre, post, args.device,
                            args.episodes, exec_steps, args.seed, args.max_frames,
                            args.skip_head, args.self_base, args.base_action,
-                           args.checkpoint)
+                           args.checkpoint, dump)
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
             continue
         allrows[entry["repo_id"]] = rows
+        if dump is not None:
+            dumps[entry["repo_id"]] = dump
 
         print(f"\n=== {entry['repo_id']} ({len(rows)} 에피소드) ===")
         print(f"{'ep':>5}{'프레임':>7}{'팔MAE':>9}{'그리퍼':>9}"
@@ -353,6 +366,11 @@ def main():
              "exec_steps": exec_steps, "self_base": args.self_base,
              "base_state": {e["repo_id"]: e.get("base_state", "vel") for e in manifest},
              "per_dataset": allrows}, indent=1, ensure_ascii=False))
+    if args.dump_pred:
+        Path(args.dump_pred).write_text(json.dumps(
+            {"checkpoint": args.checkpoint, "self_base": args.self_base,
+             "base_action": args.base_action, "per_dataset": dumps}))
+        print(f"명령열 덤프 -> {args.dump_pred}")
         print(f"\n-> {args.out}")
 
 
