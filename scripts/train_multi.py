@@ -284,6 +284,46 @@ def _base_state_stats(stats: dict, mode: str, values: np.ndarray | None) -> dict
     return out
 
 
+def apply_task_onehot(state: torch.Tensor, onehot: tuple[int, int] | None) -> torch.Tensor:
+    """state 뒤에 태스크 원-핫 K 칸을 붙인다 (2호기 T7, docs S2-17).
+
+    ACT 는 언어 입력이 없어 단일 모델이 지금 어느 단계인지 알 길이 없다. 매니페스트
+    ``task_onehot: [i, K]`` 가 있으면 state 를 16+K 차원으로 늘리고 i 번째 칸만 1 로 둔다.
+    학습(``ConcatLeRobotDataset``)과 채점(``eval_rollout.py``)이 **이 함수 하나**를 같이 쓴다.
+    """
+    if not onehot:
+        return state
+    i, k = int(onehot[0]), int(onehot[1])
+    extra = torch.zeros(*state.shape[:-1], k, dtype=state.dtype)
+    extra[..., i] = 1.0
+    return torch.cat([state, extra], dim=-1)
+
+
+def _task_onehot_meta(meta, k: int):
+    """원-핫 칸의 통계(평균 0·표준편차 1 → 정규화 후에도 0/1)와 feature 모양을 늘린다.
+
+    ``meta.info["features"]`` 는 datasets[0] 과 공유되는 dict 라 깊은 복사 후 고친다.
+    """
+    info = copy.deepcopy(meta.info)
+    ft = info["features"][STATE_KEY]
+    n = int(ft["shape"][0])
+    ft["shape"] = [n + k]
+    names = ft.get("names")
+    if isinstance(names, list):
+        ft["names"] = list(names) + [f"task_onehot_{j}" for j in range(k)]
+    meta.info = info
+    st = dict(meta.stats[STATE_KEY])
+    fill = {"mean": 0.0, "std": 1.0, "min": 0.0, "max": 1.0}
+    for key, val in st.items():
+        arr = np.asarray(val)
+        if arr.ndim and arr.shape[-1] == n:
+            pad = np.full(arr.shape[:-1] + (k,), fill.get(key, 0.0 if not key.startswith("q") else 0.5),
+                          dtype=arr.dtype)
+            st[key] = np.concatenate([arr, pad], axis=-1)
+    meta.stats = {**meta.stats, STATE_KEY: st}
+    return meta
+
+
 def _pop_arg(name: str, default: str | None = None) -> str:
     """Remove ``--name=value`` (or ``--name value``) from argv and return the value.
 
@@ -511,8 +551,10 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         tasks: list[list[str] | None] | None = None,
         base_modes: list[str] | None = None,
         action_modes: list[str] | None = None,
+        onehots: list | None = None,
     ):
         self.datasets = datasets
+        self.onehots = onehots or [None] * len(datasets)
         self.base_modes = base_modes or ["vel"] * len(datasets)
         self.action_modes = action_modes or ["vel"] * len(datasets)
         # odom 테이블은 state·action 중 **하나라도** odom 이면 필요하다
@@ -590,6 +632,8 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             "total_frames": self.num_frames,
         }
         meta.episodes = self._concat_episodes()
+        if self.onehots[0]:
+            meta = _task_onehot_meta(meta, int(self.onehots[0][1]))
         return meta
 
     def _concat_episodes(self):
@@ -675,6 +719,8 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             rows = self.odom[ds_idx][t: min(t + k, end + 1)]
             item[ACTION_KEY] = apply_base_action(
                 item[ACTION_KEY], amode, rows, float(self.datasets[ds_idx].meta.fps))
+        if self.onehots[ds_idx] and STATE_KEY in item:
+            item[STATE_KEY] = apply_task_onehot(item[STATE_KEY], self.onehots[ds_idx])
         return item
 
     def _get_with_retry(self, ds_idx: int, local: int, attempts: int = 12):
@@ -787,8 +833,17 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         action_modes.append(amode)
 
     _check_compatible(datasets, perms)
+    onehots = [entry.get("task_onehot") for entry in entries]
+    if any(onehots):
+        ks = {int(o[1]) for o in onehots if o}
+        if not all(onehots) or len(ks) != 1:
+            raise SystemExit("task_onehot 은 모든 항목에 같은 K 로 있어야 한다 (예: [i, 4])")
+        for o in onehots:
+            if not 0 <= int(o[0]) < int(o[1]):
+                raise SystemExit(f"task_onehot {o}: 색인이 범위 밖")
     concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks,
-                                  base_modes, action_modes)
+                                  base_modes, action_modes,
+                                  onehots if any(onehots) else None)
     for i, (entry, perm) in enumerate(zip(entries, perms, strict=True)):
         eps = episode_sets[i]
         n_ep = len(eps) if eps is not None else datasets[i].num_episodes
@@ -810,6 +865,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += f"  [rescaled dims {sorted(int(k) for k in entry['scale'])}]"
         if entry.get("tolerance_s") is not None:
             note += f"  [tolerance_s={entry['tolerance_s']}]"
+        if entry.get("task_onehot"):
+            note += f"  [task_onehot={entry['task_onehot']}]"
         if base_modes[i] != "vel":
             note += f"  [base_state={base_modes[i]}]"
         if action_modes[i] != "vel":
@@ -898,7 +955,10 @@ def main() -> None:
         if entries[0].get("root"):
             sys.argv.append(f"--dataset.root={entries[0]['root']}")
     weights = [float(e.get("weight", 1.0)) for e in entries]
-    use_weights = any(w != weights[0] for w in weights)
+    # ``balance: true`` 는 가중치가 모두 같아도 **데이터셋별 몫**으로 뽑게 한다 (프레임 수 비례가 아니라).
+    # 단일 모델(T7)에서 task06 이 프레임 수로 절반을 먹는 것을 막는다.
+    use_weights = (any(w != weights[0] for w in weights)
+                   or any(e.get("balance") for e in entries))
 
     holder: dict[str, ConcatLeRobotDataset] = {}
 
