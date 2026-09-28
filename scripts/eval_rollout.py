@@ -108,16 +108,27 @@ def _tail_hold(P, T, fps, rot_thr=0.02, lin_thr=0.01):
     """정답 베이스가 멈춘 뒤 꼬리 구간의 누적 이동 (예측·정답). 꼬리가 없으면 0. (2호기 T6)
 
     단계 전환을 시간으로 넘기면 정책은 자기 동작을 끝낸 뒤 **제자리를 버텨야** 한다.
-    ``tail_rot_pred`` 가 크면 실기에서 계속 돈다는 뜻이다.
+
+    **절대누적과 순누적을 둘 다 낸다 (1호기 §63).** ``tail_rot_pred`` 는 절댓값 합이라
+    「제자리 떨림」과 「한 방향 표류」를 구분하지 못한다. 실측으로 이 둘이 실제로 갈렸다 --
+    H10(action odom)은 절대 2.22° 인데 순 -0.19°, 부호 반전율 45% 로 **순수 진동**이었다.
+    실기에서 떨림은 시끄럽지만 제자리이고, 표류는 다음 단계의 시작 자세를 망친다.
+    ``tail_rot_net`` 이 작고 ``tail_rot_pred`` 가 크면 떨림, 둘 다 크면 표류다.
     """
     active = (np.abs(T[:, BASE_TH]) > rot_thr) | (np.abs(T[:, BASE_X]) > lin_thr)
     last = int(np.nonzero(active)[0].max()) + 1 if active.any() else 0
     tail_p, tail_t = P[last:], T[last:]
+    th, x = tail_p[:, BASE_TH], tail_p[:, BASE_X]
     return {
         "tail_s": float(len(tail_p) / fps),
-        "tail_rot_pred": float(np.degrees(np.abs(tail_p[:, BASE_TH]).sum() / fps)),
+        "tail_rot_pred": float(np.degrees(np.abs(th).sum() / fps)),
         "tail_rot_true": float(np.degrees(np.abs(tail_t[:, BASE_TH]).sum() / fps)),
-        "tail_fwd_pred": float(np.abs(tail_p[:, BASE_X]).sum() / fps),
+        "tail_fwd_pred": float(np.abs(x).sum() / fps),
+        # 순누적(부호 유지) -- 표류 여부
+        "tail_rot_net": float(np.degrees(th.sum() / fps)),
+        "tail_fwd_net": float(x.sum() / fps),
+        # 부호 반전율 -- 1 에 가까우면 떨림, 0 에 가까우면 한 방향
+        "tail_flip": (float(np.mean(np.diff(np.sign(th)) != 0)) if len(th) > 1 else 0.0),
     }
 
 
