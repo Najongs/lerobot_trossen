@@ -292,7 +292,7 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
             "fwd_pred": fwd_p, "fwd_true": fwd_t, "fwd_err": fwd_p - fwd_t,
             "trot_pred": trot_p, "trot_true": trot_t,
             "base_step_mae": float(np.abs(P[:, [BASE_X, BASE_TH]] - T[:, [BASE_X, BASE_TH]]).mean()),
-            # 끝난 뒤 유지 (2호기 T6, docs S2-15): 정답 베이스가 마지막으로 움직인 뒤의 구간에서 정책이 낸
+            # 끝난 뒤 유지 (2호기 T6, docs S2-14): 정답 베이스가 마지막으로 움직인 뒤의 구간에서 정책이 낸
             # 회전·전진의 절대 누적. 단계를 시간으로 넘기면 정책은 이 구간을 제자리에서 버텨야 한다.
             **_tail_hold(P, T),
         })
