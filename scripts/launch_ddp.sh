@@ -51,11 +51,32 @@ done < <(nvidia-smi --query-compute-apps=gpu_uuid --format=csv,noheader)
 for p in 0 1 2 3; do cnt[$p]=$(( ${cnt[$p]} / 2 )); done          # 랭크 2개 = 잡 1개
 # claim 은 **아직 nvidia-smi 에 안 보이는 잡만** 센다. 컨텍스트가 뜨면 실제
 # 프로세스로 세어지므로 claim 을 그대로 두면 이중 계수가 된다 (2026-09-27 실측:
-# 쌍2 가 2잡인데 4 로 세어져 런처가 거부했다). 180초면 컨텍스트가 뜬다.
+# 쌍2 가 2잡인데 4 로 세어져 런처가 거부했다).
+#
+# 초판은 「180초면 컨텍스트가 뜬다」는 시간 TTL 로 처리했는데 **또 틀렸다**
+# (2026-09-28: 100초 만에 떠서 exp_mix_std_s2 가 거부당했다). 컨텍스트가 뜨는
+# 시간은 디스크 부하에 따라 수십 초~수 분으로 흔들린다 -- 시간으로 맞출 수 없다.
+# 그래서 **실제로 보이는지**를 본다: claim 의 런처 pid 를 조상으로 갖는 프로세스가
+# nvidia-smi 에 있으면 이미 세어졌으므로 claim 을 지운다. 시간 TTL 은 런처가
+# 죽었는데 파일만 남은 경우의 안전망으로만 남긴다(1시간).
+mapfile -t GPU_PIDS < <(nvidia-smi --query-compute-apps=pid --format=csv,noheader)
+is_visible() {                      # $1 = 런처 pid. 자손이 GPU 를 잡고 있으면 0
+  local want=$1 q ppid
+  for q in "${GPU_PIDS[@]}"; do
+    q=${q// /}
+    while [[ -n "$q" && "$q" != 1 && "$q" != 0 ]]; do
+      [[ "$q" == "$want" ]] && return 0
+      ppid=$(awk '{print $4}' "/proc/$q/stat" 2>/dev/null) || break
+      q=$ppid
+    done
+  done
+  return 1
+}
 for f in "$CLAIM"/pair*; do
   [[ -e "$f" ]] || continue
   age=$(( $(date +%s) - $(stat -c %Y "$f") ))
-  if (( age > 180 )); then rm -f "$f"; continue; fi
+  if (( age > 3600 )); then rm -f "$f"; continue; fi        # 안전망
+  if is_visible "$(cat "$f" 2>/dev/null)"; then rm -f "$f"; continue; fi
   p=$(basename "$f" | sed 's/pair\([0-9]\).*/\1/')
   cnt[$p]=$(( ${cnt[$p]} + 1 ))
 done
