@@ -104,6 +104,12 @@ def _undiff_base(chunk, start, fps):
     return out
 
 
+# 점검용 교란 (2호기 T5, docs S2-13). 기본값은 전부 「끔」이라 평소 채점에는 영향이 없다.
+#   image_mode  normal | freeze(에피소드 첫 프레임 영상 고정) | swap(다른 에피소드의 같은 시점 영상)
+#   odom_*      --self-base 의 odom state 에만 적용: 헤딩 오프셋(도) · 누적 배율 · 실행 지연(프레임)
+PROBE = {"image_mode": "normal", "odom_offset_deg": 0.0, "odom_scale": 1.0, "odom_delay": 0}
+
+
 @torch.no_grad()
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
             skip_head=0, self_base=False, base_action="vel", cfg_dir=None):
@@ -150,15 +156,28 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     odom_table = tm.odometry_table(ds)[0] if (mode == "odom" and not self_base) else None
 
     rows = []
-    for ep in chosen:
+    for ei, ep in enumerate(chosen):
         lo, hi = spans[ep]
         if max_frames:
             hi = min(hi, lo + max_frames)
+        cam_keys, first_imgs = None, None
+        if PROBE["image_mode"] == "freeze":
+            first = ds[lo]
+            cam_keys = [k for k in first if k.startswith("observation.images")]
+            first_imgs = {k: first[k] for k in cam_keys}
+        other_lo, other_hi = spans[chosen[(ei + 1) % len(chosen)]]
 
         pred_seq, true_seq = [], []
         t = lo
         while t < hi:
             item = ds[t]
+            if PROBE["image_mode"] == "freeze":
+                for k in cam_keys:
+                    item[k] = first_imgs[k]
+            elif PROBE["image_mode"] == "swap":
+                other = ds[min(other_lo + (t - lo), other_hi - 1)]
+                for k in [k for k in item if k.startswith("observation.images")]:
+                    item[k] = other[k]
             if index_map:
                 for key, order in index_map.items():
                     if key in item:
@@ -176,7 +195,10 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                 elif mode == "vel":
                     base = done[-1, [BASE_X, BASE_TH]]
                 else:
-                    base = done[:, [BASE_X, BASE_TH]].sum(0) / FPS
+                    d = PROBE["odom_delay"]
+                    seen = done[:len(done) - d] if d > 0 else done
+                    base = seen[:, [BASE_X, BASE_TH]].sum(0) / FPS * PROBE["odom_scale"]
+                    base[1] += np.radians(PROBE["odom_offset_deg"])
                 state = state.clone()
                 state[tm.BASE] = torch.as_tensor(base, dtype=state.dtype)
                 item[tm.STATE_KEY] = state
@@ -279,6 +301,14 @@ def main():
                          "이것으로 막히지 않는다 -- exec 를 키워야 한다 (docs §21)")
     ap.add_argument("--self-base", action="store_true",
                     help="베이스 state 를 녹화값이 아니라 정책이 실행한 명령에서 만든다 (실기 조건)")
+    ap.add_argument("--image-mode", choices=("normal", "freeze", "swap"), default="normal",
+                    help="점검용: 카메라 영상을 첫 프레임으로 고정하거나 다른 에피소드 영상으로 바꾼다")
+    ap.add_argument("--odom-offset", type=float, default=0.0,
+                    help="점검용: --self-base odom state 의 헤딩에 더할 오프셋(도)")
+    ap.add_argument("--odom-scale", type=float, default=1.0,
+                    help="점검용: --self-base odom state 의 누적값 배율 (오도메트리 오차 흉내)")
+    ap.add_argument("--odom-delay", type=int, default=0,
+                    help="점검용: --self-base odom state 가 최근 N 프레임의 실행을 모르게 한다 (지연 흉내)")
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
@@ -295,6 +325,12 @@ def main():
     print(f"chunk_size={cfg.chunk_size}  실행 {exec_steps} 스텝마다 재질의  seed={args.seed}"
           + (f"  청크 앞 {args.skip_head} 스텝 제외" if args.skip_head else "")
           + ("  베이스 state=자기 명령" if args.self_base else "  베이스 state=녹화값"))
+
+    PROBE.update(image_mode=args.image_mode, odom_offset_deg=args.odom_offset,
+                 odom_scale=args.odom_scale, odom_delay=args.odom_delay)
+    if any(PROBE[k] != v for k, v in
+           {"image_mode": "normal", "odom_offset_deg": 0.0, "odom_scale": 1.0, "odom_delay": 0}.items()):
+        print(f"⚠️ 점검용 교란 켜짐: {PROBE}")
 
     allrows = {}
     for entry in manifest:
@@ -337,7 +373,7 @@ def main():
     if args.out:
         Path(args.out).write_text(json.dumps(
             {"checkpoint": args.checkpoint, "chunk_size": cfg.chunk_size,
-             "exec_steps": exec_steps, "self_base": args.self_base,
+             "exec_steps": exec_steps, "self_base": args.self_base, "probe": dict(PROBE),
              "base_state": {e["repo_id"]: e.get("base_state", "vel") for e in manifest},
              "per_dataset": allrows}, indent=1, ensure_ascii=False))
         print(f"\n-> {args.out}")
