@@ -104,6 +104,19 @@ def _undiff_base(chunk, start, fps):
     return out
 
 
+def _tail_hold(P, T, rot_thr=0.02, lin_thr=0.01):
+    """정답 베이스가 멈춘 뒤 꼬리 구간의 누적 이동 (예측·정답). 꼬리가 없으면 0."""
+    active = (np.abs(T[:, BASE_TH]) > rot_thr) | (np.abs(T[:, BASE_X]) > lin_thr)
+    last = int(np.nonzero(active)[0].max()) + 1 if active.any() else 0
+    tail_p, tail_t = P[last:], T[last:]
+    return {
+        "tail_s": float(len(tail_p) / FPS),
+        "tail_rot_pred": float(np.degrees(np.abs(tail_p[:, BASE_TH]).sum() / FPS)),
+        "tail_rot_true": float(np.degrees(np.abs(tail_t[:, BASE_TH]).sum() / FPS)),
+        "tail_fwd_pred": float(np.abs(tail_p[:, BASE_X]).sum() / FPS),
+    }
+
+
 # 점검용 교란 (2호기 T5, docs S2-13). 기본값은 전부 「끔」이라 평소 채점에는 영향이 없다.
 #   image_mode  normal | freeze(에피소드 첫 프레임 영상 고정) | swap(다른 에피소드의 같은 시점 영상)
 #   odom_*      --self-base 의 odom state 에만 적용: 헤딩 오프셋(도) · 누적 배율 · 실행 지연(프레임)
@@ -279,6 +292,9 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
             "fwd_pred": fwd_p, "fwd_true": fwd_t, "fwd_err": fwd_p - fwd_t,
             "trot_pred": trot_p, "trot_true": trot_t,
             "base_step_mae": float(np.abs(P[:, [BASE_X, BASE_TH]] - T[:, [BASE_X, BASE_TH]]).mean()),
+            # 끝난 뒤 유지 (2호기 T6, docs S2-15): 정답 베이스가 마지막으로 움직인 뒤의 구간에서 정책이 낸
+            # 회전·전진의 절대 누적. 단계를 시간으로 넘기면 정책은 이 구간을 제자리에서 버텨야 한다.
+            **_tail_hold(P, T),
         })
     return rows
 
