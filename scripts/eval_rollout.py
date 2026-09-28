@@ -267,6 +267,9 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
             elif state is not None:
                 odom = odom_table[int(item["index"])] if odom_table is not None else None
                 item[tm.STATE_KEY] = tm.apply_base_state(state, mode, odom)
+            if entry.get("task_onehot") and tm.STATE_KEY in item:
+                # 단일 모델의 태스크 원-핫 (2호기 T7) -- 학습과 같은 함수로 붙인다
+                item[tm.STATE_KEY] = tm.apply_task_onehot(item[tm.STATE_KEY], entry["task_onehot"])
 
             batch = {}
             for k, v in item.items():
