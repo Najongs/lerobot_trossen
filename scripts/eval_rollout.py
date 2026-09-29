@@ -262,7 +262,7 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                     base = seen[:, [BASE_X, BASE_TH]].sum(0) / fps * PROBE["odom_scale"]
                     base[1] += np.radians(PROBE["odom_offset_deg"])
                 state = state.clone()
-                state[tm.BASE] = torch.as_tensor(base, dtype=state.dtype)
+                state[..., tm.BASE] = torch.as_tensor(base, dtype=state.dtype)  # SmolVLA 는 state 가 (1, D)
                 item[tm.STATE_KEY] = state
             elif state is not None:
                 odom = odom_table[int(item["index"])] if odom_table is not None else None
