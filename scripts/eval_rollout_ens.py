@@ -35,6 +35,10 @@ warnings.filterwarnings("ignore")
 _spec = importlib.util.spec_from_file_location(
     "eval_offline", Path(__file__).with_name("eval_offline.py")
 )
+_spec_er = importlib.util.spec_from_file_location(
+    "eval_rollout", Path(__file__).with_name("eval_rollout.py"))
+_er = importlib.util.module_from_spec(_spec_er)
+_spec_er.loader.exec_module(_er)
 _eo = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(_eo)
 tm = _eo.tm
@@ -79,10 +83,14 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames):
     ds = LeRobotDataset(entry["repo_id"], root=entry.get("root"),
                         delta_timestamps=resolve_delta_timestamps(cfg, meta), **kwargs)
 
+    fps = float(getattr(meta, "fps", 30.0) or 30.0)
     index_map = tm._index_map(entry)
     scale = tm._scale_map(entry)
     spans = _eo.episode_spans(ds, entry.get("episodes"))
-    chosen = sorted(spans)[:: max(1, len(spans) // max(n_episodes, 1))][:n_episodes]
+    # eval_rollout 과 **같은** 선택 함수를 쓴다. 이 파일에는 §35 에서 고친 옛 방식
+    # (`[::len//k]`, 몫이 내림이라 뒤쪽 에피소드를 통째로 버린다)이 남아 있었다 -- task06
+    # 홀드아웃 40개에서 앞 24개만 쓰게 돼 다른 채점과 표본이 어긋난다 (docs §77).
+    chosen = _er.choose_episodes(spans, n_episodes)
 
     rows = []
     for ep in chosen:
@@ -103,6 +111,15 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames):
                     if key in item:
                         item[key] = item[key] * torch.as_tensor(vec, dtype=item[key].dtype)
 
+            # eval_rollout.py 와 같은 state 가공을 거쳐야 한다 -- 이 스크립트는 2호기의
+            # task_onehot 추가(016c50b) 이전 판이라 그 단계가 빠져 있었다 (docs §77).
+            st = item.get(tm.STATE_KEY)
+            if st is not None:
+                st = tm.apply_base_state(st, entry.get("base_state", "vel"))
+                if entry.get("task_onehot"):
+                    st = tm.apply_task_onehot(st, entry["task_onehot"])
+                item[tm.STATE_KEY] = st
+
             truth = item["action"][0].numpy()          # 이 프레임의 정답 한 스텝
             batch = {}
             for k, v in item.items():
@@ -117,19 +134,11 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames):
             T.append(truth)
 
         P = np.stack(P); T = np.stack(T)
-        rows.append({
-            "episode": int(ep), "frames": int(len(P)),
-            "arm_mae": float(np.abs(P[:, ARM] - T[:, ARM]).mean()),
-            "grip_mae": float(np.abs(P[:, GRIP] - T[:, GRIP]).mean()),
-            "rot_pred": float(np.degrees(P[:, BASE_TH].sum() / FPS)),
-            "rot_true": float(np.degrees(T[:, BASE_TH].sum() / FPS)),
-            "fwd_pred": float(P[:, BASE_X].sum() / FPS),
-            "fwd_true": float(T[:, BASE_X].sum() / FPS),
-            "trot_pred": float(np.degrees(np.abs(P[:, BASE_TH]).sum() / FPS)),
-            "trot_true": float(np.degrees(np.abs(T[:, BASE_TH]).sum() / FPS)),
-        })
-        rows[-1]["rot_err"] = rows[-1]["rot_pred"] - rows[-1]["rot_true"]
-        rows[-1]["fwd_err"] = rows[-1]["fwd_pred"] - rows[-1]["fwd_true"]
+        # **정책 채점과 같은 함수를 쓴다.** 이 파일은 자체 지표 계산을 들고 있어
+        # 주 지표 base_step_mae 와 꼬리 필드가 빠져 있었다 -- §53.9 에서 세운
+        # 「기준선도 정책과 같은 score_pair() 를 통과시킨다」 규칙에서 이 파일만
+        # 빠져 있었던 것이다 (docs §77).
+        rows.append(_er.score_pair(P, T, ep, fps))
     return rows
 
 
