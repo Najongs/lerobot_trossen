@@ -135,7 +135,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
 <div class="wrap">
 
 <header class="top">
-  <div class="kicker">Trossen Mobile AI · 1호기 DGX_1 + 2호기 · 2026-09-26 → 09-29</div>
+  <div class="kicker">Trossen Mobile AI · 1호기 DGX_1 + 2호기 · 2026-09-26 → 09-29 (갱신 09-29 저녁)</div>
   <h1>주행 정책 실험 보고서</h1>
   <p class="lede">
     바퀴 달린 양팔 로봇의 <b>베이스(주행) 제어</b>를 오프라인으로 평가하고 개선한 4일간의 기록.
@@ -146,7 +146,7 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
     <span>대상 <b>task01·03·06·10 (이동 4단계)</b></span>
     <span>주 지표 <b>base_step_mae</b></span>
     <span>판정 문턱 <b>0.007</b></span>
-    <span>채점 <b>178건</b></span>
+    <span>채점 <b>200건+</b></span>
     <span>문서 <b>94절 / 4,890줄</b></span>
     <span>커밋 <b>89</b></span>
   </div>
@@ -167,8 +167,9 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
     <li><a href="#s10">꼬리 — 멈춘 뒤에 무엇을 하나</a></li>
     <li><a href="#s11">정책은 무엇을 보고 있나</a></li>
     <li><a href="#s12">채점 사고 세 번</a></li>
-    <li><a href="#s13">진행 중 · 미해결</a></li>
-    <li><a href="#s14">재현 경로</a></li>
+    <li><a href="#s13">배포 설정 — 공짜 24%</a></li>
+    <li><a href="#s14">진행 중 · 미해결</a></li>
+    <li><a href="#s15">재현 경로</a></li>
   </ol>
 </nav>
 
@@ -184,11 +185,11 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
       <div class="v">0.0635</div>
       <div class="s">시간정규화 평균 프로파일. 두 서버가 독립 재현</div></div>
     <div class="kpi"><div class="k">현재 최선 (이동 4단계)</div>
-      <div class="v" style="color:var(--ok)">0.0481</div>
-      <div class="s">ACT 단일 원핫 · 바닥 대비 −37%</div></div>
-    <div class="kpi"><div class="k">최대 레버</div>
-      <div class="v" style="color:var(--accent)">0.0262</div>
-      <div class="s">그 태스크 자신의 에피소드 30→93개</div></div>
+      <div class="v" style="color:var(--ok)">0.0345</div>
+      <div class="s">ACT 단일 원핫 · <b>exec=5</b> · 바닥 대비 −55%</div></div>
+    <div class="kpi"><div class="k">두 번째 레버 — 공짜</div>
+      <div class="v" style="color:var(--accent)">−24%</div>
+      <div class="s">재질의 주기 30→5. <b>재학습 없음</b></div></div>
   </div>
 
   <div class="box ok">
@@ -200,6 +201,8 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
       <li><b>합본의 이득은 그 태스크 자신의 에피소드 수에 반비례한다</b>(r = −0.81, 약 140ep 에서 소멸).
           두 서버의 상반된 결과가 여기서 화해한다.</li>
       <li><b>회전 오차(rot%)는 쓸 수 없다</b> — 바닥이 붙어 정책을 서열화하지 못한다.</li>
+      <li><b>재질의 주기를 30→5 로 줄이면 네 태스크 평균 24% 좋아진다</b> — 재학습 없이
+          배포 설정 한 줄. 시간 앙상블보다 낫고 5배 싸다.</li>
     </ul>
   </div>
 
@@ -576,20 +579,43 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
         <td class="n">0.0583</td><td class="n">0.0477</td></tr>
       <tr><td>task10</td><td class="n">0.1346</td><td class="n">0.0857</td><td class="n win">0.0645</td>
         <td class="n">0.0811</td><td class="n">0.0838</td></tr>
-      <tr class="best"><td><b>평균</b></td><td class="n">0.0764</td><td class="n">0.0622</td>
+      <tr class="best"><td><b>평균 (2호기 ACT)</b></td><td class="n">0.0764</td><td class="n">0.0622</td>
         <td class="n">0.0481</td><td class="n">0.0620</td><td class="n">0.0593</td></tr>
+      <tr class="best"><td><b>1호기 ACT 원핫 (2시드)</b></td><td class="n">—</td><td class="n">—</td>
+        <td class="n"><b>0.0502</b></td><td class="n">—</td><td class="n">—</td></tr>
+      <tr><td>1호기 ACT 원핫 <b>없음</b> (1시드)</td><td class="n">—</td><td class="n">—</td>
+        <td class="n">0.0520</td><td class="n">—</td><td class="n">—</td></tr>
     </tbody>
   </table></div>
-  <div class="box bad">
-    <span class="lbl">아직 결론 내지 않는다</span>
+  <div class="box ok">
+    <span class="lbl">✅ 서버 교란은 해소됐다</span>
     <p style="margin:0">
-      SmolVLA − ACT원핫 = +0.0105(1.50×)로 ACT 가 앞서 보이지만 <b>조건이 셋이나 다르다</b>:
-      <b>① ACT 수치는 2호기, SmolVLA 는 1호기</b>(서버 간 절대값 불일치가 기록돼 있다 —
-      에코 9.3% vs 7.7%) · ② ACT 는 태스크 원-핫을 쓰고 SmolVLA 는 언어 조건부다 ·
-      ③ ACT 는 세 체크포인트 평균, SmolVLA 는 한 점이다.
+      1호기에서 <b>2호기와 정확히 같은 설정</b>으로 ACT 원핫 두 시드를 돌려 직접 쟀다 —
+      <b>차이 +0.0021 (문턱의 0.30배) = 없다.</b> 기록돼 있던 서버 간 절대값 불일치
+      (에코 9.3% vs 7.7%)는 <b>옛 지표(rot%)에서만</b> 보이던 것이고,
+      <code>base_step_mae</code> 로는 두 서버가 같은 값을 낸다.
+      <b>→ 이제 두 서버 수치를 섞어 써도 된다.</b>
+    </p>
+  </div>
+  <div class="box bad">
+    <span class="lbl">그래도 아키텍처는 판정하지 않는다 — 이번엔 이유가 다르다</span>
+    <p style="margin:0 0 8px">
+      같은 서버·같은 입력(원핫 없음)으로 맞추면 <b>SmolVLA − ACT = +0.0073</b> 이다.
+      그런데 <b>4단계 설정에서 ACT 자신의 시드폭이 0.0101</b> 로 그 차이보다 크다.
+    </p>
+    <div class="tbl" style="margin:8px 0"><table>
+      <thead><tr><th>설정</th><th>시드폭</th></tr></thead>
+      <tbody>
+        <tr><td>단독 태스크 ACT</td><td class="n">0.0038–0.0068 ← <b>문턱 0.007 의 근거</b></td></tr>
+        <tr><td>단독 태스크 SmolVLA</td><td class="n">0.0007</td></tr>
+        <tr class="best"><td><b>4단계 단일 ACT</b></td><td class="n"><b>0.0101</b> (task06 0.0003 · task10 0.0207)</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin:0">
+      <b>문턱은 설정마다 다시 재야 한다</b> — 단독에서 교정한 0.007 이 4단계에 전이되지 않는다.
       <br><br>
-      <b>1호기에서 ACT 원핫·원핫없음 4런이 돌고 있다</b> — 같은 서버·같은 하네스에서
-      ①과 ②를 동시에 없앤다. 원-핫 없는 팔이 SmolVLA 와 <b>같은 입력</b>이라 진짜 동등 비교다.
+      <b>시드 정책상 이 질문은 영구 미정으로 둔다</b>(최대 2시드). 대신 <b>태스크별로 본다</b>:
+      <b>task06 은 시드폭 0.0003 에 차이 0.0165</b> 로 가장 단단하고, 거기서는 ACT 가 낫다.
     </p>
   </div>
 </section>
@@ -772,20 +798,130 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
 
 <!-- ───────────────────────── 13 ───────────────────────── -->
 <section id="s13">
-  <h2><span class="n">13</span>진행 중 · 미해결</h2>
+  <h2><span class="n">13</span>배포 설정 — 재학습 없이 24%</h2>
+  <p>
+    「레버를 다 닫았다」(§06)는 <b>학습 쪽</b> 얘기였다. <b>배포 설정</b>은 손도 안 댄 축이었고,
+    거기서 학습으로 얻은 어떤 것보다 큰 개선이 나왔다 — <b>재학습 없이</b>.
+  </p>
+
+  <h3>재질의 주기(<code>exec</code>) — 청크를 몇 스텝 실행하고 다시 질의하나</h3>
+  <p>
+    ACT 의 <code>n_action_steps</code> 가 30 이라 채점도 계속 <code>exec=30</code> 으로 했다.
+    그런데 이건 <b>학습 설정이 아니라 배포 설정</b>이다. 그리고 §08 에서 ACT 추론이
+    <b>28.7 ms</b>(여유 35배)임을 쟀으니 줄일 여력이 충분했다.
+  </p>
+  <div class="tbl"><table>
+    <thead><tr><th>태스크</th><th>exec 30</th><th>exec 5</th><th>개선</th><th>바닥 대비 (exec 5)</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>task01</td><td class="n">0.0455</td><td class="n">0.0275</td>
+        <td class="n win">−40%</td><td class="n">−49.1%</td></tr>
+      <tr><td>task03</td><td class="n">0.0444</td><td class="n">0.0342</td>
+        <td class="n win">−23%</td><td class="n">−36.3%</td></tr>
+      <tr><td>task06</td><td class="n">0.0310</td><td class="n">0.0244</td>
+        <td class="n win">−21%</td><td class="n">−61.6%</td></tr>
+      <tr><td>task10</td><td class="n">0.0597</td><td class="n">0.0520</td>
+        <td class="n win">−13%</td><td class="n">−61.4%</td></tr>
+      <tr class="best"><td><b>평균</b></td><td class="n">0.0452</td><td class="n">0.0345</td>
+        <td class="n win"><b>−24%</b></td><td class="n"><b>−55%</b></td></tr>
+    </tbody>
+  </table></div>
+  <div class="box ok">
+    <span class="lbl">쌍체 검정 — 같은 체크포인트·같은 에피소드, <code>exec</code> 만 다름</span>
+    <p style="margin:0">
+      task06 exec5 vs 30: <b>t = −6.7</b>, 개선 <b>24/24</b> 에피소드 ·
+      task10: <b>t = −5.7</b>, 개선 <b>21/21</b>.
+      <br><br>
+      ⚠️ <b>여기에 시드 문턱을 적용하면 안 된다.</b> 그 문턱은 <b>서로 다른 학습 런</b> 사이의
+      변동을 재는 자다. 이 비교는 <b>같은 체크포인트를 다시 채점한 것</b>이라 학습 무작위성이 0 이고,
+      해당하는 노이즈는 에피소드 표본오차뿐(SE 0.001)이다.
+      <b>문턱은 비교의 종류에 맞춰 고른다.</b>
+    </p>
+  </div>
+
+  <h3>시간 앙상블 — 이기지만 <code>exec=5</code> 가 더 낫다 <span class="tag t-bad">기각</span></h3>
+  <p>
+    ACT 논문의 temporal ensembling(겹치는 청크 예측을 지수가중 평균)을 재 봤다.
+    <code>exec=30</code> 대비로는 이긴다(task06 −0.0018 · t = −2.4, task10 −0.0021 · t = −2.0).
+    그게 전부다.
+  </p>
+  <div class="tbl"><table>
+    <thead><tr><th>배포 설정</th><th>task06</th><th>task10</th><th>추론 부하</th></tr></thead>
+    <tbody>
+      <tr><td>exec=30 (기존)</td><td class="n">0.0310 (−51%)</td><td class="n">0.0597 (−56%)</td><td class="n">1×</td></tr>
+      <tr class="best"><td><b>exec=5</b></td><td class="n"><b>0.0244 (−62%)</b></td>
+        <td class="n"><b>0.0520 (−61%)</b></td><td class="n"><b>6×</b></td></tr>
+      <tr><td>매 프레임 + 시간 앙상블</td><td class="n">0.0292 (−54%)</td>
+        <td class="n">0.0576 (−57%)</td><td class="n lose">30×</td></tr>
+    </tbody>
+  </table></div>
+  <p>
+    <b><code>exec=5</code> 가 3~4배 큰 개선을 내면서 5배 싸다.</b>
+    왜 그런지도 설명이 된다 — 앙상블은 <b>실행 명령을 더 오래된 관측 기반 예측과 섞는다.</b>
+    <code>exec=5</code> 는 최근 예측만 쓴다. <b>이 태스크에서는 평활보다 신선도가 이긴다.</b>
+    (<code>exec=1</code> 이 <code>exec=5</code> 보다 근소하게 나쁜 것도 같은 방향 —
+    청크의 어느 구간을 쓰느냐가 평활보다 중요하다.)
+  </p>
+
+  <div class="box bad">
+    <span class="lbl">⛔ 이 실험이 드러낸 스크립트 결함 셋</span>
+    <p style="margin:0 0 8px">
+      앙상블을 재려다 <code>eval_rollout_ens.py</code> 가 <b>세 번 고친 것을 하나도 안 받았다</b>는
+      것을 발견했다:
+    </p>
+    <ol style="margin:0">
+      <li><code>task_onehot</code>·<code>base_state</code> 미적용 → <b>전 에피소드 건너뜀</b></li>
+      <li>자체 지표 계산 → <b>주 지표 <code>base_step_mae</code> 가 아예 없다</b></li>
+      <li>옛 에피소드 선택 <code>[::len//k]</code> → <b>뒤쪽을 통째로 버린다</b>
+          (task06 홀드아웃 40개 중 앞 24개만). 앞쪽 표본이 체계적으로 더 쉬우므로
+          <b>낙관적으로 치우친다</b></li>
+    </ol>
+    <p style="margin:8px 0 0">
+      셋 다 고쳤고 그 전 수치는 폐기했다. <b>교훈: 「공용 함수를 쓴다」 규칙을 세웠으면
+      그 규칙을 안 받은 파일이 남아 있는지 확인해야 한다.</b>
+    </p>
+  </div>
+
+  <h3>학습 길이도 아직 안 끝났다</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>태스크</th><th>10K</th><th>20K</th><th>30K</th><th>20→30</th></tr></thead>
+    <tbody>
+      <tr><td>task06</td><td class="n">0.0365</td><td class="n">0.0301</td><td class="n">0.0244</td>
+        <td class="n win">−0.0057</td></tr>
+      <tr><td>task10</td><td class="n">0.0615</td><td class="n">0.0551</td><td class="n">0.0520</td>
+        <td class="n win">−0.0031</td></tr>
+    </tbody>
+  </table></div>
+  <p>
+    <b>아직 내려가는 중이다.</b> task06 은 20→30 구간에서도 −0.0057 로, 방금 찾은 exec 이득과 맞먹는다.
+    <b>60K 연장 학습을 투입했다.</b>
+    <br>「학습량은 레버가 아니다」(§05)는 <b>단독 태스크 20K 구간</b>에서 잰 것이라 여기 적용되지 않는다.
+  </p>
+
+  <div class="box ok">
+    <span class="lbl">배포 설정 최종</span>
+    <p style="margin:0">
+      <b><code>exec = 5</code>, 시간 앙상블 없음.</b>
+      추론 예산 <code>5/30 × 1000 = 167 ms</code> 에 ACT 가 28.7 ms — <b>여유 5.8배</b>로 넉넉하다.
+      재학습 불필요.
+    </p>
+  </div>
+</section>
+
+<section id="s14">
+  <h2><span class="n">14</span>진행 중 · 미해결</h2>
 
   <h3>진행 중</h3>
   <div class="tbl"><table>
     <thead><tr><th>런</th><th>서버</th><th>무엇을 가리나</th></tr></thead>
     <tbody>
-      <tr><td><code>exp_move4_act_hot</code> ×2시드</td><td><span class="tag t-run">1호기</span></td>
-        <td class="w">1호기 hot vs 2호기 hot = <b>서버 간 절대값 차이</b></td></tr>
-      <tr><td><code>exp_move4_act_nohot</code> ×2시드</td><td><span class="tag t-run">1호기</span></td>
-        <td class="w">nohot ACT vs SmolVLA = <b>같은 입력 아키텍처 비교</b></td></tr>
+      <tr><td><code>exp_move4_hot60k</code> ×2시드</td><td><span class="tag t-run">1호기</span></td>
+        <td class="w"><b>60K 연장 학습</b> — 30K 가 수렴이 아님을 확인해서(§13)</td></tr>
       <tr><td><code>sv_loco4</code></td><td><span class="tag t-s2">2호기</span></td>
         <td class="w">2호기에서 SmolVLA — ⚠️ <b>색상 증강이 켜져 있어</b> 1호기 재현이 되지 못한다</td></tr>
-      <tr><td>T7c task03·task06</td><td><span class="tag t-s2">2호기</span></td>
-        <td class="w">학습량 교란 나머지 두 태스크</td></tr>
+      <tr class="dim"><td><code>exp_move4_act_hot</code>·<code>nohot</code></td><td><span class="tag t-run">1호기</span></td>
+        <td class="w">완료 — 서버 교란 해소(§08) · 원핫 값어치 판정 불가(+0.0018)</td></tr>
+      <tr class="dim"><td>T7c</td><td><span class="tag t-s2">2호기</span></td>
+        <td class="w">완료 — 학습량 교란 기각, §07 의 화해로 이어짐</td></tr>
     </tbody>
   </table></div>
 
@@ -808,14 +944,16 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
     <li><b>서버 간 절대값 불일치</b> — 에코 9.3%(2호기) vs 7.7%(1호기), vel 20K 13% vs 6~8%.
         <b>변형 간 순위는 같은 서버·같은 표본이라 영향이 없다</b>는 판단으로 보류했지만,
         <b>서버를 가로지르는 비교에는 그대로 실린다</b>.</li>
+    <li><b>채점 스크립트 규칙 적용 표</b> — 「공용 함수를 쓴다」를 안 받은 파일이
+        <code>eval_rollout_ens.py</code> 하나 더 있었다(§13). 남은 스크립트를 전수 점검해야 한다.</li>
     <li><b>task03 데이터 상한</b> — 117 에피소드가 전부. 최대 레버가 막혀 있다.
         에피소드 62 는 총회전 +12.0° 로 부호가 반대다(녹화 결함으로 보인다).</li>
   </ul>
 </section>
 
 <!-- ───────────────────────── 14 ───────────────────────── -->
-<section id="s14">
-  <h2><span class="n">14</span>재현 경로</h2>
+<section id="s15">
+  <h2><span class="n">15</span>재현 경로</h2>
   <div class="tbl"><table>
     <thead><tr><th>무엇</th><th>어디</th></tr></thead>
     <tbody>
