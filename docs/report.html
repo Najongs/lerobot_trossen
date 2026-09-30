@@ -185,8 +185,8 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
       <div class="v">0.0635</div>
       <div class="s">시간정규화 평균 프로파일. 두 서버가 독립 재현</div></div>
     <div class="kpi"><div class="k">현재 최선 (이동 4단계)</div>
-      <div class="v" style="color:var(--ok)">0.0345</div>
-      <div class="s">ACT 단일 원핫 · <b>exec=5</b> · 바닥 대비 −55%</div></div>
+      <div class="v" style="color:var(--ok)">0.0325</div>
+      <div class="s">ACT 원핫 <b>60K</b> · <b>exec=5</b> · 바닥 대비 −57%</div></div>
     <div class="kpi"><div class="k">두 번째 레버 — 공짜</div>
       <div class="v" style="color:var(--accent)">−24%</div>
       <div class="s">재질의 주기 30→5. <b>재학습 없음</b></div></div>
@@ -881,28 +881,45 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
     </p>
   </div>
 
-  <h3>학습 길이도 아직 안 끝났다</h3>
+  <h3>학습 길이 — 60K 가 이겼고, 곡선은 아직 안 끝났다</h3>
   <div class="tbl"><table>
-    <thead><tr><th>태스크</th><th>10K</th><th>20K</th><th>30K</th><th>20→30</th></tr></thead>
+    <thead><tr><th>태스크</th><th>30K</th><th>45K</th><th>60K</th><th>쌍체 t (30 vs 60)</th><th>개선 ep</th></tr></thead>
     <tbody>
-      <tr><td>task06</td><td class="n">0.0365</td><td class="n">0.0301</td><td class="n">0.0244</td>
-        <td class="n win">−0.0057</td></tr>
-      <tr><td>task10</td><td class="n">0.0615</td><td class="n">0.0551</td><td class="n">0.0520</td>
-        <td class="n win">−0.0031</td></tr>
+      <tr><td>task01</td><td class="n">0.0312</td><td class="n">—</td><td class="n">0.0301</td>
+        <td class="n">−2.9</td><td class="n">29/40</td></tr>
+      <tr><td>task03</td><td class="n">0.0424</td><td class="n">—</td><td class="n">0.0389</td>
+        <td class="n">−4.9</td><td class="n">35/48</td></tr>
+      <tr class="best"><td>task06</td><td class="n">0.0237</td><td class="n">0.0224</td><td class="n">0.0204</td>
+        <td class="n win">−13.6</td><td class="n win">47/48</td></tr>
+      <tr><td>task10</td><td class="n">0.0596</td><td class="n">0.0579</td><td class="n">0.0555</td>
+        <td class="n">−3.8</td><td class="n">28/42</td></tr>
+      <tr class="best"><td><b>전체</b></td><td class="n"></td><td class="n"></td><td class="n"></td>
+        <td class="n win"><b>−8.8</b></td><td class="n">139/178</td></tr>
     </tbody>
   </table></div>
   <p>
-    <b>아직 내려가는 중이다.</b> task06 은 20→30 구간에서도 −0.0057 로, 방금 찾은 exec 이득과 맞먹는다.
-    <b>60K 연장 학습을 투입했다.</b>
+    첫 집계에서는 60K 가 나빠 보였는데 <b>비대칭 비교</b>였다(30K 쪽은 운 좋은 시드 하나, 60K 는
+    2시드 평균). <b>같은 런 안에서 쌍체로</b> 재니 네 태스크 모두 개선이다.
+    45→60 기울기(−0.0019~−0.0024)가 30→45 보다 오히려 가파르다 — <b>90K 를 투입했다.</b>
     <br>「학습량은 레버가 아니다」(§05)는 <b>단독 태스크 20K 구간</b>에서 잰 것이라 여기 적용되지 않는다.
   </p>
+  <div class="box bad">
+    <span class="lbl">⛔ SmolVLA 는 exec=5 를 실기에서 못 쓴다</span>
+    <p style="margin:0">
+      SmolVLA 에도 같은 스윕을 걸었다 — 오프라인으로는 <b>−18%</b> 얻고 아키텍처 격차는
+      +0.0141 로 정확히 그대로다. 그런데 <b>추론 531ms &gt; exec=5 예산 167ms</b> 라
+      30Hz 실시간 하한이 <b>exec ≈ 17</b> 이다. 실기에서 <b>ACT 만 exec=5 이득(−24%)을 먹는다</b> —
+      실질 격차는 표보다 크고, ACT 선택이 더 굳어진다.
+    </p>
+  </div>
 
   <div class="box ok">
     <span class="lbl">배포 설정 최종</span>
     <p style="margin:0">
-      <b><code>exec = 5</code>, 시간 앙상블 없음.</b>
-      추론 예산 <code>5/30 × 1000 = 167 ms</code> 에 ACT 가 28.7 ms — <b>여유 5.8배</b>로 넉넉하다.
-      재학습 불필요.
+      <b><code>exp_move4_hot60k_s1000</code> @060000 · <code>exec = 5</code> · 시간 앙상블 없음.</b>
+      네 태스크 평균 <b>0.0325</b> (바닥 대비 −57%, task06 은 −68%).
+      추론 예산 167 ms 에 ACT 28.7 ms — 여유 5.8배.
+      나흘간 0.0452 → 0.0325 (<b>−28%</b>), 절반 이상이 재학습 없는 배포 설정에서 왔다.
     </p>
   </div>
 </section>
@@ -914,8 +931,10 @@ footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
   <div class="tbl"><table>
     <thead><tr><th>런</th><th>서버</th><th>무엇을 가리나</th></tr></thead>
     <tbody>
-      <tr><td><code>exp_move4_hot60k</code> ×2시드</td><td><span class="tag t-run">1호기</span></td>
-        <td class="w"><b>60K 연장 학습</b> — 30K 가 수렴이 아님을 확인해서(§13)</td></tr>
+      <tr><td><code>exp_move4_hot90k</code> ×2시드</td><td><span class="tag t-run">1호기</span></td>
+        <td class="w"><b>90K 연장</b> — 60K 쌍체 승리(t=−8.8) 후에도 45→60 이 계속 내려가서</td></tr>
+      <tr class="dim"><td><code>exp_move4_hot60k</code> ×2시드</td><td><span class="tag t-run">1호기</span></td>
+        <td class="w">완료 — 쌍체 t=−8.8 로 승리, <b>배포 모델을 60K 로 교체</b>(§13)</td></tr>
       <tr><td><code>sv_loco4</code></td><td><span class="tag t-s2">2호기</span></td>
         <td class="w">2호기에서 SmolVLA — ⚠️ <b>색상 증강이 켜져 있어</b> 1호기 재현이 되지 못한다</td></tr>
       <tr class="dim"><td><code>exp_move4_act_hot</code>·<code>nohot</code></td><td><span class="tag t-run">1호기</span></td>
