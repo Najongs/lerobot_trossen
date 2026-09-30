@@ -1,0 +1,30 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task05_tube_disposal",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task05_tube_disposal",
+  "task": "Drop the two empty tubes into the tube disposal tray",
+  "weight": 1.0,
+  "episodes": [
+   59,
+   60,
+   61,
+   62,
+   63,
+   64,
+   65,
+   66,
+   67,
+   68,
+   69,
+   70,
+   71,
+   72,
+   73
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   4,
+   11
+  ]
+ }
+]
