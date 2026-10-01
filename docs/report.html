@@ -198,9 +198,9 @@ td.v{white-space:nowrap}
     <div class="kpi"><div class="k">조작 단계 (2호기 T8)</div>
       <div class="v" style="color:var(--ok)">−31~65%</div>
       <div class="s">exec=30 → 5 로 팔 MAE 감소. 조작에 더 크게 듣는다</div></div>
-    <div class="kpi"><div class="k">11단계 한 모델</div>
-      <div class="v">동률 → 채택</div>
-      <div class="s">60K·2시드·exec=5. 이동4 전용 대비 <b>+0.0011</b>, 네 태스크 모두 문턱 미만</div></div>
+    <div class="kpi"><div class="k">배포 모델 (11단계 단일)</div>
+      <div class="v" style="color:var(--ok)">0.0326</div>
+      <div class="s">11단계 ACT <b>120K</b> s1000 · exec=5. 이동4 전용 최고점(0.0325)과 같은 수준 — <b>모델 하나로 11단계</b></div></div>
   </div>
 
   <div class="box ok">
@@ -208,9 +208,9 @@ td.v{white-space:nowrap}
     <ul style="margin:0">
       <li><b>모델: ACT</b> — SmolVLA 와 같은 서버·같은 조건에서 3/4 태스크를 이기고, 추론이 18배 빠르다(28.7 vs 531 ms)</li>
       <li><b>베이스 state: 14D</b> (state 에서 바퀴 속도를 뺀다, action 은 그대로 16D) — 속도를 넣으면 확실히 나쁘고, 오도메트리는 이득 없음</li>
-      <li><b>11단계를 모델 하나로</b> — 이동 4단계 단일 모델이 단계별 모델을 이겼고, 11단계로 늘려도 이동 단계 점수가 동률(평균 +0.0011, 두 서버 모두 확인). 배포 모델은 <code>exp_all11_hot_s1000</code> (현재 60K, 120K 확인 후 확정)</li>
+      <li><b>11단계를 모델 하나로</b> — 이동 4단계 단일 모델이 단계별 모델을 이겼고, 11단계로 늘려도 이동 단계 점수가 동률(평균 +0.0011, 두 서버 모두 확인). 배포 모델은 <code>exp_all11_hot_s1000</code> <b>120K</b> — 60K 에서 조금 밀리던 task01·task06 이 120K 에서 따라잡았다</li>
       <li><b>배포 설정: exec=5</b> (5스텝마다 재질의), 시간 앙상블 없음 — 재학습 없이 −24%</li>
-      <li><b>학습 길이: 60K</b> (30K→60K 쌍체 t=−8.8, 90K 는 포화)</li>
+      <li><b>학습 길이: 이동4 는 60K, 11단계는 120K</b> — 데이터가 2.9배라 단계당 노출을 맞추려면 더 길게 배워야 한다(60K→120K 쌍체 task01 t=−6.6/−7.5, task06 t=−7.0/−7.2)</li>
       <li><b>태스크 원핫</b>: 성능 근거는 없지만(세 번 확인) 시간 기반 단계 전환이면 공짜라 넣는다</li>
     </ul>
   </div>
@@ -410,7 +410,7 @@ td.v{white-space:nowrap}
         <td class="why">네 단계 모두 단계별을 이김(1.3~3.0배). 학습량을 맞춰도(T7c) 유지</td><td class="v"><span class="tag t-ok">채택</span></td>
         <td class="why">데이터가 적은 단계가 다른 단계 데이터의 덕을 본다(B 의 80ep 실험). task10 꼬리 4.3°→1.0° 개선도 동반</td></tr>
       <tr><td class="what">이동4 → <b>11단계 단일</b></td><td class="why">(2호기 T8) 로봇 전체를 모델 하나로</td>
-        <td class="why">이동 단계 손실 없음(전부 문턱 안). 1호기 표준 재현: 60K·2시드 평균 차이 +0.0011 (네 태스크 모두 문턱 0.0101 미만)</td><td class="v"><span class="tag t-ok">채택</span></td>
+        <td class="why">이동 단계 손실 없음(전부 문턱 안). 1호기 표준 재현(2시드): 60K 평균 +0.0011 → <b>120K 평균 −0.0019</b>, 네 태스크 모두 문턱 미만이고 120K 에선 어느 태스크도 이동4 보다 나쁘지 않음</td><td class="v"><span class="tag t-ok">채택</span></td>
         <td class="why">조작 7단계를 붙여도 이동 단계가 희석되지 않는다 — balance 로 단계별 몫이 보장되기 때문</td></tr>
       <tr><td class="what"><b>원핫</b> (단계 번호 입력)</td><td class="why">ACT 는 언어가 없어 태스크를 구분할 수단이 필요하다는 직관</td>
         <td class="why">세 번 다 문턱 미만(+0.0018 · T7 · T8)</td><td class="v"><span class="tag t-mid">성능 무관</span></td>
@@ -449,13 +449,14 @@ td.v{white-space:nowrap}
       <tr><td>단계별 (2호기)</td><td class="what">단계마다 모델</td><td class="n">0.0611</td><td class="n">0.0607</td><td class="n">0.0413</td><td class="n">0.0857</td><td class="n">0.0622</td></tr>
       <tr><td>이동4 · 30K · e30</td><td class="what">한 모델로 묶음</td><td class="n">0.0455</td><td class="n">0.0444</td><td class="n">0.0310</td><td class="n">0.0597</td><td class="n">0.0452</td></tr>
       <tr><td>이동4 · 30K · e5</td><td class="what">재질의 30→5</td><td class="n">0.0275</td><td class="n">0.0342</td><td class="n">0.0244</td><td class="n">0.0520</td><td class="n">0.0345</td></tr>
-      <tr class="best"><td><b>이동4 · 60K · e5</b></td><td class="what">학습 2배</td><td class="n">0.0259</td><td class="n">0.0336</td><td class="n">0.0201</td><td class="n">0.0504</td><td class="n"><b>0.0325</b></td></tr>
-      <tr><td><b>11단계 · 60K · e5 (1호기)</b></td><td class="what">조작 7단계 추가</td><td class="n">0.0319</td><td class="n">0.0340</td><td class="n">0.0218</td><td class="n">0.0515</td><td class="n">0.0348</td></tr>
+      <tr class="best"><td><b>이동4 · 60K · e5</b> (이동 전용 최고)</td><td class="what">학습 2배</td><td class="n">0.0259</td><td class="n">0.0336</td><td class="n">0.0201</td><td class="n">0.0504</td><td class="n"><b>0.0325</b></td></tr>
+      <tr><td>11단계 · 60K · e5 (1호기)</td><td class="what">조작 7단계 추가</td><td class="n">0.0319</td><td class="n">0.0340</td><td class="n">0.0218</td><td class="n">0.0515</td><td class="n">0.0348</td></tr>
+      <tr class="best"><td><b>11단계 · 120K · e5 (1호기) ← 배포</b></td><td class="what">학습 2배</td><td class="n">0.0251</td><td class="n">0.0347</td><td class="n">0.0197</td><td class="n">0.0507</td><td class="n"><b>0.0326</b></td></tr>
       <tr><td>11단계 T8 · e5 (2호기)</td><td class="what">증강 on·80K·1시드</td><td class="n">0.0259</td><td class="n">0.0388</td><td class="n">0.0291</td><td class="n">0.0497</td><td class="n">0.0359</td></tr>
     </tbody>
   </table></div>
   <p>
-    <b>배포 권고 (11단계 전체)</b>: <code>/raid/kiro-ai/outputs/act/exp_all11_hot_s1000/checkpoints/060000/pretrained_model</code> · <code>exec=5</code> — 120K 판정 후 교체될 수 있다.
+    <b>배포 권고 (11단계 전체)</b>: <code>/raid/kiro-ai/outputs/act/exp_all11_hot_s1000/checkpoints/120000/pretrained_model</code> · <code>exec=5</code>.
     <br><b>이동 단계만 쓸 때</b>: <code>exp_move4_hot60k_s1000/checkpoints/060000</code> (이동 4단계 최고점 0.0325).
     두 경우 모두 s1000 이 s2000 보다 네 홀드아웃에서 나았다(4/4) — 홀드아웃에 대한 선택이므로 실기에서 둘 다 확인한다.
   </p>
@@ -469,7 +470,7 @@ td.v{white-space:nowrap}
     1호기는 이것을 <b>표준 설정</b>(증강 off · 2시드 · exec=5)으로 재현해 배포 모델 후보를 확정하는 중이다.
   </p>
   <div class="box">
-    <span class="lbl">1호기 11단계 표준 재현 — 60K 판정</span>
+    <span class="lbl">1호기 11단계 표준 재현 — 60K · 120K 판정</span>
     <div class="tbl"><table>
       <thead><tr><th>이동 단계 (exec=5, 실기 조건)</th><th>이동4 전용 60K<br>s1000 · s2000 · 평균</th><th>11단계 단일 60K<br>s1000 · s2000 · 평균</th><th>차이 (11단계 − 이동4)</th><th>판정</th></tr></thead>
       <tbody>
@@ -486,6 +487,22 @@ td.v{white-space:nowrap}
       <br><b>주의</b>: task01·task06 은 두 시드가 같은 방향으로 조금 나빠졌다(+0.0046 · +0.0024). 문턱 안이라 결론을 바꾸지는 않지만
       조작 데이터에 몫을 나눠 준 비용일 수 있다 — 120K 체크포인트에서 이 차이가 줄어드는지 본다.
       (서로 다른 런끼리라 에피소드 쌍체 t 는 판정에 쓰지 않는다.)
+    </p>
+    <h3 style="margin-top:18px">120K — 밀리던 두 태스크가 따라잡았다</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>태스크</th><th>11단계 60K → 120K (s1000 · s2000)</th><th>같은 런 쌍체 t</th><th>이동4 60K 평균</th><th>11단계 120K 평균</th><th>차이</th></tr></thead>
+      <tbody>
+        <tr><td>task01</td><td class="n">0.0319→0.0251 · 0.0374→0.0307</td><td class="n win">−6.6 · −7.5</td><td class="n">0.0301</td><td class="n">0.0279</td><td class="n">−0.0022</td></tr>
+        <tr><td>task03</td><td class="n">0.0340→0.0347 · 0.0395→0.0379</td><td class="n">+0.8 · −1.6</td><td class="n">0.0389</td><td class="n">0.0363</td><td class="n">−0.0026</td></tr>
+        <tr><td>task06</td><td class="n">0.0218→0.0197 · 0.0239→0.0212</td><td class="n win">−7.0 · −7.2</td><td class="n">0.0204</td><td class="n">0.0204</td><td class="n">−0.0000</td></tr>
+        <tr><td>task10</td><td class="n">0.0515→0.0507 · 0.0589→0.0546</td><td class="n">−1.3 · <span class="win">−3.3</span></td><td class="n">0.0555</td><td class="n">0.0526</td><td class="n">−0.0029</td></tr>
+        <tr class="best"><td>평균</td><td></td><td></td><td class="n">0.0362</td><td class="n">0.0343</td><td class="n">−0.0019</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin:8px 0 0">
+      60K 의 task01·task06 손실은 <b>학습량 부족</b>이었다 — 11단계는 데이터가 2.9배라 같은 스텝에서 이동 단계를 덜 본다.
+      120K 에서 두 태스크가 두 시드 모두 유의하게 내려가(t −6.6~−7.5) 이동4 전용 모델과 같아졌고, 나머지 둘은 그대로 또는 소폭 개선.
+      <b>배포 체크포인트를 120K 로 확정한다.</b> 105K·90K 는 채점하지 않았다 — 120K 가 아직 내려가는 중인지는 모른다.
     </p>
   </div>
   <h3>2호기 T8 을 exec=5 로 — 조작 단계에서 더 크게 듣는다</h3>
@@ -626,7 +643,7 @@ td.v{white-space:nowrap}
   <div class="tbl"><table>
     <thead><tr><th>할 일</th><th>누가</th><th>상태</th><th>무엇을 정하나</th></tr></thead>
     <tbody>
-      <tr><td>11단계 단일 ACT 표준 재현 (120K 까지)</td><td><span class="tag t-run">1호기</span></td><td><span class="win">60K 판정 완료(동률 → 채택)</span> · 120K 학습 중</td><td class="why">배포 모델을 이동4 와 11단계 중 무엇으로</td></tr>
+      <tr><td>11단계 단일 ACT 표준 재현 (120K 까지)</td><td><span class="tag t-run">1호기</span></td><td><span class="win">완료 — 60K 동률, 120K 동률(−0.0019) → 120K 채택</span></td><td class="why">배포 모델 = 11단계 단일 ACT 120K</td></tr>
       <tr><td>T8 exec=5 재채점</td><td><span class="tag t-s2">2호기</span></td><td class="win">완료</td><td class="why">조작 단계에서도 exec=5 가 크게 듣는다(−31~65%)</td></tr>
       <tr><td>조작 단계 기준선 T9 (task02·07·08 단계별)</td><td><span class="tag t-s2">2호기</span></td><td>학습 중</td><td class="why">11단계 모델이 조작을 잘하나 · §08 이 조작에도 맞나</td></tr>
       <tr><td>데이터 수집 (task01·10·03 우선)</td><td>사람</td><td>결정 대기</td><td class="why">최대 레버. §08 근거</td></tr>
