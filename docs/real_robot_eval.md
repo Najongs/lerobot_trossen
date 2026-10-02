@@ -51,6 +51,9 @@ M1·M2·M3 는 state 가 16+K 라 **지금의 `lerobot_trossen` main 으로는 �
 - 단계 번호·K 가 틀리거나 체크포인트 폭이 16+K 가 아니면 `robot.connect()` **전에** 예외.
 - 실행 로그에서 확인: `grep LEROBOT_TASK_ONEHOT <로그>` → `installed` 와 `stage i/K active`.
 - ⚠️ 실기에서는 아직 한 번도 안 돌았다. codex 교차 검토 결과는 §7.
+- **로그에 `LEROBOT_TASK_ONEHOT=... installed` 줄이 없으면 즉시 중단한다** — 설치 실패는 경고만 남긴다.
+- 로봇 state 폭 오류(`include_velocity` 등을 켠 경우)는 첫 프레임에서 난다 — 팔 연결 동작 뒤, 정책 명령 전.
+- `stage_runner` 와 `python -m lerobot.scripts.lerobot_record` 에는 적용되지 않는다. `lerobot-record` 로만 돌린다.
 
 단계 번호표 (`configs/datasets/all11_tr_hot.json` 이 정본):
 
@@ -155,6 +158,14 @@ uv run lerobot-record \
 - 폐루프 근사의 절대값(완주율 0~0.6)은 실기 성공률의 예측이 아니다 — 단계 간 비교·설정 간 비교에만 쓴다.
 
 ## 7. 남은 위험·확인할 것
+
+codex 교차 검토(gpt-5.6-sol, 2026-10-02) 처리:
+- [치명→기각] 「state 열 순서(팔 먼저/베이스 먼저)를 폭으로만 검사한다」 — 학습 데이터 `info.json` 이
+  `robot_type: mobileai_robot` 이고 state 가 팔 14 → `x.vel`, `theta.vel` 순서라 실기 로봇의 관측 순서와 같다.
+  베이스가 앞에 오는 배치는 MuJoCo 텔레옵 데이터뿐이다. README 에 「그런 체크포인트에는 쓰지 말 것」 명시.
+- [중요→수용] 로봇 폭 오류 시점 서술 정정 · stage_runner 미적용 명시 + `insert_task_onehot` 노출 ·
+  설치 실패 시 운용 중단 규칙.
+- [경미→수용] `ProcessorStep` 상속.
 
 - 원핫 패치는 오프라인 동치 검증뿐이다 — 실기 첫 런(순서 1)이 실제 검증이다.
 - 베이스: 청크 이음매 완충이 없다(`LEROBOT_CHUNK_SEAM_BLEND_TICKS` 는 팔만 다룬다).
