@@ -4,6 +4,8 @@
 실기 코드는 `kiro-ai-division/lerobot_trossen` 이 정본이고, 여기서는 **무엇을 어떤 순서로
 돌리는지**만 정한다. 로봇을 움직이는 명령은 전부 사람이 로봇 PC 에서 실행한다.
 
+**로봇 PC 에서 실제로 따라 할 순서표·스크립트는 `Najongs/lerobot_trossen` 의 `docs/eval_najy.md` · `scripts/eval_najy.sh` 다** (이 문서는 근거·배경).
+
 근거 문서: `docs/mobile_base_investigation.md` §75~83 · `lerobot_trossen` README §3 Eval ·
 오프라인 폐루프 근사 `scripts/closedloop_act.py` (아래 §6).
 
