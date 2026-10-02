@@ -41,8 +41,9 @@ mkdir -p $DST && scp -r kiro-ai@<DGX>:/raid/kiro-ai/deploy/act_all11_hot_27D_120
 ## 2. 실기 코드 — 원핫 패치가 필요하다
 
 M1·M2·M3 는 state 가 16+K 라 **지금의 `lerobot_trossen` main 으로는 첫 프레임에 정규화에서 죽는다.**
-`lerobot_trossen` 브랜치 `feature/task-onehot-eval` (origin/main 22faba6 기반) 이
-`LEROBOT_TASK_ONEHOT=<단계>/<K>` 환경변수 패치를 넣는다:
+`lerobot_trossen` 의 `najongs/main`(조직 origin/main 22faba6 을 병합한 위에 `1e6fb38`) 이
+`LEROBOT_TASK_ONEHOT=<단계>/<K>` 환경변수 패치를 넣는다. 로봇 PC 에서는 `git pull najongs main` 뒤
+`uv sync` 로 반영한다:
 
 - 정책 전처리기의 정규화 직전에 `[팔 0..13, 0, 0, one_hot(단계, K)]` 를 만든다.
   로봇이 14D(`include_base_in_state=false`, 기본)든 16D 든 베이스 칸은 **항상 정확히 0** — 학습과 같다.

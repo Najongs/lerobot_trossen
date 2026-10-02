@@ -182,6 +182,7 @@ td.v{white-space:nowrap}
     <li><a href="#s13">다음 단계 · 분담</a></li>
     <li><a href="#s14">재현 경로</a></li>
     <li><a href="#s15">2호기 판정 기록 (원 자료)</a></li>
+    <li><a href="#s16">10-02 정정 · 실기 Eval 준비</a></li>
   </ol>
 </nav>
 
@@ -192,16 +193,16 @@ td.v{white-space:nowrap}
   <div class="kpis">
     <div class="kpi"><div class="k">이동 4단계 최고점 (이동4 전용 모델)</div>
       <div class="v" style="color:var(--ok)">0.0325</div>
-      <div class="s">ACT · 원핫 · 60K · <b>exec=5</b> · 바닥 대비 −57%</div></div>
+      <div class="s">ACT · 원핫 · 60K · exec=5 · 바닥 대비 −57% <i>(녹화 재생 채점)</i></div></div>
     <div class="kpi"><div class="k">출발점 대비</div>
       <div class="v" style="color:var(--accent)">−28%</div>
-      <div class="s">0.0452 → 0.0325. <b>절반 이상이 재학습 없는 배포 설정</b>에서</div></div>
-    <div class="kpi"><div class="k">조작 단계 (2호기 T8)</div>
-      <div class="v" style="color:var(--ok)">−31~65%</div>
-      <div class="s">exec=30 → 5 로 팔 MAE 감소. 조작에 더 크게 듣는다</div></div>
+      <div class="s">0.0452 → 0.0325. 절반 이상이 exec=5 에서 — <b>폐루프 근사에선 사라졌다(§16)</b></div></div>
+    <div class="kpi"><div class="k">조작 단계 — 11단계 vs 단계별</div>
+      <div class="v" style="color:var(--ok)">−27~60%</div>
+      <div class="s">11단계 한 모델이 단계별 조작 ACT 를 시드폭 3.0~10.2배로 이긴다(S2-26·§85)</div></div>
     <div class="kpi"><div class="k">배포 모델 (11단계 단일)</div>
       <div class="v" style="color:var(--ok)">0.0326</div>
-      <div class="s">11단계 ACT <b>120K</b> s1000 · exec=5. 이동4 전용 최고점(0.0325)과 같은 수준 — <b>모델 하나로 11단계</b></div></div>
+      <div class="s">11단계 ACT <b>120K</b> · 이동은 s1000, 조작은 s2000 이 오프라인 우세 — <b>모델 하나로 11단계</b>, 실기 평가 대기</div></div>
   </div>
 
   <div class="box ok">
@@ -210,7 +211,7 @@ td.v{white-space:nowrap}
       <li><b>모델: ACT</b> — SmolVLA 와 같은 서버·같은 조건에서 3/4 태스크를 이기고, 추론이 18배 빠르다(28.7 vs 531 ms)</li>
       <li><b>베이스 state: 14D</b> (state 에서 바퀴 속도를 뺀다, action 은 그대로 16D) — 속도를 넣으면 확실히 나쁘고, 오도메트리는 이득 없음</li>
       <li><b>11단계를 모델 하나로</b> — 이동 4단계 단일 모델이 단계별 모델을 이겼고, 11단계로 늘려도 이동 단계 점수가 동률(평균 +0.0011, 두 서버 모두 확인). 배포 모델은 <code>exp_all11_hot_s1000</code> <b>120K</b> — 60K 에서 조금 밀리던 task01·task06 이 120K 에서 따라잡았다</li>
-      <li><b>배포 설정: exec=5</b> (5스텝마다 재질의), 시간 앙상블 없음 — 재학습 없이 −24%</li>
+      <li><b>배포 설정: exec=30 기본, 시간 앙상블 없음.</b> exec=5 는 녹화 재생 채점에서 −24% 였지만 재생 폐루프 근사에서는 오히려 나빴다 — <b>실기 A/B 로 정한다</b>(10-02 정정, §16)</li>
       <li><b>학습 길이: 이동4 는 60K, 11단계는 120K</b> — 데이터가 2.9배라 단계당 노출을 맞추려면 더 길게 배워야 한다(60K→120K 쌍체 task01 t=−6.6/−7.5, task06 t=−7.0/−7.2)</li>
       <li><b>태스크 원핫</b>: 성능 근거는 없지만(세 번 확인) 시간 기반 단계 전환이면 공짜라 넣는다</li>
     </ul>
@@ -301,7 +302,7 @@ td.v{white-space:nowrap}
     <tbody>
       <tr><td>채점 에피소드</td><td class="n">24 (홀드아웃)</td><td class="why">홀드아웃 전부 또는 균등 선택. 앞부분만 쓰면 쉬운 쪽으로 치우친다(실제 사고)</td></tr>
       <tr><td>베이스 칸</td><td class="n">--self-base</td><td class="why">실기에는 정답 속도가 없다 — 정책 자신의 명령으로 채워야 배포 조건</td></tr>
-      <tr><td>재질의</td><td class="n">exec=5</td><td class="why">§06. 이전 결과는 exec=30 으로도 함께 기록</td></tr>
+      <tr><td>재질의</td><td class="n">exec=5</td><td class="why">§06. 이전 결과는 exec=30 으로도 함께 기록. ⚠️ 이 채점(녹화 재생)은 짧은 재질의를 과대평가할 수 있다 — §16</td></tr>
       <tr><td>판정</td><td class="n">문턱 · 2시드</td><td class="why">문턱 미만은 「판정 불가」. 시드는 최대 2개. 같은 체크포인트 비교는 쌍체 t</td></tr>
       <tr><td>학습 기본</td><td class="n">ACT·lr 3e-5·유효배치 32</td><td class="why">LR 은 1e-5 와 차이 없음, 스케줄러 없음(상수 LR)</td></tr>
     </tbody>
@@ -430,8 +431,8 @@ td.v{white-space:nowrap}
     <thead><tr><th>방향</th><th>왜 시도했나</th><th>결과</th><th>판정</th><th>왜 그렇게 됐나</th></tr></thead>
     <tbody>
       <tr><td class="what"><b>exec 30 → 5</b></td><td class="why">「레버를 다 닫았다」고 했는데 배포 설정은 손도 안 댔다. ACT 추론 여유가 35배</td>
-        <td class="why">이동 4단계 −13~−40%(평균 −24%). <b>조작 7단계 팔 MAE −31~−65%</b>(2호기). 쌍체 t −4~−25</td><td class="v"><span class="tag t-ok">채택</span></td>
-        <td class="why">개루프로 30스텝을 밀면 청크 뒤쪽이 어긋난다. 자주 재질의하면 최신 관측으로 고쳐진다. 조작은 청크 안에서 팔이 크게 움직여 이득이 더 크다. exec=1 은 오히려 약간 나쁨 — 청크 앞부분 편향이 쌓인다</td></tr>
+        <td class="why">이동 4단계 −13~−40%(평균 −24%). <b>조작 7단계 팔 MAE −31~−65%</b>(2호기). 쌍체 t −4~−25. <b>재생 폐루프 근사에선 조작 7단계 중 4단계에서 exec=30 이 이기고 1단계만 exec=5</b>(§16)</td><td class="v"><span class="tag t-mid">보류 — 실기 A/B</span></td>
+        <td class="why">개루프로 30스텝을 밀면 청크 뒤쪽이 어긋난다. 자주 재질의하면 최신 관측으로 고쳐진다 — <b>단, 녹화 재생에서는 state·영상이 늘 시연 위라 이 이득이 부풀려진다.</b> 로봇이 경로를 벗어나면 자주 재질의할수록 이탈이 커졌다(폐루프 근사). 두 편향이 반대라 오프라인으로 못 정한다</td></tr>
       <tr><td class="what">시간 앙상블</td><td class="why">ACT 논문 기법, 청크 이음매 튐을 평활</td>
         <td class="why">exec=30 대비 −0.002 개선뿐, exec=5 보다 나쁘고 추론 30배</td><td class="v"><span class="tag t-bad">기각</span></td>
         <td class="why">오래된 관측 기반 예측과 섞는다 — 이 태스크에선 <b>평활보다 신선도</b>가 이긴다</td></tr>
@@ -457,7 +458,7 @@ td.v{white-space:nowrap}
     </tbody>
   </table></div>
   <p>
-    <b>배포 권고 (11단계 전체)</b>: <code>/raid/kiro-ai/outputs/act/exp_all11_hot_s1000/checkpoints/120000/pretrained_model</code> · <code>exec=5</code>.
+    <b>배포 후보 (11단계 전체)</b>: <code>exp_all11_hot_s1000@120K</code>(이동 우세) · <code>exp_all11_hot_s2000@120K</code>(조작 우세) · <b>exec=30 기본</b>, exec=5 는 실기 A/B 후. 실기 평가 순서는 §16.
     <br><b>이동 단계만 쓸 때</b>: <code>exp_move4_hot60k_s1000/checkpoints/060000</code> (이동 4단계 최고점 0.0325).
     두 경우 모두 s1000 이 s2000 보다 네 홀드아웃에서 나았다(4/4) — 홀드아웃에 대한 선택이므로 실기에서 둘 다 확인한다.
   </p>
@@ -521,8 +522,8 @@ td.v{white-space:nowrap}
   </table></div>
   <p>
     <b>왜 조작에 더 크게 듣나</b> — 조작은 청크 1초 안에서 팔이 크게 움직여, 30스텝을 눈 감고 밀면 빨리 어긋난다.
-    5스텝마다 다시 보면 그만큼 고쳐진다. <b>exec=5 는 11단계 배포에 더 중요하다.</b>
-    조작 단계의 단계별 기준선(2호기 T9)은 학습 중이라 「11단계 모델이 조작을 잘하는지」는 아직 판정 전이다.
+    5스텝마다 다시 보면 그만큼 고쳐진다 — <b>녹화 재생 채점에서는.</b> 재생 폐루프 근사에서는 이 이득이 사라졌다(§16), 그래서 exec 는 실기에서 정한다.
+    「11단계 모델이 조작을 잘하는지」는 판정됐다 — 단계별 조작 ACT 를 시드폭 3.0~10.2배로 이긴다(§16).
   </p>
 </section>
 
@@ -645,8 +646,10 @@ td.v{white-space:nowrap}
     <thead><tr><th>할 일</th><th>누가</th><th>상태</th><th>무엇을 정하나</th></tr></thead>
     <tbody>
       <tr><td>11단계 단일 ACT 표준 재현 (120K 까지)</td><td><span class="tag t-run">1호기</span></td><td><span class="win">완료 — 60K 동률, 120K 동률(−0.0019) → 120K 채택</span></td><td class="why">배포 모델 = 11단계 단일 ACT 120K</td></tr>
-      <tr><td>T8 exec=5 재채점</td><td><span class="tag t-s2">2호기</span></td><td class="win">완료</td><td class="why">조작 단계에서도 exec=5 가 크게 듣는다(−31~65%)</td></tr>
-      <tr><td>조작 단계 기준선 T9 (task02·07·08 단계별)</td><td><span class="tag t-s2">2호기</span></td><td>학습 중</td><td class="why">11단계 모델이 조작을 잘하나 · §08 이 조작에도 맞나</td></tr>
+      <tr><td>T8 exec=5 재채점</td><td><span class="tag t-s2">2호기</span></td><td class="win">완료</td><td class="why">녹화 재생에선 −31~65% — 폐루프 근사에선 반대(§16) → 실기 A/B</td></tr>
+      <tr><td>조작 단계 기준선 T9 + 1호기 재확인</td><td><span class="tag t-s2">2호기</span>·<span class="tag t-run">1호기</span></td><td class="win">완료</td><td class="why">11단계 모델이 단계별 조작 ACT 를 이긴다 · §08 이 조작에도 선다</td></tr>
+      <tr><td>재생 폐루프 근사 (exec 재검)</td><td><span class="tag t-run">1호기</span></td><td class="win">완료</td><td class="why">exec=5 보류 → 실기 A/B</td></tr>
+      <tr><td>실기 Eval (원핫 패치·모델 정비 완료)</td><td>사람</td><td>대기</td><td class="why">§16 순서표대로. 명령은 <code>docs/real_robot_eval.md</code></td></tr>
       <tr><td>데이터 수집 (task01·10·03 우선)</td><td>사람</td><td>결정 대기</td><td class="why">최대 레버. §08 근거</td></tr>
       <tr><td>실기 계측 (지연·오도메트리·수 초 꼬리 유지)</td><td>사람</td><td>결정 대기</td><td class="why">개루프 결론이 폐루프에서도 맞는지. 명령은 1호기가 준비</td></tr>
     </tbody>
@@ -733,6 +736,65 @@ td.v{white-space:nowrap}
     </tbody>
   </table></div>
   <p>2호기 환경: Ubuntu 20.04 라 isaacsim 불가 — <code>uv.lock</code> 버전(lerobot 0.4.1, torch 2.7.0, numpy 1.26.0) 별도 venv 로 학습만. 채점은 <code>eval_pool.py</code> 로 빈 GPU 에 분산. SmolVLA 는 2장 bf16(3090)으로 1장 fp32 대비 3배 빠르다.</p>
+</section>
+
+<!-- ───────── 16 ───────── -->
+<section id="s16">
+  <h2><span class="n">16</span>10-02 정정 · 실기 Eval 준비</h2>
+  <div class="box bad">
+    <span class="lbl">정정 — exec=5 는 「채택」 에서 「보류」 로</span>
+    <p style="margin:0">지금까지의 채점은 <b>녹화 재생</b>이다 — 팔 state 와 영상이 늘 시연에서 오니, 로봇이 느려지거나 경로를 벗어나는 효과가 안 보인다.
+    다른 프로젝트(SmolVLA)에서 이 방식이 짧은 재질의를 과대평가하고, 폐루프 근사에서는 순위가 뒤집힌 기록이 볼트에 있었다.
+    같은 검사를 우리 ACT 에 했더니 <b>뒤집혔다.</b> 실기 기본은 exec=30, exec=5 는 실기 A/B 로 정한다.</p>
+  </div>
+  <h3>재생 폐루프 근사 — 조작 7단계 (§84)</h3>
+  <p>팔 state 가 실행한 명령을 2스텝 늦게 따라가고(데이터 실측 지연), 영상은 지금 팔 자세에 가장 가까운 시연 프레임. 11단계 모델 s1000·120K, 홀드아웃 12ep.
+  검증: 정책 대신 시연 액션을 넣으면 완주 1.00. 수치는 진행도 / 시연 경로 이탈(rad).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>단계</th><th>exec 30</th><th>exec 10</th><th>exec 5</th><th>exec 1</th><th>진행도 승자</th></tr></thead>
+    <tbody>
+      <tr><td>task02</td><td class="n">0.27 / 0.74</td><td class="n">0.23 / 1.01</td><td class="n">0.25 / 1.13</td><td class="n">0.15 / 1.37</td><td class="mid">동률</td></tr>
+      <tr><td>task04</td><td class="n">0.97 / 1.05</td><td class="n">1.00 / 1.06</td><td class="n">0.97 / 1.25</td><td class="n">0.93 / 1.33</td><td class="mid">동률</td></tr>
+      <tr><td>task05</td><td class="n win">0.79 / 0.60</td><td class="n">0.40 / 0.60</td><td class="n">0.45 / 0.63</td><td class="n">0.38 / 1.00</td><td class="win">exec 30</td></tr>
+      <tr><td>task07</td><td class="n win">0.32 / 0.91</td><td class="n">0.20 / 0.76</td><td class="n">0.22 / 0.87</td><td class="n">0.18 / 0.89</td><td class="win">exec 30</td></tr>
+      <tr><td>task08</td><td class="n win">0.63 / 0.65</td><td class="n">0.64 / 0.95</td><td class="n">0.39 / 1.67</td><td class="n">0.33 / 2.15</td><td class="win">exec 30</td></tr>
+      <tr><td>task09</td><td class="n">0.21 / 0.35</td><td class="n">0.38 / 0.74</td><td class="n win">0.49 / 1.28</td><td class="n">0.48 / 1.68</td><td class="lose">exec 5</td></tr>
+      <tr><td>task11</td><td class="n win">0.38 / 0.46</td><td class="n">0.29 / 0.56</td><td class="n">0.29 / 0.63</td><td class="n">0.30 / 0.70</td><td class="win">exec 30</td></tr>
+    </tbody>
+  </table></div>
+  <p>이탈은 7단계 모두 exec=5 가 크다. 녹화 재생은 짧은 재질의 쪽으로, 이 근사는 반대쪽으로 치우친다(경로를 벗어나면 영상과 state 가 어긋난다) — 어느 쪽도 실기를 대표하지 못한다. 근사의 절대 완주율은 실기 성공률의 예측이 아니다.</p>
+
+  <h3>조작 단계 판정 — 11단계 모델이 단계별을 이긴다 (2호기 S2-26 + 1호기 §85)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>태스크 (자기 ep)</th><th>단계별 ACT (2호기, 시드폭)</th><th>11단계 2호기 T8 (증강 on)</th><th>11단계 1호기 s1000 / s2000 (증강 off·120K)</th><th>개선 · 시드폭 대비</th></tr></thead>
+    <tbody>
+      <tr><td>task02 (106)</td><td class="n">0.0839 (0.0052)</td><td class="n">0.0336</td><td class="n">0.0333 / <b>0.0285</b></td><td class="n win">−63% · 10.2×</td></tr>
+      <tr><td>task08 (201)</td><td class="n">0.0518 (0.0059)</td><td class="n">0.0335</td><td class="n">0.0349 / <b>0.0186</b></td><td class="n win">−48% · 4.2×</td></tr>
+      <tr><td>task07 (223)</td><td class="n">0.0607 (0.0067)</td><td class="n">0.0446</td><td class="n">0.0467 / <b>0.0351</b></td><td class="n win">−33% · 3.0×</td></tr>
+    </tbody>
+  </table></div>
+  <p>팔 MAE(rad), exec=5, 같은 홀드아웃. 개선은 1호기 두 시드 평균 기준. <b>§08 의 규칙이 조작에도 선다</b> — 자기 에피소드가 적을수록 이득이 크다. 다만 이동(160ep 에서 소멸)과 달리 조작은 223ep 에서도 −27~33% 가 남는다.
+  ⚠️ <b>조작에서는 s2000 이 세 단계 모두 낫다</b>(task08 차이 0.0163, 문턱 ~0.007 의 2.3배). 이동은 반대로 s1000 이 4/4 — 실기에서 둘 다 올린다.</p>
+
+  <h3>실기 Eval — 준비된 것과 순서</h3>
+  <ul>
+    <li><b>실기 코드</b>: 11단계 모델은 state 가 27D(팔 14 + 베이스 0 2칸 + 원핫 11)라 기존 실기 코드로는 첫 프레임에 죽는다. <code>lerobot_trossen</code> main 에 <code>LEROBOT_TASK_ONEHOT=&lt;단계&gt;/11</code> 패치를 넣었다 — 학습 쪽 변환과 출력이 비트 단위 동일(오프라인), codex 교차 검토 반영. 로그에 <code>installed</code> 줄이 없으면 즉시 중단.</li>
+    <li><b>운용 문서 정정</b>: 「ACT 는 시간 앙상블 필수」 지시를 철회했다 — 채점 버그 시절 근거였고, 실기에서도 루프를 20.8% 늦춰 과회전 1.29× 를 냈다.</li>
+    <li><b>모델</b>: M1 <code>act_all11_hot_27D_120k_s1000</code> · M2 <code>…_s2000</code> · M3 <code>act_move4_hot_20D_60k_s1000</code> (원본과 바이트 동일, 체크섬 동봉).</li>
+  </ul>
+  <div class="tbl"><table>
+    <thead><tr><th>순서</th><th>모델</th><th>단계</th><th>확인할 것</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>—</td><td>—</td><td class="why">녹화 런의 실제 루프 주기 · 베이스 I/O 왕복 · 베이스 응답 지연 (사람이 실행). 배포 주기 ÷ 녹화 주기 = 과회전 배수</td></tr>
+      <tr><td>1</td><td>M1</td><td>task04 · exec 30 · 3ep</td><td class="why">연결 점검 — 패치 로그, 팔 동작, 루프 주기</td></tr>
+      <tr><td>2</td><td>M1</td><td>task04·05 · exec 30 vs 5 · 각 5ep</td><td class="why">exec 결정 — 오프라인 두 방식이 반대라 여기서 정한다</td></tr>
+      <tr><td>3</td><td>M1</td><td>task03</td><td class="why">첫 이동 단계(제자리 회전)</td></tr>
+      <tr><td>4</td><td>M1 vs M3</td><td>task01·06·10</td><td class="why">이동 단계 — 11단계 vs 이동 전용</td></tr>
+      <tr><td>5</td><td>M1 vs M2 (vs 기존 전문가)</td><td>task02·07·08·09·11</td><td class="why">조작 단계 — 오프라인에선 M2 우세</td></tr>
+      <tr><td>6</td><td>단계별 승자</td><td>전 단계</td><td class="why">이동은 M1, 조작은 M2 처럼 갈리면 단계마다 체크포인트를 나눈다</td></tr>
+    </tbody>
+  </table></div>
+  <p>명령·주의사항 전문: <code>docs/real_robot_eval.md</code>.</p>
 </section>
 
 <footer>
