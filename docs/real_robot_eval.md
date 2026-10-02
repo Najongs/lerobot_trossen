@@ -14,7 +14,7 @@
 DGX_1 `/raid/kiro-ai/deploy/` 에 정비해 두었다 (원본 체크포인트와 바이트 동일, `SHA256SUMS` 동봉,
 학습 매니페스트 사본 `multi_manifest.json` 동봉).
 
-| 기호 | 디렉터리 | state | 무엇 | 용도 |
+| 기호 | 디렉터리 (HF 는 앞에 `kiroaiseoul/NAJY_`) | state | 무엇 | 용도 |
 |---|---|---|---|---|
 | **M1** | `act_all11_hot_27D_120k_s1000` | 27 = 16+11 | 11단계 단일 ACT 120K, 시드 1000 | **배포 후보 — 주 평가 대상** |
 | **M2** | `act_all11_hot_27D_120k_s2000` | 27 | 같은 설정, 시드 2000 | **조작 단계 공동 후보** — 오프라인 팔 MAE 가 조작 3단계 모두 M1 보다 낫다(task08 0.0186 vs 0.0349, §85). 이동 단계는 M1 이 4/4 나았다 |
@@ -24,7 +24,20 @@ DGX_1 `/raid/kiro-ai/deploy/` 에 정비해 두었다 (원본 체크포인트와
 세 체크포인트 모두 `chunk_size=30, n_action_steps=30, temporal_ensemble_coeff=null`.
 `n_action_steps` 는 체크포인트를 고치지 않고 **CLI 로 준다** (§4).
 
-**로봇 PC 로 옮기기** — 둘 중 하나. 어느 쪽이든 올린 뒤 `모델 체크포인트` 시트에 한 줄.
+**HF 에 퍼블릭으로 올렸다 (2026-10-02, 원본과 sha256 일치)** — 저장소 루트에 `config.json` 이 있는 루트형이다:
+`kiroaiseoul/NAJY_act_all11_hot_27D_120k_s1000` · `kiroaiseoul/NAJY_act_all11_hot_27D_120k_s2000` ·
+`kiroaiseoul/NAJY_act_move4_hot_20D_60k_s1000`. 로봇 PC 에서는 조직 README §3-2 블록으로 받는다:
+
+```shell
+POLICY=$(uv run python -c "
+from huggingface_hub import snapshot_download
+from pathlib import Path
+d = Path(snapshot_download('kiroaiseoul/NAJY_act_all11_hot_27D_120k_s1000'))
+print(d if (d/'config.json').exists() else d/'pretrained_model')
+" | tail -1)
+```
+
+올렸으면 `모델 체크포인트` 시트에 한 줄. 허브 대신 DGX 에서 직접 옮길 수도 있다:
 
 ```shell
 # (a) DGX 에서 직접 복사 — 로봇 PC 에서. 대상 폴더를 먼저 만들고, 이미 있으면 새 이름을 쓴다
@@ -33,9 +46,6 @@ DST=/home/trossen-ai/<담당자>/models/act_all11_hot_27D_120k_s1000
 mkdir -p $DST && scp -r kiro-ai@<DGX>:/raid/kiro-ai/deploy/act_all11_hot_27D_120k_s1000/pretrained_model $DST/
 (cd $DST && scp kiro-ai@<DGX>:/raid/kiro-ai/deploy/act_all11_hot_27D_120k_s1000/SHA256SUMS . && sha256sum -c SHA256SUMS)
 
-# (b) 허브 업로드 (승인 후, DGX 에서) — 이름 관례 act_<무엇>_<차원>_<스텝>
-#     huggingface-cli upload kiroaiseoul/act_all11_hot_27D_120k_s1000 \
-#         /raid/kiro-ai/deploy/act_all11_hot_27D_120k_s1000/pretrained_model . --private
 ```
 
 ## 2. 실기 코드 — 원핫 패치가 필요하다
@@ -85,7 +95,7 @@ M1·M2·M3 는 state 가 16+K 라 **지금의 `lerobot_trossen` main 으로는 �
 `lerobot_trossen` README §3-3 의 표준 명령에 세 가지를 더한다: 환경변수 셋, `--policy.n_action_steps`.
 
 ```shell
-POLICY=/home/trossen-ai/<담당자>/models/act_all11_hot_27D_120k_s1000/pretrained_model
+# POLICY 는 §1 의 snapshot_download 블록으로 잡는다
 STAGE=4; EXEC=30; RUN=$(date +%m%d_%H%M)
 
 LEROBOT_TASK_ONEHOT=$STAGE/11 \
