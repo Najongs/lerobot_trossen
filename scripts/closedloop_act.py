@@ -64,7 +64,7 @@ def _remap(arr, key, index_map, scale):
 
 @torch.no_grad()
 def run_variant(entry, ds, spans, chosen, st_all, act_all, std, policy, pre, post, device,
-                exec_steps, budget, clamp, match_eps, img_cache, perfect=False, lag=0):
+                exec_steps, budget, clamp, match_eps, img_cache, perfect=False, lag=0, start_offset=0.0, seed=0):
     index_map, scale = tm._index_map(entry), tm._scale_map(entry)
     per = []
     for ep in chosen:
@@ -72,6 +72,13 @@ def run_variant(entry, ds, spans, chosen, st_all, act_all, std, policy, pre, pos
         L = hi - lo
         T = int(L * budget)
         s = st_all[lo].copy()
+        if start_offset > 0:
+            # 시작 자세 교란: 팔 12관절에 무작위 방향·L2 크기 start_offset(rad) 을 더한다.
+            # 실기 측정(lerobot_trossen eval_motion_stats.py)의 「시작점 최근접 거리」 와 같은 단위.
+            rng = np.random.default_rng(seed * 1000003 + int(ep))
+            d = rng.standard_normal(len(ARM))
+            s[ARM] = s[ARM] + d / np.linalg.norm(d) * start_offset
+        s0 = s.copy()
         k, queue, since = 0, [], 0
         k_hist, exe, off, seams, arm_err = [], [], [], [], []
         n_inf = 0
@@ -111,7 +118,7 @@ def run_variant(entry, ds, spans, chosen, st_all, act_all, std, policy, pre, pos
             exe.append(a)
             # 팔 state 는 명령을 ``lag`` 스텝 늦게 따라간다 (데이터 실측: state[t+2] ≈ action[t],
             # 오차 0.001~0.003 rad 로 lag=2 에서 뚜렷한 최소). lag=0 은 「즉시 도달」 근사.
-            s = (exe[-1 - lag] if len(exe) > lag else st_all[lo]).copy()
+            s = (exe[-1 - lag] if len(exe) > lag else s0).copy()
             s[14:16] = 0.0
             wlo, whi = max(0, k - 3), min(L - 1, k + 15)
             seg = st_all[lo + wlo: lo + whi + 1]
@@ -146,6 +153,8 @@ def main():
     ap.add_argument("--budget", type=float, default=1.5)
     ap.add_argument("--clamp", type=float, default=0.1, help="팔 관절 한 스텝 최대 이동(rad). 0 이면 끔")
     ap.add_argument("--match-eps", type=float, default=0.05)
+    ap.add_argument("--start-offset", type=float, default=0.0,
+                    help="시작 자세를 팔 12관절 L2 기준 이만큼(rad) 무작위로 옮긴다 -- 시작 자세 민감도")
     ap.add_argument("--lag", type=int, default=2, help="팔 state 가 실행 명령을 따라가는 지연(스텝). 데이터 실측 2")
     ap.add_argument("--perfect", action="store_true", help="검증용: 정책 대신 시연 액션 (하네스가 완주를 허용하는지)")
     ap.add_argument("--device", default="cuda")
@@ -155,7 +164,7 @@ def main():
 
     cfg, policy, pre, post = _eo.load_policy(args.checkpoint, args.device)
     manifest = json.loads(Path(args.manifest).read_text())
-    out = {"checkpoint": args.checkpoint, "perfect": args.perfect, "lag": args.lag, "budget": args.budget, "clamp": args.clamp,
+    out = {"checkpoint": args.checkpoint, "perfect": args.perfect, "lag": args.lag, "start_offset": args.start_offset, "budget": args.budget, "clamp": args.clamp,
            "match_eps": args.match_eps, "chunk_size": cfg.chunk_size, "results": {}}
     n_done = 0
     for entry in manifest:
@@ -173,7 +182,7 @@ def main():
         for ex in args.execs:
             t0 = time.time()
             per = run_variant(entry, ds, spans, chosen, st_all, act_all, std, policy, pre, post,
-                              args.device, ex, args.budget, args.clamp, args.match_eps, img_cache, args.perfect, args.lag)
+                              args.device, ex, args.budget, args.clamp, args.match_eps, img_cache, args.perfect, args.lag, args.start_offset)
             agg = {kk: float(np.nanmean([p[kk] for p in per])) for kk in per[0] if kk != "episode"}
             out["results"][entry["repo_id"]][str(ex)] = {"agg": agg, "per_episode": per}
             print(f"{entry['repo_id']} exec={ex:>2}  done {agg['done']:.2f}  progress {agg['progress']:.3f}"
