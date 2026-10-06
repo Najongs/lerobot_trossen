@@ -86,6 +86,10 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames):
     fps = float(getattr(meta, "fps", 30.0) or 30.0)
     # 2라운드 ENV 단계 토큰 (§94.7) -- 정책 설정으로 판정 (eval_rollout.py 와 같다).
     env_k = tm.policy_has_env_token(cfg)
+    if env_k is not None:
+        for _e in manifest:
+            if _e.get('task_onehot') and int(_e['task_onehot'][1]) != env_k:
+                raise SystemExit(f"{_e['repo_id']}: task_onehot K={_e['task_onehot'][1]} ≠ 체크포인트 ENV 토큰 폭 {env_k}")
     if env_k and not entry.get("task_onehot"):
         raise SystemExit(f"{entry['repo_id']}: 체크포인트가 ENV 단계 토큰({env_k}D)으로 학습됐는데 "
                          f"매니페스트 항목에 task_onehot 이 없다")
