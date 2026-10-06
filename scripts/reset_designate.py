@@ -9,10 +9,15 @@ JN = ["L0", "L1", "L2", "L3", "L4", "L5", "R0", "R1", "R2", "R3", "R4", "R5"]
 NAMES = {int(json.load(open(p))[0]["task_onehot"][0]): json.load(open(p))[0]["repo_id"].split("/")[1]
          for p in sorted(glob.glob("/home/kiro-ai/NAJY/trossen-ai-simulation/configs/datasets/all11_task*_ho_hot.json"))}
 DENSE_R, DENSE_N = 0.3, 5
+# 한 repo 에 두 행동이 섞인 데이터셋은 전체 과제(task_index)만 — export_chain_params.py 와 같은 표
+STAGE_TASK_INDEX = {"task06_task06-2_pickup_beaker_and_move_to_refrigerator_14D_new_2": 0}
 
 def ends(name):
     fs = sorted(glob.glob(ROOT + name + "/data/*/*.parquet"))
-    d = pd.concat([pd.read_parquet(f, columns=["episode_index", "frame_index", "observation.state"]) for f in fs]).sort_values(["episode_index", "frame_index"])
+    d = pd.concat([pd.read_parquet(f, columns=["episode_index", "frame_index", "observation.state", "task_index"]) for f in fs]).sort_values(["episode_index", "frame_index"])
+    want = STAGE_TASK_INDEX.get(name)
+    if want is not None:
+        d = d[d["task_index"] == want]
     f, l = d.groupby("episode_index").head(1), d.groupby("episode_index").tail(1)
     return (np.stack(f["observation.state"].values)[:, ARM].astype(np.float64), f["episode_index"].values,
             np.stack(l["observation.state"].values)[:, ARM].astype(np.float64))

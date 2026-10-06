@@ -386,3 +386,50 @@ lerobot_trossen `docs/eval_najy_results_1006.md`. 한 줄로: **11단계 모델�
 - 실기 D(이동 단계) 진행 — ② 의 fps 결론이 나오기 전엔 회전량 판정을 보류
 - 데이터 추가 수집 여부 (최대 레버, overview §4.3)
 - 2호기 T8 체크포인트를 1호기로 옮길지 — ① 결과가 「증강이 레버」 로 나오면 옮길 가치가 생긴다
+
+## 1호기 → 2호기 작업 지시 (2026-10-07) — 재학습 변형 2런 + 채점
+
+배경은 1호기 §89~§93 과 승인된 계획(§94 에 요약 예정). 한 줄로: 11단계 단일 ACT 를 **데이터 쪽 변경 셋**으로 재학습한다 —
+`trim_idle`(앞쪽 정지 구간 잘라냄) · `pad_hold`(끝을 넘는 청크를 「머물기」 로 감독) · `progress`(action 17번째 칸 = 진행도 0→1).
+1호기가 본선 2시드(`exp_all11_tph_s{1000,2000}`)를 굽고, 2호기는 **같은 레시피의 변형 2개**를 맡는다. 10-06 지시 ①(T8 진단)·③(장면 유사도)은 그대로, ②(fps)는 확인용.
+
+### 0. 받기·준비
+- `git fetch najongs && git merge --ff-only najongs/main` 으로 레시피 커밋(`scripts/train_multi.py` 플래그 3, `configs/datasets/all11_tr_hot_tph.json`, `scripts/data_audit.py`, `scripts/progress_check.py`, `scripts/judge_all11.py`)을 받는다. 커밋 SHA: 1호기가 push 뒤 이 줄에 적는다 → `<SHA>`.
+- **task06 데이터셋이 바뀌었다(사용자, 10/06)**: `kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator`(200ep) 대신 새로 쌓은 것을 합친
+  **`kiroaiseoul/task06_task06-2_pickup_beaker_and_move_to_refrigerator_14D_new_2`**(허브 public, v3.0, 237ep·183,421 프레임, 2.9G, action 16D, **observation.state 14D** — 베이스 2칸 없음).
+  2호기도 내려받아야 한다: `HF_HOME=/home/sandia/NAJY/runs/hf $PY -c "from huggingface_hub import snapshot_download as s; s('kiroaiseoul/task06_task06-2_pickup_beaker_and_move_to_refrigerator_14D_new_2', repo_type='dataset', local_dir='/home/sandia/NAJY/runs/lerobot/<구조에 맞는 경로>')"`.
+  14D state 는 `train_multi.py` 가 `base_state=zero` 일 때 16D 로 zero-pad 한다(레시피 커밋에 포함). 분할(train/holdout 에피소드)은 1호기 매니페스트를 그대로 쓴다.
+- **데이터 루트 구조 확인**: `ls /home/sandia/NAJY/runs/lerobot` — `kiroaiseoul/<repo>` 인지 `<repo>` 인지 문서끼리 어긋난다(§2 의 sed 는 `/raid/kiro-ai/lerobot` 만 바꾸고, `stage_cond_diag.py --data-root` 는 `<root>/<repo>` 를 찾는다). 확인 뒤 **레포 밖** `~/NAJY/runs/manifests/` 에 root 를 치환한 매니페스트 사본을 둔다(레포 안 sed 는 git 충돌).
+- **먼저 `data_audit.py`** 를 사본 매니페스트로 돌려 1호기가 §94 에 적은 숫자와 같은지 대조(총 프레임·데이터셋별 전/후 프레임·드롭 목록·action shape [17]·stats action mean[16]=0.5 std[16]≈0.2887·is_pad 전부 False·state 14D 패딩 1개). 다르면 학습 전에 보고.
+
+### 1. 학습 — 변형 2런 (각 2장 × 배치 16 = 유효 32, 120K, save 15K, 시드 1000, fp32)
+| 런 | 1호기 본선과의 차이 | 왜 |
+|---|---|---|
+| `t10_all11_tph_aug` | `--dataset.image_transforms.enable=true`(std) | §61 「증강 효과 없음」 은 MAE 기준이었다. 출발 강건성(P2)·원핫 의존(P1)에 증강이 듣는지는 미측정 |
+| `t10_all11_tph_c100` | `--policy.chunk_size=100 --policy.n_action_steps=100` (배포는 exec 30) | 단계 전문가(chunk 100)가 자세 0.72 어긋나도 출발한 차이 후보 중 하나 |
+명령은 1호기 템플릿(아래)에서 경로·venv 만 치환. `accelerate` 실행 파일이 venv 에 없으면 `$PY -m accelerate.commands.launch`.
+```bash
+cd /home/sandia/NAJY/trossen-ai-simulation; PY=/home/sandia/NAJY/runs/venv/bin/python; MAN=/home/sandia/NAJY/runs/manifests
+export HF_HOME=/home/sandia/NAJY/runs/hf HF_HUB_OFFLINE=1
+CUDA_VISIBLE_DEVICES=0,1 nohup $PY -m accelerate.commands.launch --multi_gpu --num_processes=2 --mixed_precision=no --main_process_port=29951 \
+  scripts/train_multi.py --multi.manifest=$MAN/all11_tr_hot_tph.json --multi.recycle-batches=2000 \
+  --policy.type=act --policy.device=cuda --policy.push_to_hub=false --policy.chunk_size=30 --policy.n_action_steps=30 --policy.optimizer_lr=3e-5 \
+  --dataset.video_backend=pyav --num_workers=6 --dataset.image_transforms.enable=true \
+  --batch_size=16 --save_freq=15000 --steps=120000 --wandb.enable=false --seed=1000 \
+  --output_dir=/home/sandia/NAJY/runs/outputs/t10_all11_tph_aug >> /home/sandia/NAJY/runs/logs/t10_all11_tph_aug.log 2>&1 &
+# c100: GPU 2,3 · 포트 29952 · image_transforms.enable=false · --policy.chunk_size=100 --policy.n_action_steps=100
+```
+역검증(「먹었다」): 로그에 데이터셋별 `[trim_idle −x frames]…[progress → action 17D]` 줄 · `num_learnable_params` 가 T8 류 16D 모델 + **1,025** · 첫 체크포인트 `config.json` 의 `output_features.action.shape == [17]` · `<output_dir>/multi_manifest.json` 11항목에 플래그 3개 true.
+
+### 2. 채점 — 체크포인트마다(최소 60K·120K), 1호기와 같은 표
+| 지표 | 도구 (`--data-root` 있음 표시) | 1호기 M1 기준 |
+|---|---|---|
+| 출발 지도 | `scripts/stage_start_check.py --checkpoint … --data-root <DR>` | 정지 예측 M1 20~40% → 목표 ≤10%, t03 θ 부호 일치 M1 29% → ≥70% |
+| 끝 정지율 | `scripts/end_stationary_check.py <ckpt> [30]` (ROOT 하드코딩 — 2호기 경로로 고쳐 쓰고 diff 는 보내지 말 것) | M1 0~100% → ≥90% |
+| 진행도 | `scripts/progress_check.py --checkpoint … --data-root <DR> --out …` | MAE ≤0.10 · 재현율 ≥0.9 · 오검출 ≤5% · midstop 따로 |
+| 원핫 비 | `scripts/stage_cond_diag.py --checkpoint … --data-root <DR>` | hot/img 가 M1(0.2~1.2)보다 커졌는지 — 보고만 |
+| 추종 정확도 | `scripts/eval_rollout.py --manifest $MAN/all11_<task>_ho_hot.json --episodes 24 --exec 30 --seed 0 --self-base` ×11 → `scripts/judge_all11.py` | 이동 base_step_mae 문턱 0.0101 · 조작 arm_mae ≈0.007. **exec 30 끼리만** 비교(기존 A11_* 는 exec 5) |
+보고: 변형별 표 5줄 + 1호기 본선과 나란히. 서버 차이(§73.1 +0.0021)는 문턱의 0.3배라 섞어 읽어도 된다.
+
+### 1호기가 하는 것 (중복 금지)
+본선 2시드 학습·채점, 체인 러너(lerobot_trossen), 단계 파라미터(`configs/chain/stage_params.json`), 실기 라벨로 채점 검증.

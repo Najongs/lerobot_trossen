@@ -13,7 +13,7 @@ OFF=int(sys.argv[2]) if len(sys.argv)>2 else 0
 ckpt=sys.argv[1]; cfg,policy,pre,post=_eo.load_policy(ckpt,"cuda"); dev=torch.device("cuda")
 @torch.no_grad()
 def pred(item,k):
-    st=item["observation.state"].clone(); st[...,tm.BASE]=0.0; st=tm.apply_task_onehot(st,(k,K))
+    st=tm.apply_base_state(item["observation.state"].clone(),"zero"); st=tm.apply_task_onehot(st,(k,K))
     b={c:item[c].unsqueeze(0).to(dev) for c in item if c.startswith("observation.images")}; b["observation.state"]=st.unsqueeze(0).to(dev)
     a=post(policy.predict_action_chunk(pre(b)))[0].float().cpu().numpy(); s=item["observation.state"].numpy()
     return float(np.linalg.norm(a[-1,ARM]-s[ARM])), float(np.abs(a[:,14:16]).mean(0).max())

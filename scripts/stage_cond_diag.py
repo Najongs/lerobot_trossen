@@ -87,7 +87,7 @@ def make_batch(items, states, device):
 def hot_state(st16, hot_idx, K):
     """(N,16) 14D+베이스0 state 에 원핫 K 칸을 붙인다. hot_idx None → 전부 0."""
     st = torch.as_tensor(st16, dtype=torch.float32).clone()
-    st[..., tm.BASE] = 0.0
+    st = tm.apply_base_state(st, "zero")   # 베이스 칸 0 (14D 데이터셋이면 16D 로 패딩)
     if K is None:
         return st
     extra = torch.zeros(st.shape[0], K)

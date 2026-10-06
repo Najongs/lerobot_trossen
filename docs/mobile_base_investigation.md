@@ -6070,3 +6070,24 @@ k+1 의 **실존** 시작 자세(에피소드 첫 프레임) 중 밀집 영역(�
 | **C. 같은 재학습에 추가** | **진행도 출력**: action 에 1칸 추가(마지막 동작까지의 시간 비율 0→1) | 완료 ≈ 진행도 ≥0.95 가 1초 유지 + B. 「막힘」(정지인데 진행도 낮음)과 「완료」 를 가른다. 홀드아웃에서 진행도 MAE·완료 검출 정밀도/재현율로 먼저 검증 |
 
 A 로 시작하고 B·C 는 §92 의 정지 구간 처리와 **같은 재학습**에 넣는다(패딩 머물기 감독 · 진행도 칸 · 앞쪽 정지 구간 재정렬 — 셋 다 `train_multi.py` 의 데이터 쪽 변경).
+
+## 94. 자율 체인 배포 계획 실행 기록 (2026-10-06 밤~)
+
+승인된 계획(DGX 세션 플랜 파일 요약): 재학습 레시피 = M1 설정 + 데이터 쪽 변경 셋 **`trim_idle`·`pad_hold`·`progress`**(action 17번째 칸 진행도) → 오프라인 채점 5종(출발 지도·끝 정지율·진행도·원핫 비·추종 MAE)으로 M1 대비 판정 → 체인 러너(lerobot_trossen, `→` 수동 완료 키 허용·경계 리셋·타임아웃 p90×1.3) → 실기. 1호기 본선 2시드(`exp_all11_tph_s{1000,2000}`), 2호기 변형 2개(`t10_all11_tph_aug`·`t10_all11_tph_c100`). 세부는 `docs/multi_server_setup.md` 「작업 지시 (10-07)」 과 lerobot_trossen 문서.
+
+### 94.1 task06 데이터셋 교체 (사용자, 10/06) — 한 repo 에 두 행동
+`kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator`(200ep, 160/40) → **`kiroaiseoul/task06_task06-2_pickup_beaker_and_move_to_refrigerator_14D_new_2`** (허브 public, v3.0, 237ep·183,421 프레임, 2.9G, `/raid/kiro-ai/lerobot/kiroaiseoul/<같은 이름>`). 실측:
+
+| | task_index 0 「Grab and shake the filled beaker, then move to the front of the fridge」 | task_index 1 「Move to the front of the fridge」 |
+|---|---|---|
+| 에피소드 | **141** (ep0~140) | **96** (ep141~236) |
+| 길이 중앙 (21 Hz) | 36.7 s (p10 31.5 / p90 47.2) | 33.8 s |
+| 팔 | 출발 2.1 s, 최대 변위 1.39 rad | **전혀 안 움직임**(0.00 rad) |
+| 베이스 출발 | 14.0 s (마지막 동작의 **0.41** 지점, p10/p90 0.22/0.48) | 1.9 s |
+| 전진 (표기 30 fps) | 0.39 m | 0.37 m |
+
+- 옛 200ep 중 **94개만** 새 데이터셋에 있고(새 ep0~93, 순서 바뀜) 106개는 빠졌다 → M1 의 task06 홀드아웃(옛 160~199)은 보존할 수 없다. 대신 **종류별 시간순 80/20**: train = ti0 ep0~112(113) + ti1 ep141~217(77), holdout = ti0 ep113~140(28) + ti1 ep218~236(19). 홀드아웃 47ep 는 전부 옛 데이터셋에 없던 것 → M1 도 본 적 없어 비교에 쓸 수 있다. 옛 홀드아웃 매니페스트는 `all11_task06_ho_hot_old200.json` 으로 보존.
+- **state 가 14D**(베이스 칸 없음, action 은 16D) → `train_multi.py` 가 `base_state=zero` 일 때 16D 로 zero-pad(레시피 커밋). 다른 10개는 16D 그대로.
+- **진행도 라벨 충돌**: 「비커 든 채 테이블 앞」 장면이 ti0 에선 p≈0.41, ti1 에선 p=0 → 매니페스트에 **같은 repo 를 두 항목**(episodes 로 나눔, weight 0.5 씩 → balance 몫 합 1/11)으로 넣고 ti1 항목에 `progress_start: 0.41`(p = 0.41 + 0.59·raw) 을 준다. 체인에서 단계 6 의 p 는 「잡기→이동」 전체 기준이 된다.
+- **단계 파라미터**는 ti0 만으로(`STAGE_TASK_INDEX` 필터, `export_chain_params.py`·`reset_designate.py`): 단계 6 p10/p50/p90 = 31.5/36.7/47.2 s, 시작 자세 ep87(새 번호, 이웃 11, t05 끝 평균 거리 0.605), 끝 자세 NN 0.108 → tol 0.162. t07 의 지정 시작 자세도 바뀜(옛 ep158 → ep87, 새 t06 끝 집합까지 0.385). §91~§93 의 t06 행과 §92.1 표의 t05→06·t06→07 은 **옛 데이터셋 기준**이다.
+- 2호기도 내려받아야 한다(지시 10-07 §0).
