@@ -261,7 +261,8 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                     seen = done[:len(done) - d] if d > 0 else done
                     base = seen[:, [BASE_X, BASE_TH]].sum(0) / fps * PROBE["odom_scale"]
                     base[1] += np.radians(PROBE["odom_offset_deg"])
-                state = state.clone()
+                # 14D state(베이스 칸 없는 데이터셋, 새 task06)는 먼저 16D 로 0 패딩 -- 아래 대입이 빈 슬라이스에 쓰지 않게
+                state = tm.apply_base_state(state, "zero") if state.shape[-1] < 16 else state.clone()
                 # **마지막 축**에 써야 한다. ACT 는 state 가 (16,) 1차원이라 state[BASE] 가
                 # 우연히 맞았지만, SmolVLA 는 observation_delta_indices=[0] 이라 (1,16) 2차원이고
                 # state[14:16] 이 **첫 축**을 잘라 빈 텐서가 된다 (RuntimeError, docs §68).

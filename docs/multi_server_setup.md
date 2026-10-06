@@ -394,7 +394,7 @@ lerobot_trossen `docs/eval_najy_results_1006.md`. 한 줄로: **11단계 모델�
 1호기가 본선 2시드(`exp_all11_tph_s{1000,2000}`)를 굽고, 2호기는 **같은 레시피의 변형 2개**를 맡는다. 10-06 지시 ①(T8 진단)·③(장면 유사도)은 그대로, ②(fps)는 확인용.
 
 ### 0. 받기·준비
-- `git fetch najongs && git merge --ff-only najongs/main` 으로 레시피 커밋(`scripts/train_multi.py` 플래그 3, `configs/datasets/all11_tr_hot_tph.json`, `scripts/data_audit.py`, `scripts/progress_check.py`, `scripts/judge_all11.py`)을 받는다. 커밋 SHA: 1호기가 push 뒤 이 줄에 적는다 → `<SHA>`.
+- `git fetch najongs && git merge --ff-only najongs/main` 으로 레시피 커밋(`scripts/train_multi.py` 플래그 3, `configs/datasets/all11_tr_hot_tph.json`, `scripts/data_audit.py`, `scripts/progress_check.py`, `scripts/judge_all11.py`)을 받는다. 커밋: `253cbbf`(레시피)·`28fa881`(매니페스트·채점) 이후 — `najongs/main` 최신을 받으면 된다.
 - **task06 데이터셋이 바뀌었다(사용자, 10/06)**: `kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator`(200ep) 대신 새로 쌓은 것을 합친
   **`kiroaiseoul/task06_task06-2_pickup_beaker_and_move_to_refrigerator_14D_new_2`**(허브 public, v3.0, 237ep·183,421 프레임, 2.9G, action 16D, **observation.state 14D** — 베이스 2칸 없음).
   2호기도 내려받아야 한다: `HF_HOME=/home/sandia/NAJY/runs/hf $PY -c "from huggingface_hub import snapshot_download as s; s('kiroaiseoul/task06_task06-2_pickup_beaker_and_move_to_refrigerator_14D_new_2', repo_type='dataset', local_dir='/home/sandia/NAJY/runs/lerobot/<구조에 맞는 경로>')"`.
@@ -407,6 +407,7 @@ lerobot_trossen `docs/eval_najy_results_1006.md`. 한 줄로: **11단계 모델�
 |---|---|---|
 | `t10_all11_tph_aug` | `--dataset.image_transforms.enable=true`(std) | §61 「증강 효과 없음」 은 MAE 기준이었다. 출발 강건성(P2)·원핫 의존(P1)에 증강이 듣는지는 미측정 |
 | `t10_all11_tph_c100` | `--policy.chunk_size=100 --policy.n_action_steps=100` (배포는 exec 30) | 단계 전문가(chunk 100)가 자세 0.72 어긋나도 출발한 차이 후보 중 하나 |
+| `t10_all11_ctrl` (셋째, 앞 둘 중 하나가 끝난 GPU 2장에서) | **새 task06 데이터 + 플래그 전부 off** — `all11_tr_hot_tph.json` 사본에서 `trim_idle/pad_hold/progress/progress_start` 를 지운 매니페스트(task06 두 항목·weight 0.5 는 유지) | codex 지적(§94.2): M1 과는 플래그 외에 task06 데이터도 달라 효과를 플래그에 귀속할 수 없다 → 같은 데이터·플래그만 끈 대조군 |
 명령은 1호기 템플릿(아래)에서 경로·venv 만 치환. `accelerate` 실행 파일이 venv 에 없으면 `$PY -m accelerate.commands.launch`.
 ```bash
 cd /home/sandia/NAJY/trossen-ai-simulation; PY=/home/sandia/NAJY/runs/venv/bin/python; MAN=/home/sandia/NAJY/runs/manifests

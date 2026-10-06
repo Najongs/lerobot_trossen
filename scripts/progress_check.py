@@ -16,7 +16,7 @@
 """
 import argparse, importlib.util, json, warnings
 from pathlib import Path
-import numpy as np, torch
+import numpy as np, pandas as pd, torch
 
 warnings.filterwarnings("ignore")
 _spec = importlib.util.spec_from_file_location("eval_offline", Path(__file__).with_name("eval_offline.py"))
@@ -34,9 +34,26 @@ def trained_flags(ckpt: Path):
     for d in (ckpt, *ckpt.resolve().parents[:4]):
         p = d / "multi_manifest.json"
         if p.exists():
-            e = json.loads(p.read_text())[0]
-            return {"progress": bool(e.get("progress")), "K": int(e["task_onehot"][1]) if e.get("task_onehot") else None}
+            m = json.loads(p.read_text()); e = m[0]
+            return {"progress": bool(e.get("progress")), "K": int(e["task_onehot"][1]) if e.get("task_onehot") else None, "entries": m}
     return None
+
+
+def progress_start_by_task_index(entries, repo_id, root):
+    """같은 repo 를 여러 항목으로 나눠 progress_start 를 달리 준 경우(새 task06: task_index 0 → 0.0, 1 → 0.41),
+    학습 항목의 에피소드들이 어느 task_index 였는지 parquet 에서 읽어 {task_index: progress_start} 를 만든다.
+    홀드아웃 에피소드는 학습 항목에 없으므로 task_index 로 같은 규칙을 적용한다 -- 학습 라벨과 같은 p 가 되게."""
+    mine = [e for e in entries if e["repo_id"] == repo_id]
+    if len(mine) <= 1 and not any(float(e.get("progress_start", 0) or 0) > 0 for e in mine):
+        return {}
+    fs = sorted(glob.glob(str(Path(root) / "data" / "*" / "*.parquet")))
+    d = pd.concat([pd.read_parquet(f, columns=["episode_index", "task_index"]) for f in fs]).drop_duplicates("episode_index").set_index("episode_index")["task_index"]
+    out = {}
+    for e in mine:
+        ti = d.reindex(e["episodes"]).dropna().astype(int)
+        if len(ti):
+            dom = int(ti.mode().iloc[0]); out[dom] = float(e.get("progress_start", 0) or 0)
+    return out, d.to_dict()
 
 
 def midstop_frame(S, A, t_on, t_last):
@@ -83,11 +100,16 @@ def main():
         ds = LeRobotDataset(e["repo_id"], root=e.get("root"), episodes=e.get("episodes"))
         spans = _eo.episode_spans(ds, e.get("episodes"))
         rows = []
+        psmap = progress_start_by_task_index(fl["entries"], e["repo_id"], e["root"])
+        ps_by_ti, ep_ti = (psmap if psmap else ({}, {}))
+        if ps_by_ti:
+            print(f"  (progress_start by task_index: {ps_by_ti})")
         for ep, (lo, hi) in spans.items():
             S, A = arrs[ep]; n = len(S)
             t_on, t_last = tm.motion_bounds(S, A)
             if t_on >= n or t_last - t_on < 1:
                 continue
+            ps = ps_by_ti.get(int(ep_ti.get(ep, -1)), 0.0) if ps_by_ti else 0.0
             frames = {"pre": max(0, t_on - 10), "end": n - 1}
             for q in args.points:
                 frames[f"q{q:.2f}"] = int(round(t_on + q * (t_last - t_on)))
@@ -98,8 +120,8 @@ def main():
                 item = ds[lo + t]
                 chunk = ssc.predict_first(policy, pre, post, item, K, k, dev)  # (chunk, 17)
                 tk = np.minimum(t + np.arange(chunk.shape[0]), n - 1)
-                lab = np.clip((tk - t_on) / (t_last - t_on), 0, 1)
-                rows.append({"ep": int(ep), "kind": kind, "t": int(t), "label_first": float(lab[0]), "label_mean": float(lab.mean()),
+                lab = ps + (1.0 - ps) * np.clip((tk - t_on) / (t_last - t_on), 0, 1)   # 학습 라벨과 같은 식 (progress_start 포함)
+                rows.append({"ep": int(ep), "kind": kind, "t": int(t), "progress_start": ps, "label_first": float(lab[0]), "label_mean": float(lab.mean()),
                              "pred_first": float(np.clip(chunk[0, P_COL], -0.5, 1.5)), "pred_mean": float(np.clip(chunk[:, P_COL].mean(), -0.5, 1.5))})
         allrows[f"t{k+1:02d}"] = rows
         if not rows: continue
