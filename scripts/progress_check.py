@@ -14,7 +14,7 @@
         --checkpoint /raid/kiro-ai/outputs/act/exp_all11_tph_s1000/checkpoints/120000/pretrained_model --out /raid/kiro-ai/eval/PROG_tph_s1000_120k.json
      2호기: --data-root <디렉터리>
 """
-import argparse, importlib.util, json, warnings
+import argparse, glob, importlib.util, json, warnings
 from pathlib import Path
 import numpy as np, pandas as pd, torch
 
