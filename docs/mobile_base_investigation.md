@@ -6128,3 +6128,6 @@ Preflight 12항목 통과(누수 0·GPU 8장 비어 있음·/raid 4.5T·덮어�
 
 판정: 막는 신호 없음(추종 동률, 출발 지도 개선, 17D 경로 정상). 진행도·끝 정지율은 학습 초반이라 60K 에서 재평가. s2000 15K 는 출발 지도·끝 정지율만 추가 확인(아래).
 - **s2000 15K**(출발 지도·끝 정지율만, `/raid/kiro-ai/eval/score15k_tph_s2000.log`): 정지 예측 **10단계 0%, t09 2%**(M2 120K 는 41~74%) — 두 시드 모두 P2 레버가 듣는다. 끝 정지율은 t06 77%·t11 30%, 나머지 0~15% — s1000 과 같이 아직 약함. t08 끝 프레임에서 베이스 |명령| 중앙 0.144 가 나온다(조작 단계인데 베이스를 움직이려 함) — 초반 노이즈인지 60K 에서 확인.
+
+### 94.5 체인 러너 — 리뷰 2회·수정 2회 뒤 lerobot_trossen main 머지 (10/06, `44c15c7` → `d2a291f`)
+Claude 리뷰(치명 1: 16D 완료가 시작 자세에서 발화 → 출발 래치) + codex 리뷰(치명 2: `DRY_RUN=true` 가 꺼진 것으로 처리, SIGTERM/SIGHUP 에 finally 미실행 → 환경변수 검증·시그널 래치; 중요: 정지 확인·NaN 게이트·완료/도달/출발 판정 보강·임계값 preflight·`has_progress` 명시). 테스트 133 → 202건. 수용·기각·보류는 lerobot_trossen `docs/eval_najy.md` G절·`README.md` Stage Chaining·`docs/eval_najy_results_1006.md` 인수인계 절에. 보류: 마지막 0.25초 `→` 오분류(가용성), 16D NN 중간 정지 오발화 빈도(시연 재생으로 측정 예정), 그리퍼 파지력(bring-up ③), NaN 게이트의 events 어휘(종료 코드 4 로만 구분), 경계의 Modbus 2회 쓰기 경합 [추정 — bring-up ② 에서 `stop_base_direct_ok` 확인].
