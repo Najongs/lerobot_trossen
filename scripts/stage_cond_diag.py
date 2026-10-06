@@ -98,7 +98,7 @@ def hot_state(st16, hot_idx, K):
 
 
 @torch.no_grad()
-def predict(policy, pre, post, items, st16, hot_idx, K, device, env_k=None):
+def predict(policy, pre, post, items, st16, hot_idx, K, device, env_k=None, env_idx="same"):
     """``hot_idx`` 가 state 뒤 원핫과 ENV 토큰 **둘 다**를 정한다 (§94.7).
 
     「원핫 교환」(hot_swap·hot_zero·hot_far)의 뜻이 그것이다 -- 한쪽만 바꾸면 두 입력이
@@ -108,7 +108,9 @@ def predict(policy, pre, post, items, st16, hot_idx, K, device, env_k=None):
     """
     b = make_batch(items, hot_state(st16, hot_idx, K), device)
     b["observation.state"] = b["observation.state"].to(device)
-    tm.apply_env_stage_token(b, hot_idx, env_k)
+    # env_idx="same" 이면 ENV 토큰도 hot_idx(배포와 같은 교란). --swap-carrier state|env 는 한쪽만 바꿔
+    # 「어느 입력이 단계를 나르나」 를 가른다(codex 지적: 2라운드의 핵심 질문을 분리) -- 배포에는 없는 교란.
+    tm.apply_env_stage_token(b, hot_idx if env_idx == "same" else env_idx, env_k)
     out = post(policy.predict_action_chunk(pre(b)))
     return out.float().cpu().numpy()[:, :, ARM]  # (N, chunk, 12)
 
@@ -131,6 +133,8 @@ def main():
     ap.add_argument("--window", type=int, default=45, help="에피소드 시작/끝에서 보는 프레임 수 (30fps 기준 1.5초)")
     ap.add_argument("--per-side", type=int, default=48, help="쌍마다 A·B 각각 프레임 수")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--swap-carrier", choices=("both", "state", "env"), default="both",
+                    help="원핫 교환을 어느 입력에 거나: both(배포와 같음, 기본) · state(뒤 11칸만, ENV 는 정답) · env(ENV 토큰만, state 는 정답). ENV 체크포인트에서만 state/env 가능")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -169,7 +173,16 @@ def main():
               f"시작 {len(s)} / 끝 {len(e)} 프레임  fps {fps:g}")
 
     dev = torch.device(args.device)
-    P = lambda items, st, hot: predict(policy, pre, post, items, st, hot, K, dev, env_k)  # noqa: E731
+    if args.swap_carrier != "both" and env_k is None:
+        raise SystemExit("--swap-carrier state|env 는 ENV 토큰이 있는 체크포인트에서만 뜻이 있다")
+    P = lambda items, st, hot: predict(policy, pre, post, items, st, hot, K, dev, env_k)  # noqa: E731  (두 입력 같은 단계)
+    def PS(items, st, correct, swapped):
+        """교환 변형: --swap-carrier 에 따라 state 원핫 / ENV 토큰 / 둘 다에 swapped 를 넣고 나머지는 correct."""
+        if args.swap_carrier == "both":
+            return predict(policy, pre, post, items, st, swapped, K, dev, env_k)
+        if args.swap_carrier == "state":
+            return predict(policy, pre, post, items, st, swapped, K, dev, env_k, env_idx=correct)
+        return predict(policy, pre, post, items, st, correct, K, dev, env_k, env_idx=swapped)
     results = []
     hdr = ("쌍      | hot_swap  hot_zero  hot_far | img_swap state_swap | gt오차 정답  직전   0   | 이동 gt  정답  직전")
     print("\n" + hdr)
@@ -188,8 +201,8 @@ def main():
         a_cur = P(A, stA, k + 1)                     # A 프레임, 정답 원핫
         b_cur = P(B, stB, k)                         # B 프레임, 정답 원핫
         if K is not None:
-            a_prev, a_zero, a_far = P(A, stA, k), P(A, stA, None), P(A, stA, far)
-            b_next = P(B, stB, k + 1)
+            a_prev, a_zero, a_far = PS(A, stA, k + 1, k), PS(A, stA, k + 1, None), PS(A, stA, k + 1, far)
+            b_next = PS(B, stB, k, k + 1)
             r["hot_swap"] = stat(np.concatenate([l2(a_cur, a_prev), l2(b_cur, b_next)]))
             r["hot_zero"] = stat(l2(a_cur, a_zero))
             r["hot_far"] = stat(l2(a_cur, a_far))
@@ -221,7 +234,7 @@ def main():
                   f"   직전 원핫으로 바꿨을 때 gt 오차 증가 {d_prev:+.4f}")
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(json.dumps({"checkpoint": str(ckpt), "K": K, "window": args.window,
+        Path(args.out).write_text(json.dumps({"checkpoint": str(ckpt), "K": K, "swap_carrier": args.swap_carrier, "window": args.window,
                                               "per_side": args.per_side, "pairs": results}, indent=1, ensure_ascii=False))
         print(f"\n→ {args.out}")
 
