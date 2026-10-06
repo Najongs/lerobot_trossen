@@ -300,6 +300,8 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
             except TypeError:                 # ACT 는 noise 인자를 받지 않는다
                 chunk = policy.predict_action_chunk(processed)
             chunk = post(chunk)[0].float().cpu().numpy()
+            # 위생: progress 학습 모델은 17D 를 낸다. 정답(item["action"]) 폭으로 자른다.
+            chunk = chunk[:, :item["action"].shape[-1]]
 
             if base_action == "odom":
                 # 정책이 낸 것은 누적 목표다. 직전까지 실행한 속도의 적분을 시작점으로 줘야

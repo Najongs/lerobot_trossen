@@ -21,7 +21,7 @@ from lerobot.datasets.lerobot_dataset import LeRobotDataset  # noqa: E402
 
 ARM = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
 BASE = [14, 15]
-MOVE_THR, BASE_THR = 0.05, 0.05
+MOVE_THR = BASE_THR = tm.MOVE_THR   # 학습과 같은 문턱 하나 (train_multi.MOVE_THR = 0.05)
 MOVE_STAGES = {0, 2, 5, 9}  # t01 t03 t06 t10 (0-based)
 
 
@@ -45,16 +45,20 @@ def episode_arrays(root):
 
 
 def onset(S, A):
-    d = np.sqrt(((S[:, ARM] - S[0, ARM]) ** 2).sum(-1))
-    t_arm = int(np.argmax(d > MOVE_THR)) if (d > MOVE_THR).any() else len(S)
-    b = (np.abs(A[:, 14]) > BASE_THR) | (np.abs(A[:, 15]) > BASE_THR)
-    t_base = int(np.argmax(b)) if b.any() else len(S)
-    return t_arm, t_base
+    """(팔 출발, 베이스 출발). 라벨 정의는 **학습과 같은 함수** ``train_multi.motion_onsets`` 하나다.
+
+    ``motion_bounds`` 의 ``t_on`` 은 이 둘의 min 인데, 여기서는 팔 기준 gt 와 베이스 기준 gt 를
+    따로 잡으므로 둘을 그대로 받는다. 홀드아웃 356 ep 에서 기존 구현과 **완전히 동일**함을
+    확인했다 (min 하나로 합치면 350/356 ep 에서 라벨이 바뀐다 -- 그래서 합치지 않는다).
+    """
+    return tm.motion_onsets(S, A, MOVE_THR)
 
 
 @torch.no_grad()
 def predict_first(policy, pre, post, item, K, k, device):
-    st = item["observation.state"].clone(); st[..., tm.BASE] = 0.0
+    # 학습과 같은 함수로 베이스 칸을 0 으로 둔다 -- 14D 로 녹화된 데이터셋(새 task06)은
+    # 여기서 16D 로 0 패딩된다. 16D 입력에서는 기존 동작(clone 후 BASE=0)과 완전히 같다.
+    st = tm.apply_base_state(item["observation.state"], "zero")
     if K is not None:
         st = tm.apply_task_onehot(st, (k, K))
     b = {c: item[c].unsqueeze(0).to(device) for c in item if c.startswith("observation.images")}

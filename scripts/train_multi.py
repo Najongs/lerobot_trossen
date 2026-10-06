@@ -71,6 +71,33 @@ Two per-dataset knobs live in the manifest:
 ``weight``
     Relative share of sampled frames.
 
+``trim_idle`` / ``pad_hold`` / ``progress``
+    재학습용 데이터 플래그 셋 세 개 (계획 §1.1, docs §91~93). 11항목 **전부 같은 값**이어야
+    하고 ``action_perm``/``state_select``/``scale`` 와는 함께 쓸 수 없다 -- 세 플래그는
+    ``motion_bounds`` 가 정의하는 「원 열 기준」 라벨(팔 12관절 = ``ARM``, 베이스 =
+    ``action[14:16]``)에 기대기 때문에, 열을 섞으면 라벨이 조용히 어긋난다. 플래그가 하나도
+    없으면 이 파일의 동작은 플래그 도입 전과 완전히 같다.
+
+    - ``trim_idle``: 에피소드 앞쪽 정지 구간을 뺀다. 시연은 녹화 시작 뒤 1.8~2.7초 정지하는데
+      (§91) 그 프레임들이 「시작 장면 → 정지」 를 가르쳐, 실기에서 시작 관측이 조금 어긋나면
+      모델이 출발하지 않는다(P2). 남기는 구간은 ``[max(from, t_on − TRIM_LEAD), to)`` --
+      출발 직전 ``TRIM_LEAD`` 프레임은 「곧 출발한다」 를 배우도록 일부러 남긴다.
+      ``motion_bounds`` 가 동작을 못 찾은 에피소드(시연이 아닌 것)는 표에서 드롭된다.
+    - ``pad_hold``: ``action_is_pad`` 를 all-False 로 바꿔 **패딩 스텝도 손실에 넣는다**.
+      lerobot 은 에피소드 끝을 넘는 청크 인덱스를 ``ep_end-1`` 로 클램프하므로
+      (``lerobot_dataset.py:911-925``) 값은 이미 마지막 action 의 복제다 -- 마스크만 풀면
+      「끝에 도달했으면 머물러라」 가 감독된다. 지금은 그 스텝이 무감독이라 M1 이 시연 끝
+      장면에서 멈추지 않는다(§93). **키는 지우지 않는다** -- 손실(``modeling_act.py:143``)과
+      VAE 인코더 마스크(``:427``)가 키로 색인한다.
+    - ``progress``: action 에 17번째 칸 ``p ∈ [0,1]`` 을 붙인다. ``p`` 는 출발 시각 ``t_on``
+      에서 마지막 동작 시각 ``t_last`` 까지의 시간 비율이라 단계 완료 신호로 쓸 수 있다(§93 C).
+      청크의 패딩 칸은 ``to-1 ≥ t_last`` 라 자동으로 1 이 된다. action 이 17D 가 되므로 정책
+      출력도 17 이 되고(``factory.py:390-406`` 이 ``meta.info`` 에서 잡는다), 하류 도구는
+      ``chunk[:, :16]`` 으로 자른다. 항목별 ``progress_start`` (0 ≤ v < 1, 기본 0) 가 있으면
+      ``p = progress_start + (1 − progress_start)·raw_p`` -- 한 repo 안에 「단계 전체」 와
+      「단계 뒷부분만」 녹화가 섞여 있을 때 같은 장면이 두 라벨을 갖는 충돌을 막는다.
+      그때는 같은 repo/root 를 ``episodes`` 로 나눠 **두 항목**으로 넣으면 된다.
+
 ``base_state``
     What the two base slots of ``observation.state`` (dims 14, 15) carry. The state stays
     16-D either way, so a checkpoint's shapes do not change -- only the meaning of the slots:
@@ -154,6 +181,21 @@ BASE = slice(14, 16)
 BASE_STATE_MODES = ("vel", "zero", "odom")
 BASE_ACTION_MODES = ("vel", "odom")
 
+# ── 재학습 데이터 플래그 (계획 §1.1) ──────────────────────────────────────────────
+DATA_FLAGS = ("trim_idle", "pad_hold", "progress")
+# 팔 12관절 (그리퍼 6·13 과 베이스 14·15 를 뺀 것). 동작 라벨은 이 열로만 잰다 --
+# 그리퍼는 물체를 쥐는 동안에도 미세하게 움직여 「출발」 을 조기 발화시킨다.
+ARM = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
+MOVE_THR = 0.05          # 팔 12관절 L2 변위(rad) · 베이스 명령 절대값 문턱 (stage_start_check 와 같은 값)
+TRIM_LEAD = 10           # trim_idle 이 출발 시각 앞으로 남기는 프레임 수
+# progress 칸의 **고정** 통계. 데이터에서 재면 트림·길이 분포에 따라 런마다 흔들려
+# 비교가 깨진다. p 는 설계상 [0,1] 균등에 가까우므로 균등분포의 모멘트를 쓴다
+# (std = 1/sqrt(12) = 0.28867513). 원핫 칸을 0/1 고정 통계로 두는 것과 같은 선례.
+PROGRESS_FILL = {"mean": 0.5, "std": 0.28867513, "min": 0.0, "max": 1.0,
+                 "q01": 0.01, "q10": 0.1, "q50": 0.5, "q90": 0.9, "q99": 0.99}
+# 원-핫 칸: 평균 0·표준편차 1 → 정규화 후에도 0/1 이 그대로 남는다.
+ONEHOT_FILL = {"mean": 0.0, "std": 1.0, "min": 0.0, "max": 1.0}
+
 
 def odometry_table(dataset: LeRobotDataset) -> tuple[np.ndarray, np.ndarray]:
     """에피소드 시작부터 적분한 프레임별 (거리 m, 헤딩 rad) 과 에피소드 끝 index.
@@ -188,10 +230,140 @@ def odometry_table(dataset: LeRobotDataset) -> tuple[np.ndarray, np.ndarray]:
     return out, last
 
 
+def motion_onsets(S, A, thr: float = MOVE_THR) -> tuple[int, int]:
+    """에피소드의 (팔 출발 프레임, 베이스 출발 프레임). 없으면 ``len(S)``.
+
+    팔은 **첫 자세 기준** 12관절 L2 변위가 ``thr`` 을 넘는 첫 프레임, 베이스는 명령
+    ``action[14]``·``action[15]`` 의 절대값이 ``thr`` 을 넘는 첫 프레임이다.
+    ``motion_bounds`` 와 ``stage_start_check.onset`` 이 **이 한 함수**를 같이 쓴다.
+    """
+    S = np.asarray(S)
+    A = np.asarray(A)
+    n = len(S)
+    arm = S[:, ARM]
+    d = np.sqrt(((arm - arm[0]) ** 2).sum(-1))
+    t_arm = int(np.argmax(d > thr)) if (d > thr).any() else n
+    b = (np.abs(A[:, 14]) > thr) | (np.abs(A[:, 15]) > thr)
+    t_base = int(np.argmax(b)) if b.any() else n
+    return t_arm, t_base
+
+
+def motion_bounds(S, A, thr: float = MOVE_THR) -> tuple[int, int]:
+    """에피소드의 (출발 프레임 ``t_on``, 마지막 동작 프레임 ``t_last``) -- 에피소드 내 상대 index.
+
+    - ``t_on`` = min(팔 출발, 베이스 출발). 동작이 전혀 없으면 ``len(S)``.
+    - ``t_last`` = **끝 자세 기준** 팔 변위가 ``thr`` 을 넘거나 베이스 명령이 ``thr`` 을 넘는
+      **마지막** 프레임. 즉 그 뒤로는 더 움직일 것이 남아 있지 않은 시점. 없으면 ``-1``.
+
+    무효 판정은 호출자 몫이다: ``t_on >= len(S)`` (동작 없음) 또는 ``t_last - t_on < 1``
+    (구간 길이 0) 이면 시연이 아니다.
+
+    **학습(`trim_idle`·`progress`)·`progress_check`·`stage_start_check` 가 이 함수 하나를
+    쓴다** -- 라벨이 세 곳에서 갈리면 채점이 학습을 못 본다. 시그니처를 바꾸지 마라.
+    """
+    S = np.asarray(S)
+    A = np.asarray(A)
+    t_arm, t_base = motion_onsets(S, A, thr)
+    t_on = min(t_arm, t_base)
+    arm = S[:, ARM]
+    d_end = np.sqrt(((arm - arm[-1]) ** 2).sum(-1))
+    moving = (d_end > thr) | (np.abs(A[:, 14]) > thr) | (np.abs(A[:, 15]) > thr)
+    t_last = int(np.nonzero(moving)[0].max()) if moving.any() else -1
+    return t_on, t_last
+
+
+class MotionTable(dict):
+    """``{episode_index: (from, to, t_on_abs, t_last_abs)}`` + 드롭된 에피소드 목록 ``.dropped``.
+
+    ``from``/``to`` 는 전역 행 index(에피소드 표의 ``dataset_from_index``/``to``),
+    ``t_on_abs``/``t_last_abs`` 는 ``from + 상대 index`` 다.
+    """
+
+    def __init__(self, *args, dropped=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.dropped: list[int] = list(dropped or [])
+
+
+def motion_table(dataset: LeRobotDataset, episodes: list[int] | None = None) -> MotionTable:
+    """에피소드별 (from, to, 출발 시각, 마지막 동작 시각). ``odometry_table`` 과 같은 parquet 1회 패스.
+
+    동작이 없는 에피소드(시연이 아닌 녹화 사고)는 **표에서 드롭**하고 warning 을 남긴다 --
+    반환값의 ``.dropped`` 에 목록이 있다. 표에 없는 에피소드는 ``_frame_indices`` 가 프레임을
+    아예 만들지 않으므로 학습에서 완전히 빠진다.
+
+    parquet 의 (from, to) 가 메타 에피소드 표와 어긋나면 ``SystemExit`` -- 트림 경계와
+    progress 조회가 전역 index 로 돌아가므로 이 둘이 어긋나면 전부 조용히 틀린다.
+    """
+    files = sorted(glob.glob(str(Path(dataset.root) / "data" / "**" / "*.parquet"), recursive=True))
+    df = pd.concat([pd.read_parquet(f, columns=["index", "episode_index", "frame_index",
+                                                STATE_KEY, ACTION_KEY]) for f in files])
+    df = df.sort_values(["episode_index", "frame_index"])
+    rows = _episode_rows(dataset).set_index("episode_index")
+    keep = ({int(e) for e in episodes} if episodes is not None
+            else {int(e) for e in rows.index})
+
+    out: dict[int, tuple[int, int, int, int]] = {}
+    dropped: list[int] = []
+    for ep, g in df.groupby("episode_index"):
+        ep = int(ep)
+        if ep not in keep:
+            continue
+        S = np.stack(g[STATE_KEY].to_numpy()).astype(np.float64)
+        A = np.stack(g[ACTION_KEY].to_numpy()).astype(np.float64)
+        # 라벨에 필요한 것: state 의 팔 12관절(ARM, 최대 색인 12 → 13칸 이상)과 **action** 의
+        # 베이스 열 14:16. state 가 14D 인 데이터셋(베이스 칸 없이 녹화된 새 task06)은 그대로
+        # 쓸 수 있다 -- 베이스 동작은 action 에서 읽는다. 열이 더 좁으면 조용히 **다른 관절**을
+        # 베이스로 읽게 되므로 거기서 멈춘다.
+        if S.shape[1] <= max(ARM) or A.shape[1] < 16:
+            raise SystemExit(
+                f"{dataset.repo_id}: trim_idle/progress 에 필요한 열이 없다 "
+                f"(state {S.shape[1]}D -- 팔 12관절에 {max(ARM) + 1}칸 필요, "
+                f"action {A.shape[1]}D -- 베이스 열 14:16 필요)")
+        gi = g["index"].to_numpy().astype(np.int64)
+        frm, to = int(gi.min()), int(gi.max()) + 1
+        if to - frm != len(gi):
+            raise SystemExit(f"{dataset.repo_id} ep{ep}: 전역 index 가 연속이 아니다 "
+                             f"({frm}..{to}, {len(gi)} 행)")
+        if ep in rows.index:
+            e_frm = int(rows.loc[ep, "dataset_from_index"])
+            e_to = int(rows.loc[ep, "dataset_to_index"])
+            if (frm, to) != (e_frm, e_to):
+                raise SystemExit(
+                    f"{dataset.repo_id} ep{ep}: parquet 범위 ({frm}, {to}) 가 에피소드 표 "
+                    f"({e_frm}, {e_to}) 와 다르다")
+        t_on, t_last = motion_bounds(S, A)
+        if t_on >= len(S) or t_last - t_on < 1:
+            dropped.append(ep)
+            continue
+        out[ep] = (frm, to, frm + t_on, frm + t_last)
+
+    if dropped:
+        logging.warning(
+            f"{dataset.repo_id}: 무동작 에피소드 {len(dropped)}개 (동작 라벨 없음, **이 "
+            f"데이터셋 전체 기준**) -- {dropped}. 매니페스트가 고른 것만 실제로 드롭된다")
+    if not out:
+        raise SystemExit(f"{dataset.repo_id}: 동작이 있는 에피소드가 하나도 없다")
+    return MotionTable(out, dropped=dropped)
+
+
 def apply_base_state(state: torch.Tensor, mode: str, odom=None) -> torch.Tensor:
-    """Rewrite the base slots of one state vector for ``mode``; ``odom`` is (dist, heading)."""
+    """Rewrite the base slots of one state vector for ``mode``; ``odom`` is (dist, heading).
+
+    ``"zero"`` 는 **14D state 를 16D 로 0 패딩**하는 일도 한다. 로봇이 지금
+    ``include_base_in_state=false`` 로 녹화해 베이스 칸이 아예 없는 데이터셋(새 task06,
+    codebase v3.0)이 생겼는데, zero 모드의 뜻이 「그 두 칸은 0」 이므로 패딩이 곧 정답이다.
+    학습(``ConcatLeRobotDataset``)과 채점(``eval_rollout``·``closedloop_act``)이 이 함수를
+    같이 쓰므로 한 곳만 고치면 된다.
+    """
     if mode == "vel":
         return state
+    if state.shape[-1] < 16:
+        if mode != "zero":
+            raise ValueError(
+                f"base_state={mode!r} 는 16D state 가 필요하다 (받은 것 {state.shape[-1]}D). "
+                f"베이스 칸 없이 녹화된 데이터셋은 base_state='zero' 만 쓸 수 있다")
+        pad = torch.zeros(*state.shape[:-1], 16 - state.shape[-1], dtype=state.dtype)
+        state = torch.cat([state, pad], dim=-1)
     state = state.clone()
     if mode == "zero":
         state[..., BASE] = 0.0
@@ -265,6 +437,34 @@ def _base_action_stats(stats: dict, mode: str, values: np.ndarray | None) -> dic
     return out
 
 
+def _pad_state_stats(stats: dict, label: str, n: int = 16) -> dict:
+    """14D ``observation.state`` 통계를 ``n`` 차원으로 0 패딩한다 (``base_state="zero"`` 전용).
+
+    베이스 칸 없이 녹화된 데이터셋을 16D 합본에 섞을 때 쓴다. 샘플 쪽은
+    ``apply_base_state`` 가 0 을 채우므로 그 채널의 값은 상수 0 이고, 따라서
+    mean/std/min/max 가 모두 0 이다 -- ``_base_state_stats`` 의 zero 모드와 **같은 값**이다.
+    ``q*`` 도 상수 0 의 분위수라 0 이다 (zero 모드가 q* 를 손대지 않는 것은 그쪽 입력이
+    16D 라 이미 베이스 칸이 있기 때문이고, 여기선 칸 자체를 새로 만든다).
+    """
+    if STATE_KEY not in stats:
+        return stats
+    st = stats[STATE_KEY]
+    arr0 = np.asarray(st.get("mean", []))
+    if not arr0.ndim or arr0.shape[-1] >= n:
+        return stats
+    out = copy.deepcopy(stats)
+    st = out[STATE_KEY]
+    for name, value in list(st.items()):
+        if name == "count":
+            continue
+        arr = np.asarray(value, dtype=np.float64)
+        if arr.ndim and arr.shape[-1] < n:
+            pad = np.zeros(arr.shape[:-1] + (n - arr.shape[-1],), dtype=arr.dtype)
+            st[name] = np.concatenate([arr, pad], axis=-1)
+    logging.info(f"{label}: observation.state 통계 {int(arr0.shape[-1])}D → {n}D 0 패딩 (base_state=zero)")
+    return out
+
+
 def _base_state_stats(stats: dict, mode: str, values: np.ndarray | None) -> dict:
     """Stats for the replaced base slots, so normalization matches what the model sees."""
     if mode == "vel" or STATE_KEY not in stats:
@@ -299,29 +499,40 @@ def apply_task_onehot(state: torch.Tensor, onehot: tuple[int, int] | None) -> to
     return torch.cat([state, extra], dim=-1)
 
 
-def _task_onehot_meta(meta, k: int):
-    """원-핫 칸의 통계(평균 0·표준편차 1 → 정규화 후에도 0/1)와 feature 모양을 늘린다.
+def _extend_feature_meta(meta, key: str, names: list[str], fill: dict):
+    """``meta`` 의 feature ``key`` 에 칸을 덧붙이고 그 칸의 통계를 ``fill`` 로 채운다.
 
+    원-핫(state +K)과 진행도(action +1)가 이 한 함수를 쓴다. 정책 입출력 차원은
+    ``factory.py:390-406`` 이 ``meta.info`` 에서 잡으므로 여기서 늘린 모양이 그대로 모델이 된다.
+
+    ``fill`` 에 없는 통계 이름은 ``q*`` 면 0.5, 그 밖이면 0.0 으로 둔다.
     ``meta.info["features"]`` 는 datasets[0] 과 공유되는 dict 라 깊은 복사 후 고친다.
     """
+    k = len(names)
     info = copy.deepcopy(meta.info)
-    ft = info["features"][STATE_KEY]
+    ft = info["features"][key]
     n = int(ft["shape"][0])
     ft["shape"] = [n + k]
-    names = ft.get("names")
-    if isinstance(names, list):
-        ft["names"] = list(names) + [f"task_onehot_{j}" for j in range(k)]
+    old = ft.get("names")
+    if isinstance(old, list):
+        ft["names"] = list(old) + list(names)
     meta.info = info
-    st = dict(meta.stats[STATE_KEY])
-    fill = {"mean": 0.0, "std": 1.0, "min": 0.0, "max": 1.0}
-    for key, val in st.items():
+    st = dict(meta.stats[key])
+    for name, val in st.items():
         arr = np.asarray(val)
         if arr.ndim and arr.shape[-1] == n:
-            pad = np.full(arr.shape[:-1] + (k,), fill.get(key, 0.0 if not key.startswith("q") else 0.5),
+            pad = np.full(arr.shape[:-1] + (k,),
+                          fill.get(name, 0.5 if name.startswith("q") else 0.0),
                           dtype=arr.dtype)
-            st[key] = np.concatenate([arr, pad], axis=-1)
-    meta.stats = {**meta.stats, STATE_KEY: st}
+            st[name] = np.concatenate([arr, pad], axis=-1)
+    meta.stats = {**meta.stats, key: st}
     return meta
+
+
+def _task_onehot_meta(meta, k: int):
+    """원-핫 칸의 통계(평균 0·표준편차 1 → 정규화 후에도 0/1)와 feature 모양을 늘린다."""
+    return _extend_feature_meta(meta, STATE_KEY,
+                                [f"task_onehot_{j}" for j in range(k)], ONEHOT_FILL)
 
 
 def _pop_arg(name: str, default: str | None = None) -> str:
@@ -452,17 +663,55 @@ def _episode_rows(dataset: LeRobotDataset) -> pd.DataFrame:
     return pd.concat([pd.read_parquet(f) for f in files], ignore_index=True)
 
 
-def _frame_indices(dataset: LeRobotDataset, episodes: list[int] | None) -> np.ndarray | None:
-    """Global row indices belonging to ``episodes``; ``None`` means the whole dataset."""
-    if episodes is None:
+def _frame_indices(dataset: LeRobotDataset, episodes: list[int] | None,
+                   bounds: MotionTable | None = None, trim: bool = False) -> np.ndarray | None:
+    """Global row indices belonging to ``episodes``; ``None`` means the whole dataset.
+
+    ``bounds`` (``motion_table`` 출력) 를 주면 **표에 없는 에피소드는 빠진다** -- 무동작
+    에피소드 드롭이 여기서 실현된다. ``trim=True`` 면 각 에피소드가
+    ``[max(from, t_on − TRIM_LEAD), to)`` 로 줄어든다.
+
+    프레임 서브셋은 이 함수가 만드는 ``index_maps`` 가 전부 결정한다
+    (``lengths``·``offsets``·``num_frames``·``sample_weights``·``_get_with_retry``).
+    ``episodes`` 와 ``bounds`` 가 모두 ``None`` 일 때만 ``None`` 을 돌려주므로, 플래그가 없는
+    기존 경로의 동작은 그대로다.
+    """
+    if episodes is None and bounds is None:
         return None
     rows = _episode_rows(dataset).set_index("episode_index")
-    keep = rows.loc[sorted(set(episodes) & set(rows.index))]
-    spans = [
-        np.arange(int(a), int(b), dtype=np.int64)
-        for a, b in zip(keep["dataset_from_index"], keep["dataset_to_index"], strict=True)
-    ]
+    keep_eps = sorted(set(episodes) & set(rows.index)) if episodes is not None else sorted(rows.index)
+    if bounds is not None:
+        keep_eps = [e for e in keep_eps if int(e) in bounds]
+    keep = rows.loc[keep_eps]
+    spans = []
+    for ep, a, b in zip(keep_eps, keep["dataset_from_index"], keep["dataset_to_index"], strict=True):
+        a, b = int(a), int(b)
+        if trim and bounds is not None:
+            a = max(a, int(bounds[int(ep)][2]) - TRIM_LEAD)
+        spans.append(np.arange(a, b, dtype=np.int64))
     return np.concatenate(spans) if spans else np.empty(0, dtype=np.int64)
+
+
+def progress_values(t: int, k: int, span: tuple[int, int, int, int],
+                    start: float = 0.0) -> np.ndarray:
+    """프레임 ``t`` 에서 시작하는 길이 ``k`` 청크의 진행도 ``p ∈ [start, 1]``.
+
+    ``span`` = ``(from, to, t_on_abs, t_last_abs)`` (``motion_table`` 한 항목). 청크 인덱스는
+    lerobot 과 **같은 규칙**으로 에피소드 끝(``to-1``)에 클램프하므로, 패딩 칸은
+    ``to-1 ≥ t_last`` 라 자동으로 1 이 된다 -- 「끝에 도달했으면 완료」 가 그대로 감독된다.
+
+    ``start`` (매니페스트 ``progress_start``) 는 **이 에피소드 집합이 전체 단계의 중간부터
+    시작한다**는 뜻이다: ``p = start + (1 − start)·raw_p``. 한 repo 안에 「단계 전체」 와
+    「단계 뒷부분만」 이 섞여 있을 때(새 task06 의 task_index 0 / 1) 같은 장면이 두 라벨을
+    갖는 충돌을 막는다 -- 뒷부분만 녹화된 항목은 p 가 0 이 아니라 그 지점의 비율에서 출발한다.
+
+    순수 함수로 떼어 둔 이유: ``data_audit`` 이 영상 디코딩 없이 수천 프레임의 p 분포를
+    확인할 때 ``__getitem__`` 과 같은 식을 써야 한다.
+    """
+    frm, to, t_on, t_last = (int(x) for x in span)
+    tk = np.minimum(t + np.arange(k, dtype=np.int64), to - 1)
+    raw = np.clip((tk - t_on) / max(t_last - t_on, 1), 0.0, 1.0)
+    return float(start) + (1.0 - float(start)) * raw
 
 
 def _flat_floats(value) -> np.ndarray:
@@ -552,8 +801,13 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         base_modes: list[str] | None = None,
         action_modes: list[str] | None = None,
         onehots: list | None = None,
+        flags: list[dict] | None = None,
+        progress_starts: list[float] | None = None,
     ):
         self.datasets = datasets
+        self.flags = flags or [{} for _ in datasets]
+        self.progress_starts = (list(progress_starts) if progress_starts
+                                else [0.0] * len(datasets))
         self.onehots = onehots or [None] * len(datasets)
         self.base_modes = base_modes or ["vel"] * len(datasets)
         self.action_modes = action_modes or ["vel"] * len(datasets)
@@ -568,8 +822,46 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         self.scales = scales or [None] * len(datasets)
         self.episode_sets = episode_sets or [None] * len(datasets)
 
+        # 동작 라벨 표는 trim_idle·progress 중 하나라도 켜졌을 때만 만든다 (parquet 1회 패스).
+        # 표에서 드롭된 에피소드는 episode_sets 에서도 뺀다 -- 그래야 num_episodes·
+        # _subset_stats·_concat_episodes 가 자동으로 같은 집합을 본다.
+        # ``dropped`` 는 **데이터셋 index 로 정렬된 리스트**다 -- 같은 repo_id 를 두 항목으로
+        # 나눠 넣는 경우(progress_start) repo_id 키로는 서로 덮어쓴다.
+        self.bounds: list[MotionTable | None] = []
+        self.dropped: list[list[int]] = []
+        self.untrimmed: list[int | None] = []
+        cache: dict[str, MotionTable] = {}
+        for i, d in enumerate(datasets):
+            f = self.flags[i]
+            if not (f.get("trim_idle") or f.get("progress")):
+                self.bounds.append(None)
+                self.untrimmed.append(None)
+                self.dropped.append([])
+                continue
+            # 같은 root 를 두 항목으로 나눠 넣을 수 있으므로 parquet 패스를 root 로 캐시한다.
+            # 라벨은 에피소드마다 독립이라 전체 표를 한 번 만들고 항목별로 걸러도 같다.
+            key = str(Path(d.root).resolve())
+            if key not in cache:
+                cache[key] = motion_table(d, None)
+            full = cache[key]
+            eps = self.episode_sets[i]
+            if eps is None:
+                table = MotionTable(full, dropped=full.dropped)
+            else:
+                want = {int(e) for e in eps}
+                table = MotionTable({e: v for e, v in full.items() if e in want},
+                                    dropped=[e for e in full.dropped if e in want])
+                if not table:
+                    raise SystemExit(f"{d.repo_id}: 고른 에피소드에 동작이 있는 것이 없다")
+            self.bounds.append(table)
+            self.untrimmed.append(int(sum(int(to) - int(frm) for frm, to, _, _ in table.values())))
+            self.dropped.append(list(table.dropped))
+            self.episode_sets[i] = sorted(table)
+
         self.index_maps = [
-            _frame_indices(d, eps) for d, eps in zip(datasets, self.episode_sets, strict=True)
+            _frame_indices(d, eps, b, bool(f.get("trim_idle")))
+            for d, eps, b, f in zip(datasets, self.episode_sets, self.bounds, self.flags,
+                                    strict=True)
         ]
         self.lengths = [len(m) if m is not None else len(d)
                         for m, d in zip(self.index_maps, datasets, strict=True)]
@@ -615,6 +907,9 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                 st = _remap_stats(st, p)
             if self.scales[i] is not None:
                 st = _scale_stats(st, self.scales[i])
+            if self.base_modes[i] == "zero":
+                # 베이스 칸 없이 녹화된 14D state 를 16D 로 맞춘다 (no-op when already 16D).
+                st = _pad_state_stats(st, d.repo_id)
             rows = self.index_maps[i] if self.index_maps[i] is not None else slice(None)
             if self.base_modes[i] == "odom":
                 st = _base_state_stats(st, "odom", self.odom[i][rows])
@@ -634,6 +929,8 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         meta.episodes = self._concat_episodes()
         if self.onehots[0]:
             meta = _task_onehot_meta(meta, int(self.onehots[0][1]))
+        if self.flags[0].get("progress"):
+            meta = _extend_feature_meta(meta, ACTION_KEY, ["progress"], PROGRESS_FILL)
         return meta
 
     def _concat_episodes(self):
@@ -655,8 +952,16 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                 # Selected episodes are laid out back to back in the compacted index space,
                 # so their spans are the running sum of their own lengths -- the original
                 # from/to values no longer apply once episodes are dropped.
-                lengths = [t - f for f, t in zip(ep["dataset_from_index"], ep["dataset_to_index"],
-                                                 strict=True)]
+                b = self.bounds[i]
+                if b is not None and self.flags[i].get("trim_idle"):
+                    # 트림된 길이를 써야 한다. 안 그러면 이 표의 span 이 index_maps 와
+                    # 어긋나 EpisodeAwareSampler 가 다른 프레임을 가리킨다.
+                    lengths = [int(t) - max(int(f), int(b[int(e)][2]) - TRIM_LEAD)
+                               for e, f, t in zip(ep["episode_index"], ep["dataset_from_index"],
+                                                  ep["dataset_to_index"], strict=True)]
+                else:
+                    lengths = [t - f for f, t in zip(ep["dataset_from_index"],
+                                                     ep["dataset_to_index"], strict=True)]
                 starts = np.cumsum([0] + lengths[:-1]) + offset
                 ep = ep.remove_columns(["dataset_from_index", "dataset_to_index"])
                 ep = ep.add_column("dataset_from_index", [int(x) for x in starts])
@@ -721,6 +1026,23 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                 item[ACTION_KEY], amode, rows, float(self.datasets[ds_idx].meta.fps))
         if self.onehots[ds_idx] and STATE_KEY in item:
             item[STATE_KEY] = apply_task_onehot(item[STATE_KEY], self.onehots[ds_idx])
+
+        # ── 데이터 플래그는 **맨 마지막**이다. perm·scale·base_action 이 모두 16 레이아웃을
+        # 가정하므로 17번째 칸은 그 뒤에 붙어야 한다.
+        flags = self.flags[ds_idx]
+        if flags.get("pad_hold") and f"{ACTION_KEY}_is_pad" in item:
+            # 키는 남긴다 -- 손실(modeling_act.py:143)과 VAE 마스크(:427)가 키로 색인한다.
+            # 값은 lerobot 이 이미 마지막 action 으로 클램프해 뒀으므로(lerobot_dataset.py:916)
+            # 마스크만 풀면 「머물러라」 가 감독된다.
+            item[f"{ACTION_KEY}_is_pad"] = torch.zeros_like(item[f"{ACTION_KEY}_is_pad"])
+        if flags.get("progress") and ACTION_KEY in item:
+            span = self.bounds[ds_idx][int(item["episode_index"])]
+            act = item[ACTION_KEY]
+            k = act.shape[0] if act.ndim > 1 else 1
+            p = progress_values(int(item["index"]), k, span, self.progress_starts[ds_idx])
+            col = torch.as_tensor(p, dtype=act.dtype)
+            item[ACTION_KEY] = (torch.cat([act, col.unsqueeze(-1)], dim=-1) if act.ndim > 1
+                                else torch.cat([act, col[:1]], dim=-1))
         return item
 
     def _get_with_retry(self, ds_idx: int, local: int, attempts: int = 12):
@@ -832,7 +1154,37 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         base_modes.append(mode)
         action_modes.append(amode)
 
-    _check_compatible(datasets, perms)
+    _check_compatible(datasets, perms, base_modes)
+
+    # ── 재학습 데이터 플래그 (§1.1). 11항목 전부 같아야 하고, 열을 섞는 옵션과는 못 쓴다.
+    flags = [{k: bool(e.get(k, False)) for k in DATA_FLAGS} for e in entries]
+    any_flag = any(any(f.values()) for f in flags)
+    if any_flag:
+        odd = [entries[i]["repo_id"] for i, f in enumerate(flags) if f != flags[0]]
+        if odd:
+            raise SystemExit(
+                f"{list(DATA_FLAGS)} 는 모든 항목에 같은 값으로 있어야 한다. "
+                f"첫 항목 {flags[0]} 와 다른 항목: {odd}")
+        if flags[0]["trim_idle"] or flags[0]["progress"]:
+            for entry in entries:
+                for key in ("action_perm", "state_perm", "state_select", "layout", "scale"):
+                    if entry.get(key) is not None:
+                        raise SystemExit(
+                            f"{entry['repo_id']}: trim_idle/progress 는 {key!r} 와 함께 쓸 수 "
+                            f"없다. motion_bounds 가 원 열(ARM, action[14:16]) 기준이라 열을 "
+                            f"섞으면 동작 라벨이 조용히 어긋난다")
+
+    # ``progress_start``: 항목마다 달라도 된다 (한 repo 를 「전체 과제」/「뒷부분만」 두 항목으로
+    # 나눠 넣는 경우). progress 가 꺼져 있으면 쓰이지 않으므로 경고만 한다.
+    progress_starts = []
+    for entry in entries:
+        v = float(entry.get("progress_start") or 0.0)
+        if not 0.0 <= v < 1.0:
+            raise SystemExit(f"{entry['repo_id']}: progress_start 는 0 ≤ v < 1 이어야 한다 (받은 값 {v})")
+        if v and not flags[0]["progress"]:
+            logging.warning(f"{entry['repo_id']}: progress_start={v} 는 progress 플래그가 꺼져 있어 무시된다")
+        progress_starts.append(v)
+
     onehots = [entry.get("task_onehot") for entry in entries]
     if any(onehots):
         ks = {int(o[1]) for o in onehots if o}
@@ -843,7 +1195,9 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                 raise SystemExit(f"task_onehot {o}: 색인이 범위 밖")
     concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks,
                                   base_modes, action_modes,
-                                  onehots if any(onehots) else None)
+                                  onehots if any(onehots) else None,
+                                  flags if any_flag else None,
+                                  progress_starts if any(progress_starts) else None)
     for i, (entry, perm) in enumerate(zip(entries, perms, strict=True)):
         eps = episode_sets[i]
         n_ep = len(eps) if eps is not None else datasets[i].num_episodes
@@ -873,21 +1227,48 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += f"  [base_action={action_modes[i]}]"
         if eps is not None:
             note += f"  [{datasets[i].num_episodes - n_ep} ep filtered out]"
+        f = concat.flags[i]
+        if f.get("trim_idle"):
+            cut = int(concat.untrimmed[i]) - int(concat.lengths[i])
+            note += f"  [trim_idle −{cut:,} frames]"
+        drops = concat.dropped[i]
+        if drops:
+            note += f"  [{len(drops)} ep 드롭 {drops}]"
+        if f.get("pad_hold"):
+            note += "  [pad_hold]"
+        if f.get("progress"):
+            note += "  [progress → action 17D]"
+            if progress_starts[i]:
+                note += f"  [progress_start={progress_starts[i]:g}]"
         logging.info(
             f"  {entry['repo_id']:<60} {n_ep:>6} ep {concat.lengths[i]:>9,} frames{note}"
         )
     logging.info(f"  {'TOTAL':<60} {concat.num_episodes:>6} ep {concat.num_frames:>9,} frames")
+    if any_flag:
+        want = 16 + int(flags[0]["progress"])
+        got = int(concat.meta.info["features"][ACTION_KEY]["shape"][0])
+        assert got == want, f"action feature 가 {got}D 다 ({want}D 여야 한다)"
     return concat
 
 
-def _check_compatible(datasets: list[LeRobotDataset], maps: list[dict | None]) -> None:
+def _check_compatible(datasets: list[LeRobotDataset], maps: list[dict | None],
+                      base_modes: list[str] | None = None) -> None:
     """Fail loudly on the mismatches that would otherwise train silently-wrong models.
 
     Shapes are compared *after* the per-dataset column selection, since that is what the
     policy actually sees.
+
+    예외 하나: ``base_state="zero"`` 인 항목의 ``observation.state`` 는 베이스 두 칸이
+    없어도(14D) 받는다 -- ``apply_base_state`` 가 0 으로 패딩하고 ``_pad_state_stats`` 가
+    통계를 맞춘다. 그 두 칸은 zero 모드에서 어차피 0 이므로 정보 손실이 없다.
     """
     ref = datasets[0].meta
-    for ds, index_map in zip(datasets, maps, strict=True):
+    modes = base_modes or ["vel"] * len(datasets)
+    if int(ref.features[STATE_KEY]["shape"][0]) < 16 and "zero" in modes:
+        raise SystemExit(
+            f"{datasets[0].repo_id}: 매니페스트 **첫 항목**의 observation.state 가 16D 보다 작다. "
+            f"meta 의 feature 모양·names 는 첫 항목에서 가져오므로 16D 항목을 첫 번째로 둬라")
+    for ds, index_map, mode in zip(datasets, maps, modes, strict=True):
         if ds.meta.fps != ref.fps:
             raise SystemExit(f"{ds.repo_id}: fps {ds.meta.fps} != {ref.fps}")
         if sorted(ds.meta.camera_keys) != sorted(ref.camera_keys):
@@ -897,6 +1278,10 @@ def _check_compatible(datasets: list[LeRobotDataset], maps: list[dict | None]) -
             if index_map and key in index_map:
                 got = len(index_map[key])
             want = ref.features[key]["shape"][0]
+            if key == STATE_KEY and mode == "zero" and got < want and got >= 14:
+                logging.info(f"{ds.repo_id}: observation.state {got}D → base_state=zero 가 "
+                             f"{want}D 로 0 패딩한다")
+                continue
             if got != want:
                 raise SystemExit(
                     f"{ds.repo_id}: {key} shape ({got},) != ({want},)"

@@ -53,6 +53,19 @@ ARM = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
 MATCH = ARM + [6, 13]
 
 
+def _trained_progress(ckpt: Path) -> bool:
+    """체크포인트 옆 ``multi_manifest.json`` 이 ``progress`` 로 학습됐다고 하는가.
+
+    ``stage_start_check._trained_K`` 와 같은 부모 탐색 규칙. 사본이 없으면 False
+    (옛 체크포인트·배포 디렉터리) -- 그때는 아래 폭 검사를 건너뛴다.
+    """
+    for d in (ckpt, *ckpt.resolve().parents[:4]):
+        p = d / "multi_manifest.json"
+        if p.exists():
+            return bool(json.loads(p.read_text())[0].get("progress"))
+    return False
+
+
 def _remap(arr, key, index_map, scale):
     t = torch.as_tensor(arr)
     if index_map and key in index_map:
@@ -104,6 +117,9 @@ def run_variant(entry, ds, spans, chosen, st_all, act_all, std, policy, pre, pos
                 batch[tm.STATE_KEY] = state.unsqueeze(0).to(device)
                 # pre() 를 반드시 통과시킨다 -- predict_action_chunk 는 정규화를 안 한다.
                 chunk = post(policy.predict_action_chunk(pre(batch)))[0].float().cpu().numpy()
+                # progress 학습 모델은 17D 를 낸다. 여기는 실행열이 그대로 state 로 되먹임되므로
+                # (`s = exe[-1-lag]`) 자르지 않으면 state 가 17D → 원핫 뒤 28D 가 되어 깨진다.
+                chunk = chunk[:, :16]
                 queue = list(chunk[:exec_steps])
                 n_inf += 1
                 since = 0
@@ -163,6 +179,15 @@ def main():
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     cfg, policy, pre, post = _eo.load_policy(args.checkpoint, args.device)
+    # 「줬다」 가 아니라 「먹었다」: 매니페스트 사본이 progress 라고 하면 정책 출력이 실제로
+    # 17D 인지 확인한다. 어긋나면 위의 chunk[:, :16] 이 조용히 틀린 열을 자른다.
+    width = int(cfg.output_features[tm.ACTION_KEY].shape[0])
+    if _trained_progress(Path(args.checkpoint)):
+        if width != 17:
+            raise SystemExit(f"매니페스트 사본이 progress=true 인데 정책 action 폭이 {width} 다 (17 이어야 한다)")
+        print("progress 학습 모델: 청크 17번째 칸(p)을 버리고 16D 로 실행한다")
+    elif width != 16:
+        raise SystemExit(f"정책 action 폭이 {width} 인데 매니페스트 사본에 progress 표시가 없다")
     manifest = json.loads(Path(args.manifest).read_text())
     out = {"checkpoint": args.checkpoint, "perfect": args.perfect, "lag": args.lag, "start_offset": args.start_offset, "budget": args.budget, "clamp": args.clamp,
            "match_eps": args.match_eps, "chunk_size": cfg.chunk_size, "results": {}}

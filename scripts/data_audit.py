@@ -1,0 +1,262 @@
+#!/usr/bin/env python
+"""재학습 데이터 플래그가 **먹었는지** 를 학습 전에 숫자로 확인한다 (계획 §1.4-A).
+
+「줬다」 와 「먹었다」 는 다르다 -- 설정 인자가 에러 없이 무시되는 사고가 다섯 프로젝트에서
+되풀이됐다. 그래서 GPU 없이 ``ConcatLeRobotDataset`` 을 직접 만들어 구조 불변식을 본다.
+학습 프로세스 안에서 첫 배치를 뽑지 않는다 -- lerobot 의 워커 스폰 경고(``lerobot_dataset.py``
+:965-968)를 피하려고 여기서 미리 보는 것이 이 스크립트의 존재 이유다.
+
+**판정하는 것(구조 불변식)** -- 하나라도 어긋나면 비0 종료:
+  ② ``features[action].shape == [16 + progress]`` · ``stats[action]`` 의 16번째 칸이
+     ``PROGRESS_FILL`` 과 같음 · 16D 였던 action 통계 배열이 **전부** 17D 가 됐음 ·
+     state 차원이 ``16 + K`` 로 유지됨
+  ③ 샘플 ``action (chunk, 17)`` · ``action_is_pad`` 전부 False(pad_hold) · state ``(16+K,)``
+  ④ 데이터셋마다 ``index_map[0] − from == max(0, t_on − TRIM_LEAD)`` (트림 경계) ·
+     첫 샘플의 ``p[0] ≤ TRIM_LEAD/(t_last − t_on)`` 환산값
+  ⑤ 에피소드 끝 프레임의 p 가 청크 전체에서 1
+  ⑥ p 분포가 ``[progress_start, 1]`` 안에 있고 최소값 ≈ ``progress_start``
+  ⑦ ``pad_hold`` 가 꺼져 있으면 ``action_is_pad`` 에 True 가 **있어야** 한다 (기존 동작 보존)
+
+**출력만 하는 것(사람이 대조)**: 데이터셋별 트림 전/후 프레임·드롭 에피소드 목록·총 프레임·
+원 state/action 차원·항목별 ``progress_start``·p[0] 히스토그램. 총 프레임은 데이터셋이 바뀌면
+같이 바뀌므로 **하드코딩해 판정하지 않는다** -- 기대값이 있으면 ``--expect-frames`` 로 준다.
+
+사용::
+
+    uv run --no-sync python scripts/data_audit.py --manifest configs/datasets/all11_tr_hot_tph.json
+    uv run --no-sync python scripts/data_audit.py --manifest configs/datasets/all11_tr_hot.json
+    # 기대 총 프레임을 알고 있을 때만:
+    ... --expect-frames 465710
+"""
+import argparse
+import importlib.util
+import logging
+import sys
+import warnings
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import torch
+
+warnings.filterwarnings("ignore")
+
+_spec = importlib.util.spec_from_file_location(
+    "train_multi", Path(__file__).with_name("train_multi.py")
+)
+tm = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(tm)
+
+from lerobot.policies.act.configuration_act import ACTConfig  # noqa: E402
+
+FAILS: list[str] = []
+
+
+def check(ok: bool, label: str, detail: str = "") -> bool:
+    """합불 한 줄. 어긋나면 기록해 두고 끝에서 비0 종료한다."""
+    print(f"  {'PASS' if ok else 'FAIL'}  {label}" + (f"   {detail}" if detail else ""))
+    if not ok:
+        FAILS.append(f"{label}  {detail}")
+    return ok
+
+
+def build(manifest: str, chunk: int) -> tuple[list[dict], "tm.ConcatLeRobotDataset"]:
+    """``build_dataset`` 을 **그대로** 불러 만든다 -- 검증·로그·assert 를 같이 통과시키려고."""
+    entries = tm.load_manifest(manifest)
+    cfg = SimpleNamespace(
+        policy=ACTConfig(chunk_size=chunk, n_action_steps=chunk),
+        dataset=SimpleNamespace(image_transforms=SimpleNamespace(enable=False),
+                                video_backend="pyav"),
+    )
+    return entries, tm.build_dataset(cfg, entries)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--manifest", required=True)
+    ap.add_argument("--chunk", type=int, default=30, help="학습과 같은 chunk_size (M1 레시피 30)")
+    ap.add_argument("--samples", type=int, default=2000,
+                    help="p 분포를 볼 프레임 수 (영상 디코딩 없이 순수 함수로 계산한다)")
+    ap.add_argument("--expect-frames", type=int, default=None,
+                    help="총 프레임 기대값. 주면 판정에 쓴다 (안 주면 출력만)")
+    args = ap.parse_args()
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    entries, ds = build(args.manifest, args.chunk)
+    flags = ds.flags[0]
+    prog = bool(flags.get("progress"))
+    trim = bool(flags.get("trim_idle"))
+    hold = bool(flags.get("pad_hold"))
+    K = int(ds.onehots[0][1]) if ds.onehots[0] else 0
+    print(f"\n매니페스트 {args.manifest}  항목 {len(entries)}개  chunk {args.chunk}")
+    print(f"플래그  trim_idle={trim}  pad_hold={hold}  progress={prog}  task_onehot K={K or '없음'}")
+
+    # ── ① 프레임 수 (출력, 그리고 --expect-frames 를 줬을 때만 판정) ──────────────
+    print("\n① 프레임 수 / 원 차원 / 드롭")
+    hdr = (f"  {'repo_id':<58} {'state':>5} {'act':>4} {'ep':>4} "
+           f"{'원본':>9} {'드롭후':>9} {'트림후':>9} {'−트림':>8} {'드롭ep':>6}  p_start")
+    print(hdr)
+    n14 = 0
+    total_raw = total_before = total_dropped = 0
+    for i, e in enumerate(entries):
+        d = ds.datasets[i]
+        s_dim = int(d.meta.features[tm.STATE_KEY]["shape"][0])
+        a_dim = int(d.meta.features[tm.ACTION_KEY]["shape"][0])
+        n14 += int(s_dim < 16)
+        before = int(ds.untrimmed[i] if ds.untrimmed[i] is not None else ds.lengths[i])
+        drops = ds.dropped[i]
+        d_frames = 0
+        if drops:
+            rows = tm._episode_rows(d).set_index("episode_index")
+            d_frames = int(sum(int(rows.loc[ep, "dataset_to_index"])
+                               - int(rows.loc[ep, "dataset_from_index"]) for ep in drops))
+        total_raw += before + d_frames
+        total_before += before
+        total_dropped += d_frames
+        cut = before - int(ds.lengths[i])
+        print(f"  {e['repo_id']:<58} {s_dim:>5} {a_dim:>4} {len(ds.episode_sets[i] or []):>4} "
+              f"{before + d_frames:>9,} {before:>9,} {ds.lengths[i]:>9,} {cut:>8,} {len(drops):>6}  "
+              f"{ds.progress_starts[i]:g}" + (f"   드롭={drops} (−{d_frames} frames)" if drops else ""))
+    print(f"  {'TOTAL':<58} {'':>5} {'':>4} {ds.num_episodes:>4} "
+          f"{total_raw:>9,} {total_before:>9,} {ds.num_frames:>9,} "
+          f"{total_before - ds.num_frames:>8,} {sum(len(x) for x in ds.dropped):>6}")
+    print(f"  내역: 원본 {total_raw:,} − 무동작 ep 드롭 {total_dropped:,} "
+          f"− 트림 {total_before - ds.num_frames:,} = {ds.num_frames:,}")
+    print(f"  state 원 차원이 16D 가 아닌 데이터셋: {n14}개"
+          + (" → base_state=zero 가 16D 로 0 패딩함" if n14 else ""))
+    print("  드롭 요약: " + str({e["repo_id"].split("/")[1][:6]: ds.dropped[i]
+                                for i, e in enumerate(entries) if ds.dropped[i]}))
+    if args.expect_frames is not None:
+        check(ds.num_frames == args.expect_frames, "총 프레임 == --expect-frames",
+              f"{ds.num_frames:,} vs {args.expect_frames:,}")
+
+    # ── ② feature 모양·통계 ────────────────────────────────────────────────────
+    print("\n② feature 모양 · 정규화 통계")
+    feats = ds.meta.info["features"]
+    a_shape = list(feats[tm.ACTION_KEY]["shape"])
+    s_shape = list(feats[tm.STATE_KEY]["shape"])
+    check(a_shape == [16 + int(prog)], f"features[action].shape == [{16 + int(prog)}]", f"{a_shape}")
+    check(s_shape == [16 + K], f"features[state].shape == [{16 + K}]", f"{s_shape}")
+    a_names = feats[tm.ACTION_KEY].get("names")
+    if prog and isinstance(a_names, list):
+        check(a_names[-1] == "progress", "action names 끝이 'progress'", f"{a_names[-1]}")
+    st = ds.meta.stats[tm.ACTION_KEY]
+    if prog:
+        bad = [k for k, v in st.items()
+               if k != "count" and np.asarray(v).ndim and np.asarray(v).shape[-1] != 17]
+        check(not bad, "16D 였던 action 통계가 전부 17D", f"어긋난 키 {bad}" if bad else "")
+        for key, want in tm.PROGRESS_FILL.items():
+            if key not in st:
+                continue
+            got = float(np.asarray(st[key]).ravel()[16])
+            check(abs(got - want) < 1e-6, f"stats[action].{key}[16] == {want}", f"{got:.8f}")
+    else:
+        check(all(np.asarray(v).shape[-1] == 16 for k, v in st.items()
+                  if k != "count" and np.asarray(v).ndim),
+              "action 통계가 16D (progress 꺼짐)")
+
+    # ── ③ 실제 샘플 ────────────────────────────────────────────────────────────
+    print("\n③ 샘플 (영상 디코딩 -- 데이터셋마다 첫 프레임과 끝 프레임)")
+    probe = []
+    for i in range(len(entries)):
+        base = int(ds.offsets[i])
+        probe += [(i, base, "first"), (i, base + ds.lengths[i] - 1, "last")]
+    item0 = ds[probe[0][1]]
+    act = item0[tm.ACTION_KEY]
+    check(tuple(act.shape) == (args.chunk, 16 + int(prog)),
+          f"샘플 action shape == ({args.chunk}, {16 + int(prog)})", f"{tuple(act.shape)}")
+    check(tuple(item0[tm.STATE_KEY].shape) == (16 + K,),
+          f"샘플 state shape == ({16 + K},)", f"{tuple(item0[tm.STATE_KEY].shape)}")
+
+    pads = {}
+    for i, idx, which in probe:
+        it = ds[idx]
+        pads[(i, which)] = bool(it[f"{tm.ACTION_KEY}_is_pad"].any())
+        if which == "last" and prog:
+            p = it[tm.ACTION_KEY][:, 16].numpy()
+            if not np.allclose(p, 1.0, atol=1e-6):
+                FAILS.append(f"⑤ ds{i} 끝 프레임 p != 1 ({p.min():.4f}..{p.max():.4f})")
+    if hold:
+        check(not any(pads.values()), "action_is_pad 전부 False (pad_hold 먹었다)",
+              f"True 인 곳 {[k for k, v in pads.items() if v]}")
+    else:
+        check(any(pads.values()), "action_is_pad 에 True 가 있다 (기존 동작 보존)",
+              f"True 인 곳 {[k for k, v in pads.items() if v]}")
+    if prog:
+        check(not [f for f in FAILS if f.startswith('⑤')],
+              "⑤ 에피소드 끝 프레임의 p 가 청크 전체에서 1")
+
+    # ── ④ 트림 경계 ────────────────────────────────────────────────────────────
+    if trim or prog:
+        print("\n④ 트림 경계 (index_map[0] − from == max(0, t_on − TRIM_LEAD))")
+        bad = []
+        for i in range(len(entries)):
+            b = ds.bounds[i]
+            ep0 = sorted(b)[0]
+            frm, to, t_on, t_last = b[ep0]
+            got = int(ds.index_maps[i][0])
+            want = max(frm, t_on - tm.TRIM_LEAD) if trim else frm
+            if got != want:
+                bad.append((entries[i]["repo_id"], ep0, got, want))
+            if i == 0:
+                lead = got - frm
+                p0 = tm.progress_values(got, args.chunk, b[ep0], ds.progress_starts[i])[0]
+                s = ds.progress_starts[i]
+                cap = s + (1 - s) * max(0.0, (got - t_on)) / max(t_last - t_on, 1)
+                print(f"    ds0 ep{ep0}: from={frm} t_on={t_on} t_last={t_last} "
+                      f"index_map[0]={got} (lead {lead})  p[0]={p0:.4f} (상한 {cap:.4f})")
+        check(not bad, "모든 데이터셋의 트림 경계가 t_on − 10", f"어긋남 {bad}" if bad else "")
+
+    # ── ⑥ p 분포 (영상 디코딩 없이 순수 함수로) ──────────────────────────────────
+    if prog:
+        print(f"\n⑥ p 분포 ({args.samples} 프레임, progress_values 직접 호출 -- 디코딩 없음)")
+        rng = np.random.default_rng(0)
+        bad_range, first, per_ds = [], [], []
+        for i in range(len(entries)):
+            b = ds.bounds[i]
+            eps = sorted(b)
+            s = ds.progress_starts[i]
+            n = max(1, args.samples // len(entries))
+            mine: list[float] = []
+            for _ in range(n):
+                ep = int(rng.choice(eps))
+                frm, to, t_on, t_last = b[ep]
+                lo = max(frm, t_on - tm.TRIM_LEAD) if trim else frm
+                t = int(rng.integers(lo, to))
+                p = tm.progress_values(t, args.chunk, b[ep], s)
+                first.append(float(p[0]))
+                mine.append(float(p[0]))
+                if p.min() < s - 1e-9 or p.max() > 1 + 1e-9 or np.any(np.diff(p) < -1e-9):
+                    bad_range.append((i, ep, t, float(p.min()), float(p.max())))
+            per_ds.append((i, s, float(np.min(mine)), float(np.median(mine)), float(np.max(mine))))
+        print(f"    {'항목':<4} {'p_start':>8} {'p[0] min':>9} {'median':>8} {'max':>6}  repo_id")
+        for i, s, mn, md, mx in per_ds:
+            flag = "" if abs(mn - s) < 0.05 else "   ← p_start 와 어긋남"
+            print(f"    {i:<4} {s:>8g} {mn:>9.4f} {md:>8.4f} {mx:>6.4f}  "
+                  f"{entries[i]['repo_id']}{flag}")
+        off = [(entries[i]['repo_id'], s, mn) for i, s, mn, _, _ in per_ds if abs(mn - s) >= 0.05]
+        check(not off, "항목마다 p[0] 최소값 ≈ 그 항목의 progress_start", f"어긋남 {off}" if off else "")
+        fa = np.array(first)
+        hist, edges = np.histogram(fa, bins=10, range=(0.0, 1.0))
+        print("    p[0] 히스토그램 " + " ".join(
+            f"[{edges[j]:.1f},{edges[j+1]:.1f})={hist[j]}" for j in range(10)))
+        print(f"    p[0] min {fa.min():.4f}  median {np.median(fa):.4f}  max {fa.max():.4f}  "
+              f"==0 비율 {np.mean(fa <= 1e-9) * 100:.1f}%  ==1 비율 {np.mean(fa >= 1 - 1e-9) * 100:.1f}%")
+        check(not bad_range, "p 가 [progress_start, 1] 안이고 청크 안에서 단조",
+              f"어긋남 {bad_range[:5]}" if bad_range else "")
+        smin = min(ds.progress_starts)
+        check(abs(fa.min() - smin) < 0.05, f"p[0] 최소값 ≈ min(progress_start)={smin:g}",
+              f"{fa.min():.4f}")
+
+    print("\n" + ("=" * 70))
+    if FAILS:
+        print(f"실패 {len(FAILS)}건:")
+        for f in FAILS:
+            print(f"  - {f}")
+        sys.exit(1)
+    print("전부 통과. 총 프레임·드롭 목록은 ① 표에서 직접 대조하라 (하드코딩 판정 안 함).")
+
+
+if __name__ == "__main__":
+    main()
