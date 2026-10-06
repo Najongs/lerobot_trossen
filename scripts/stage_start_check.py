@@ -1,0 +1,126 @@
+"""출발 지도 -- 홀드아웃 에피소드의 **첫 프레임**에서 모델이 시연의 출발 동작을 내는가 (P2 오프라인 채점 v0).
+
+실기(lerobot_trossen eval_najy_results_1006)에서 모델은 시작 관측이 조금 어긋나면 출발하지 않았다. 여기서는 시연 분포 안의 시작 관측
+(홀드아웃 첫 프레임)마다 첫 청크가 시연이 결국 가는 방향으로 움직이는지를 잰다. 시연은 시작 뒤 1.8~2.7초 정지하므로(§91) 정답은
+「첫 프레임의 정답 청크」가 아니라 **출발 시점 이후의 변위**다: gt_disp = state[t_on+chunk] − state[0]. 예측은 chunk[-1] − state[0].
+
+  arm: cos(pred, gt) 와 |pred|/|gt| -- 조작 단계 · base: 출발 구간 평균 명령의 부호 일치와 크기 비 -- 이동 단계
+  「정지 예측」 = |pred_arm| < 0.05 rad 이고 |pred_base| < 0.05
+
+--reset-poses <json> (reset_designate.py 출력) 를 주면 지정 리셋 자세에서 가장 가까운 홀드아웃 시작 5개의 출발 성적을 같이 낸다.
+사용: CUDA_VISIBLE_DEVICES=<uuid> HF_HUB_OFFLINE=1 uv run --no-sync python scripts/stage_start_check.py --checkpoint <pretrained_model> [--reset-poses configs/reset_poses_candidate.json]
+"""
+import argparse, glob, importlib.util, json, warnings
+from pathlib import Path
+import numpy as np, pandas as pd, torch
+
+warnings.filterwarnings("ignore")
+_spec = importlib.util.spec_from_file_location("eval_offline", Path(__file__).with_name("eval_offline.py"))
+_eo = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(_eo); tm = _eo.tm
+from lerobot.datasets.lerobot_dataset import LeRobotDataset  # noqa: E402
+
+ARM = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
+BASE = [14, 15]
+MOVE_THR, BASE_THR = 0.05, 0.05
+MOVE_STAGES = {0, 2, 5, 9}  # t01 t03 t06 t10 (0-based)
+
+
+def _trained_K(ckpt: Path):
+    for d in (ckpt, *ckpt.resolve().parents[:4]):
+        p = d / "multi_manifest.json"
+        if p.exists():
+            hot = json.loads(p.read_text())[0].get("task_onehot")
+            return int(hot[1]) if hot else None
+    return None
+
+
+def episode_arrays(root):
+    fs = sorted(glob.glob(str(Path(root) / "data" / "*" / "*.parquet")))
+    d = pd.concat([pd.read_parquet(f, columns=["episode_index", "frame_index", "observation.state", "action"]) for f in fs])
+    d = d.sort_values(["episode_index", "frame_index"])
+    out = {}
+    for e, g in d.groupby("episode_index"):
+        out[int(e)] = (np.stack(g["observation.state"].values).astype(np.float32), np.stack(g["action"].values).astype(np.float32))
+    return out
+
+
+def onset(S, A):
+    d = np.sqrt(((S[:, ARM] - S[0, ARM]) ** 2).sum(-1))
+    t_arm = int(np.argmax(d > MOVE_THR)) if (d > MOVE_THR).any() else len(S)
+    b = (np.abs(A[:, 14]) > BASE_THR) | (np.abs(A[:, 15]) > BASE_THR)
+    t_base = int(np.argmax(b)) if b.any() else len(S)
+    return t_arm, t_base
+
+
+@torch.no_grad()
+def predict_first(policy, pre, post, item, K, k, device):
+    st = item["observation.state"].clone(); st[..., tm.BASE] = 0.0
+    if K is not None:
+        st = tm.apply_task_onehot(st, (k, K))
+    b = {c: item[c].unsqueeze(0).to(device) for c in item if c.startswith("observation.images")}
+    b["observation.state"] = st.unsqueeze(0).to(device)
+    return post(policy.predict_action_chunk(pre(b)))[0].float().cpu().numpy()  # (chunk, 16)
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--checkpoint", required=True)
+    ap.add_argument("--manifest-dir", default="configs/datasets")
+    ap.add_argument("--data-root", default=None)
+    ap.add_argument("--reset-poses", default=None)
+    ap.add_argument("--device", default="cuda")
+    ap.add_argument("--out", default=None)
+    args = ap.parse_args()
+    ckpt = Path(args.checkpoint); K = _trained_K(ckpt)
+    cfg, policy, pre, post = _eo.load_policy(str(ckpt), args.device); dev = torch.device(args.device)
+    CH = cfg.chunk_size
+    reset = json.loads(Path(args.reset_poses).read_text()) if args.reset_poses else {}
+
+    entries = {}
+    for p in sorted(Path(args.manifest_dir).glob("all11_task*_ho_hot.json")):
+        e = json.loads(p.read_text())[0]
+        if args.data_root: e["root"] = str(Path(args.data_root) / e["repo_id"].split("/")[1])
+        entries[int(e["task_onehot"][0])] = e
+    print(f"체크포인트 {ckpt}  K={K}  chunk {CH}")
+    print("단계 | 홀드아웃 ep | 정지 예측 | arm cos 중앙 (≥0.5 비율) | |pred|/|gt| 중앙 | base 부호 일치 θ / x | 지정 리셋 자세 → 가장 가까운 홀드아웃 시작 5개: 거리 중앙, 그 5개의 출발(arm cos≥0.5 또는 base 부호 일치) 비율")
+    results = {}
+    for k in sorted(entries):
+        e = entries[k]; arrs = episode_arrays(e["root"])
+        ds = LeRobotDataset(e["repo_id"], root=e.get("root"), episodes=e.get("episodes"))
+        spans = _eo.episode_spans(ds, e.get("episodes"))
+        rows = []
+        for ep, (lo, hi) in spans.items():
+            S, A = arrs[ep]; t_arm, t_base = onset(S, A)
+            item = ds[lo]; pred = predict_first(policy, pre, post, item, K, k, dev)
+            s0 = S[0]
+            pred_arm = pred[-1, ARM] - s0[ARM]
+            t_end = min(t_arm + CH, len(S) - 1); gt_arm = S[t_end, ARM] - s0[ARM]
+            cos = float(pred_arm @ gt_arm / (np.linalg.norm(pred_arm) * np.linalg.norm(gt_arm) + 1e-9))
+            ratio = float(np.linalg.norm(pred_arm) / (np.linalg.norm(gt_arm) + 1e-9))
+            pb = pred[:, BASE].mean(0)
+            gb = A[t_base:min(t_base + CH, len(A)), BASE].mean(0) if t_base < len(A) else np.zeros(2)
+            sign_th = bool(np.sign(pb[1]) == np.sign(gb[1]) and abs(gb[1]) > 0.02 and abs(pb[1]) > 0.02)
+            sign_x = bool(np.sign(pb[0]) == np.sign(gb[0]) and abs(gb[0]) > 0.02 and abs(pb[0]) > 0.02)
+            idle = bool(np.linalg.norm(pred_arm) < MOVE_THR and np.abs(pb).max() < BASE_THR)
+            rows.append(dict(ep=int(ep), start=s0[ARM].tolist(), cos=cos, ratio=ratio, sign_th=sign_th, sign_x=sign_x, idle=idle,
+                             gt_base=gb.tolist(), pred_base=pb.tolist(), t_arm=t_arm, t_base=t_base))
+        cosv = np.array([r["cos"] for r in rows]); rat = np.array([r["ratio"] for r in rows])
+        is_move = k in MOVE_STAGES
+        base_str = f"{np.mean([r['sign_th'] for r in rows])*100:3.0f}% / {np.mean([r['sign_x'] for r in rows])*100:3.0f}%" if is_move else "   -   "
+        rs = ""
+        key = f"t{k+1:02d}"
+        if key in reset:
+            tgt = np.array(reset[key]["pose_rad_arm12"])
+            dists = np.array([np.linalg.norm(np.array(r["start"]) - tgt) for r in rows])
+            near = np.argsort(dists)[:5]
+            ok = [(rows[i]["sign_th"] if is_move else rows[i]["cos"] >= 0.5) for i in near]
+            rs = f"{np.median(dists[near]):.3f}, {np.mean(ok)*100:.0f}%"
+        print(f"{key} {'이동' if is_move else '조작'} | {len(rows):3d} | {np.mean([r['idle'] for r in rows])*100:3.0f}% | {np.median(cosv):+.2f} ({np.mean(cosv>=0.5)*100:3.0f}%) | {np.median(rat):.2f} | {base_str} | {rs}")
+        results[key] = rows
+    if args.out:
+        Path(args.out).write_text(json.dumps({"checkpoint": str(ckpt), "stages": results}, indent=1))
+        print(f"→ {args.out}")
+
+
+if __name__ == "__main__":
+    main()
