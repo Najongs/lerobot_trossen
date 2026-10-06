@@ -5840,3 +5840,10 @@ state 의 시작 자세만 옮기면 거의 안 변한다 — 정책은 팔 stat
 
 ⚠️ 근사에서 s2000 은 task05 진행도가 s1000 의 절반이다(0.46 vs 0.79) — 오프라인 팔 MAE(teacher-forced)로 조작에서 s2000 이 나았던 것(§85)과
 반대. 실기 task05 는 둘 다 정지라 아직 못 가른다.
+
+## 88. 작업 이관 — 실기·후속은 lerobot_trossen 에서 (2026-10-06)
+
+사용자 결정으로 NAJY 다단계 ACT 의 실기 Eval 과 후속 작업을 `Najongs/lerobot_trossen`(DGX_1 체크아웃 `/home/kiro-ai/NAJY/lerobot_trossen`)에서 잇는다.
+현황 정본 `docs/najy_overview.md`, DGX 쪽 할 일·경로 `docs/HANDOFF_najy_1006.md`, 실기 결과 `docs/eval_najy_results_<MMDD>.md` (10/02·10/06).
+10/06 실기 핵심: M1 은 원핫보다 카메라·팔 시작 자세로 단계를 정한다(task05 자리에서 task04 를 함) — 다음 학습 주제는 「원핫이 실제로 단계를 고르게 하는 대책」.
+학습·오프라인 채점은 계속 이 레포 도구(`train_multi.py`·`eval_rollout.py`·`closedloop_act.py`)로 하고 기록은 여기 §89~ 에 남긴다.
