@@ -11,10 +11,15 @@ from lerobot.datasets.lerobot_dataset import LeRobotDataset
 ARM=[0,1,2,3,4,5,7,8,9,10,11,12]; K=11
 OFF=int(sys.argv[2]) if len(sys.argv)>2 else 0
 ckpt=sys.argv[1]; cfg,policy,pre,post=_eo.load_policy(ckpt,"cuda"); dev=torch.device("cuda")
+# 2라운드 ENV 단계 토큰 (§94.7) -- 정책 설정으로 판정한다. None 이면 아래 호출이 아무것도 안 한다.
+ENV_K=tm.policy_has_env_token(cfg)
+if ENV_K is not None and ENV_K!=K: raise SystemExit(f"체크포인트 ENV 토큰 {ENV_K}D ≠ K={K}")
+if ENV_K: print(f"env_stage_token 학습 모델: {tm.ENV_STATE_KEY} {ENV_K}D 를 같이 넣는다")
 @torch.no_grad()
 def pred(item,k):
     st=tm.apply_base_state(item["observation.state"].clone(),"zero"); st=tm.apply_task_onehot(st,(k,K))
     b={c:item[c].unsqueeze(0).to(dev) for c in item if c.startswith("observation.images")}; b["observation.state"]=st.unsqueeze(0).to(dev)
+    tm.apply_env_stage_token(b,k,ENV_K)
     a=post(policy.predict_action_chunk(pre(b)))[0].float().cpu().numpy(); s=item["observation.state"].numpy()
     return float(np.linalg.norm(a[-1,ARM]-s[ARM])), float(np.abs(a[:,14:16]).mean(0).max())
 print("단계 | ep | 끝 프레임: 팔 변위 중앙 / p90, 베이스 |명령| 중앙 / p90 | 중간(50%) 프레임: 팔 변위 중앙, 베이스 중앙 | 끝에서 '정지'(팔<0.05 & 베이스<0.05) 비율 | 중간에서 '정지' 비율")

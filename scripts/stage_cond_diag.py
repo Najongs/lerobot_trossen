@@ -15,6 +15,7 @@ task05 의 시작은 task04 의 끝과 장면·자세가 거의 같다. 이 스�
 
 채점이 아니라 진단이다 -- 문턱 없음. 수치는 시연 분포 안(홀드아웃)의 교란 응답이라 실기 성공률을 대변하지 않는다.
 학습 매니페스트(`multi_manifest.json`)에 `task_onehot` 이 없는 체크포인트(원핫 없음 모델)는 hot_* 를 건너뛴다.
+`env_stage_token` 으로 학습한 체크포인트(§94.7)는 원핫 교환 때 state 뒤 K 칸과 `observation.environment_state` 토큰을 **같이** 바꾼다.
 
 사용 (trossen-ai-simulation 루트, lerobot 0.4.1):
   CUDA_VISIBLE_DEVICES=<uuid> HF_HUB_OFFLINE=1 uv run --no-sync python scripts/stage_cond_diag.py \
@@ -97,9 +98,17 @@ def hot_state(st16, hot_idx, K):
 
 
 @torch.no_grad()
-def predict(policy, pre, post, items, st16, hot_idx, K, device):
+def predict(policy, pre, post, items, st16, hot_idx, K, device, env_k=None):
+    """``hot_idx`` 가 state 뒤 원핫과 ENV 토큰 **둘 다**를 정한다 (§94.7).
+
+    「원핫 교환」(hot_swap·hot_zero·hot_far)의 뜻이 그것이다 -- 한쪽만 바꾸면 두 입력이
+    서로 모순된 단계를 말하게 되고, 그것은 배포에서 일어나지 않는 교란이다.
+    ``hot_idx=None`` (hot_zero) 은 ENV 토큰도 전부 0 이 된다. ``env_k`` 가 None 이면
+    (ENV 없는 체크포인트) 아래 호출은 아무것도 하지 않는다.
+    """
     b = make_batch(items, hot_state(st16, hot_idx, K), device)
     b["observation.state"] = b["observation.state"].to(device)
+    tm.apply_env_stage_token(b, hot_idx, env_k)
     out = post(policy.predict_action_chunk(pre(b)))
     return out.float().cpu().numpy()[:, :, ARM]  # (N, chunk, 12)
 
@@ -129,6 +138,10 @@ def main():
     K, base_mode = _trained_onehot(ckpt)
     cfg, policy, pre, post = _eo.load_policy(str(ckpt), args.device)
     state_dim = cfg.input_features["observation.state"].shape[0]
+    # ENV 단계 토큰 여부는 **정책 설정**으로 판정한다 (홀드아웃 매니페스트엔 플래그가 없다).
+    env_k = tm.policy_has_env_token(cfg)
+    if env_k is not None and K is not None and env_k != K:
+        raise SystemExit(f"체크포인트 ENV 토큰 {env_k}D ≠ 학습 원핫 K={K} -- 다른 런의 매니페스트 사본이다")
     if K is None and state_dim > 16:
         raise SystemExit(f"state {state_dim}D 인데 multi_manifest.json 에 task_onehot 이 없다 -- 사본 매니페스트를 체크포인트 옆에 두라")
     if K is not None and state_dim != 16 + K:
@@ -145,8 +158,8 @@ def main():
     stages = sorted(entries)
     if stages != list(range(len(stages))):
         raise SystemExit(f"홀드아웃 매니페스트 단계 번호가 연속이 아니다: {stages}")
-    print(f"체크포인트 {ckpt}  state {state_dim}D  원핫 K={K}  단계 {len(stages)}  "
-          f"window {args.window}  per-side {args.per_side}")
+    print(f"체크포인트 {ckpt}  state {state_dim}D  원핫 K={K}  env_stage_token={env_k or '없음'}  "
+          f"단계 {len(stages)}  window {args.window}  per-side {args.per_side}")
 
     sides = {}
     for k in stages:
@@ -156,7 +169,7 @@ def main():
               f"시작 {len(s)} / 끝 {len(e)} 프레임  fps {fps:g}")
 
     dev = torch.device(args.device)
-    P = lambda items, st, hot: predict(policy, pre, post, items, st, hot, K, dev)  # noqa: E731
+    P = lambda items, st, hot: predict(policy, pre, post, items, st, hot, K, dev, env_k)  # noqa: E731
     results = []
     hdr = ("쌍      | hot_swap  hot_zero  hot_far | img_swap state_swap | gt오차 정답  직전   0   | 이동 gt  정답  직전")
     print("\n" + hdr)

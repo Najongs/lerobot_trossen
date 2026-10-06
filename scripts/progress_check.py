@@ -84,7 +84,11 @@ def main():
     if cfg.output_features["action"].shape[0] != P_COL + 1:
         raise SystemExit(f"action {cfg.output_features['action'].shape[0]}D ≠ 17 -- 진행도 칸이 없다")
     K = fl["K"]
-    print(f"체크포인트 {ckpt}  action 17D  K={K}  points {args.points}  thr_done {args.thr_done}  thr_fp {args.thr_fp}")
+    # ENV 단계 토큰 여부는 **정책 설정**으로 판정한다 (홀드아웃 매니페스트엔 플래그가 없다).
+    env_k = tm.policy_has_env_token(cfg)
+    if env_k is not None and K is not None and env_k != K:
+        raise SystemExit(f"체크포인트 ENV 토큰 {env_k}D ≠ 학습 원핫 K={K} -- 다른 런의 매니페스트 사본이다")
+    print(f"체크포인트 {ckpt}  action 17D  K={K}  env_stage_token={env_k or '없음'}  points {args.points}  thr_done {args.thr_done}  thr_fp {args.thr_fp}")
 
     entries = {}
     for p in sorted(Path(args.manifest_dir).glob("all11_task*_ho_hot.json")):
@@ -118,7 +122,7 @@ def main():
             for kind, t in frames.items():
                 t = min(max(t, 0), n - 1)
                 item = ds[lo + t]
-                chunk = ssc.predict_first(policy, pre, post, item, K, k, dev)  # (chunk, 17)
+                chunk = ssc.predict_first(policy, pre, post, item, K, k, dev, env_k)  # (chunk, 17)
                 tk = np.minimum(t + np.arange(chunk.shape[0]), n - 1)
                 lab = ps + (1.0 - ps) * np.clip((tk - t_on) / (t_last - t_on), 0, 1)   # 학습 라벨과 같은 식 (progress_start 포함)
                 rows.append({"ep": int(ep), "kind": kind, "t": int(t), "progress_start": ps, "label_first": float(lab[0]), "label_mean": float(lab.mean()),

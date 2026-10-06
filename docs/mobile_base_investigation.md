@@ -6146,3 +6146,32 @@ Claude 리뷰(치명 1: 16D 완료가 시작 자세에서 발화 → 출발 래�
 **끝 정지가 안 되는 이유(실측, s2000 60K 끝 프레임)**: TPH 는 t03/t04/t10 끝 장면에서 청크 **안에서** 움직인다(|a[-1]−a[0]| 0.11/0.39/0.35 rad, M2 는 0.05/0.06/0.02). 시연의 |action−state| 는 끝에서 0.001 이라 측정 문제가 아니다. 해석: 단계 k 의 끝 장면 ≈ 단계 k+1 의 시작 장면(§91)이고 원핫을 안 쓰니, `trim_idle` 로 **즉시 출발**하게 배운 k+1 의 첫 동작이 k 의 끝에서 나온다 — M1/M2 는 시작 정지를 같이 배워 그 자리에서 가만히 있었다. 즉 **P2 레버와 P4(끝 정지)·P1 이 같은 원핫 문제로 묶여 있다**: 원핫이 단계를 가르지 않는 한, 출발을 빠르게 하면 끝에서도 움직인다.
 
 중간 판정: 120K 를 기다리되, 다음 라운드의 핵심은 **원핫 경로 자체**(state 27칸 중 11칸 선형 투영으로는 라벨 충돌을 가르지 못함) — 후보: 원핫 FiLM/토큰 조건(ACT 구조 변경), 영상 일부 마스킹(대책 ③), 끝 꼬리 오버샘플링. 체인 러너는 `→` 수동 완료가 있어 TPH 120K 로도 bring-up 은 가능하나 **자동 완료는 장면이 공유되는 경계(t03→04·t04→05·t07→08·t10→11)에서 안 날 것**으로 예상.
+
+### 94.7 2라운드 레시피 — env_state 단계 토큰 (`env_stage_token`, 10/06 설계·스모크 검증)
+**왜.** §94.6 의 60K 중간 채점이 가른 것: 1라운드(`trim_idle·pad_hold·progress`)로 **출발(P2)은 풀렸고** 끝 정지(P4)·진행도는 안 됐는데, §94.6 은 그 둘(과 P1)을 같은 원인에 묶었다 — **원핫이 무시된다.** 실측 근거는 `hot/img` 비 0.11~0.68 (M1 0.19~3.7) 와, 장면이 공유되는 끝에서 p 가 「다음 단계의 0」 쪽으로 끌리는 것(t08 0.08/0.02 · t10 0.44/0.14). (추종 3단계 악화는 §94.6 이 **레시피** 쪽에 귀속했고 `progress`/`trim` 분리 대조로 따로 판정할 일이다 — 원핫과 묶지 않는다.) 따라서 2라운드의 레버는 데이터가 아니라 **원핫이 들어가는 경로**다.
+
+**무엇.** 단계 원핫을 **ACT 인코더의 별도 토큰**으로 한 번 더 넣는다 — `observation.environment_state` (K=11,) float32. **모델 코드는 바꾸지 않는다**: lerobot 0.4.1 은 입력 feature 키가 **정확히** `observation.environment_state` 면 `FeatureType.ENV` 로 잡고(`datasets/utils.py:714`), ACT 가 `encoder_env_state_input_proj = nn.Linear(env_dim, dim_model)` 로 토큰을 하나 더 만들어 `[latent, robot_state, env_state, 영상…]` 로 인코더에 넣는다(`policies/act/modeling_act.py:343-345, 464-465`).
+
+**실제로 달라지는 것은 「토큰이 된다」 가 아니다** — 원핫을 담은 robot_state 는 이미 같은 층의 독립 토큰이다(`modeling_act.py:461-462`). 달라지는 것은 **투영**이다: 지금 원핫 11칸은 관절값 16칸과 **한 장의 27→512 선형층**(`encoder_robot_state_input_proj`)을 공유하는데, ENV 토큰은 원핫 전용 `Linear(11→512)` 와 전용 pos embed 행을 갖는다. 「공유 투영에 섞여서 원핫이 약하게 들어간다」 는 §94.6 의 `hot/img` 비에서 끌어낸 **가설이다 [추정]** — 참인지는 본선 120K 가 판정한다.
+
+- 매니페스트 플래그 `env_stage_token: true` (12항목 전부 같은 값, `task_onehot` 필수). 매니페스트: `configs/datasets/all11_tr_hot_tph_env.json` = `all11_tr_hot_tph.json` + 플래그 한 줄
+- **state 의 원핫은 그대로 둔다** (27D 유지) — 배포 쪽 원핫 패치(`LEROBOT_TASK_ONEHOT`)와 폭 검사 호환을 깨지 않으려고. ENV 는 **추가**지 교체가 아니다
+- ACT 의 `normalization_mapping` 에 ENV 가 없어 정규화는 IDENTITY (`processor/normalize_processor.py:305`) — 통계는 안 쓰이지만 키를 요구하는 쪽을 대비해 원핫과 같은 0/1 고정값을 넣는다
+- 공용 헬퍼 `train_multi.apply_env_stage_token(batch, stage_idx, K)` 하나를 학습과 채점 도구 전부가 쓴다. ENV 여부는 **정책 설정**으로 판정한다(`policy_has_env_token(cfg)`) — 채점용 홀드아웃 매니페스트는 학습 플래그를 안 들고 있어 매니페스트로 판정하면 키가 빠져 `modeling_act.py:465` 가 KeyError 로 죽는다
+
+**역검증 숫자 (실측, 20스텝 스모크 `_smoke_tph_env`, GPU 7, 10/06).** 「줬다」 가 아니라 「먹었다」:
+
+| 확인 | 값 |
+|---|---|
+| 학습 로그 | `[env_stage_token → observation.environment_state 11]` 12항목 전부 + `env_stage_token: observation.environment_state 11D 토큰 추가 (state 27D 의 원핫은 그대로 유지)` |
+| 저장 `config.json` | `input_features["observation.environment_state"] = {"type":"ENV","shape":[11]}`, state 는 `[27]` 그대로, action `[17]` |
+| `model.safetensors` | `encoder_env_state_input_proj.weight [512,11]` + `.bias [512]` 신설 · `encoder_1d_feature_pos_embed.weight` **[2,512] → [3,512]** |
+| `num_learnable_params` | TPH 51,594,129 → **51,600,785 (+6,656)** |
+| `data_audit.py ⑧` | 프로브 24개(12항목 × 첫·끝 프레임) 전부 ENV 토큰 == state 뒤 11칸, argmax == 그 항목 `task_onehot[0]` |
+| 플래그 없는 매니페스트 | `all11_tr_hot_tph.json` 감사 출력이 HEAD 판과 **동일** (추가된 PASS 한 줄 제외) · M1 `stage_start_check` JSON **바이트 단위 동일**(sha256 `ad46dad9…`) |
+
+**+6,656 의 내역 — 스펙 계산(+6,144)은 한 항을 빠뜨린다.** `Linear(11→512)` = 512×11+512 = **6,144** 에 더해, ENV feature 가 있으면 `n_1d_tokens` 가 2 → 3 이 되어 `encoder_1d_feature_pos_embed` 가 512 짜리 행 하나를 더 갖는다(`modeling_act.py:353-358`). 6,144 + 512 = 6,656. ACT 의 VAE 인코더는 env_state 를 쓰지 않으므로(`modeling_act.py` 에 `vae_encoder_env_*` 없음) 그쪽 증가는 없다.
+
+**배포 측 요구 — 로봇 패치가 키를 같이 넣어야 한다.** 지금 로봇 PC 의 원핫 패치(`LEROBOT_TASK_ONEHOT=<i>/<K>`, 1-based)는 `observation.state` 뒤에만 K 칸을 붙인다. ENV 로 학습한 체크포인트를 실기에 올리려면 **같은 색인의 원핫을 `observation.environment_state` (K,) float32 로도** 배치에 넣어야 한다. 안 넣으면 `modeling_act.py:465` 에서 KeyError 로 즉사하므로 조용히 틀리지는 않는다 — 하지만 패치 전에는 안 뜬다. `config.json` 의 `input_features` 에 이 키가 있는지가 「그 체크포인트가 ENV 모델인가」 의 정본 판정이다.
+
+**아직 모르는 것.** 토큰 하나로 §94.6 의 `hot/img` 비가 올라가는지는 **학습 전에는 알 수 없다** — 20스텝 스모크는 배선만 증명한다. 본선 2런(`exp_all11_tph_env_s{1000,2000}`, 120K, 설정은 `launch_tph.sh` 와 동일)을 띄운 뒤 `stage_cond_diag` 의 `hot_swap`·`hot/img` 와 끝 정지율·진행도 end 예측을 TPH 60K/120K 와 **같은 스텝에서** 대조한다. `stage_cond_diag` 의 원핫 교환은 이제 state 뒤 K 칸과 ENV 토큰을 **같이** 바꾼다 — 한쪽만 바꾸면 두 입력이 모순된 단계를 말하고, 그것은 배포에서 일어나지 않는 교란이다.

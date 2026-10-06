@@ -16,6 +16,9 @@
   ⑤ 에피소드 끝 프레임의 p 가 청크 전체에서 1
   ⑥ p 분포가 ``[progress_start, 1]`` 안에 있고 최소값 ≈ ``progress_start``
   ⑦ ``pad_hold`` 가 꺼져 있으면 ``action_is_pad`` 에 True 가 **있어야** 한다 (기존 동작 보존)
+  ⑧ ``env_stage_token`` 이 켜졌으면 ``features`` 에 ``observation.environment_state`` (K,) 가
+     있고, 모든 프로브 샘플에서 그 값이 state 뒤 K 칸과 **같고** argmax 가 그 항목의
+     ``task_onehot[0]`` 이다 (플래그가 꺼져 있으면 키가 **없어야** 한다)
 
 **출력만 하는 것(사람이 대조)**: 데이터셋별 트림 전/후 프레임·드롭 에피소드 목록·총 프레임·
 원 state/action 차원·항목별 ``progress_start``·p[0] 히스토그램. 총 프레임은 데이터셋이 바뀌면
@@ -25,6 +28,7 @@
 
     uv run --no-sync python scripts/data_audit.py --manifest configs/datasets/all11_tr_hot_tph.json
     uv run --no-sync python scripts/data_audit.py --manifest configs/datasets/all11_tr_hot.json
+    uv run --no-sync python scripts/data_audit.py --manifest configs/datasets/all11_tr_hot_tph_env.json
     # 기대 총 프레임을 알고 있을 때만:
     ... --expect-frames 465710
 """
@@ -88,9 +92,12 @@ def main() -> None:
     prog = bool(flags.get("progress"))
     trim = bool(flags.get("trim_idle"))
     hold = bool(flags.get("pad_hold"))
+    envtok = bool(getattr(ds, "env_stage_token", False))
     K = int(ds.onehots[0][1]) if ds.onehots[0] else 0
     print(f"\n매니페스트 {args.manifest}  항목 {len(entries)}개  chunk {args.chunk}")
     print(f"플래그  trim_idle={trim}  pad_hold={hold}  progress={prog}  task_onehot K={K or '없음'}")
+    if envtok:
+        print(f"플래그  env_stage_token=True → {tm.ENV_STATE_KEY} ({K},)")
 
     # ── ① 프레임 수 (출력, 그리고 --expect-frames 를 줬을 때만 판정) ──────────────
     print("\n① 프레임 수 / 원 차원 / 드롭")
@@ -141,6 +148,15 @@ def main() -> None:
     a_names = feats[tm.ACTION_KEY].get("names")
     if prog and isinstance(a_names, list):
         check(a_names[-1] == "progress", "action names 끝이 'progress'", f"{a_names[-1]}")
+    if envtok:
+        check(list(feats.get(tm.ENV_STATE_KEY, {}).get("shape") or []) == [K],
+              f"features[{tm.ENV_STATE_KEY}].shape == [{K}]",
+              f"{feats.get(tm.ENV_STATE_KEY, {}).get('shape')}")
+        check(tm.ENV_STATE_KEY in ds.meta.stats, f"stats 에 {tm.ENV_STATE_KEY} 키가 있다")
+        check(s_shape == [16 + K], "state 폭은 그대로 16+K (ENV 는 별도 키다)", f"{s_shape}")
+    else:
+        check(tm.ENV_STATE_KEY not in feats,
+              f"features 에 {tm.ENV_STATE_KEY} 가 **없다** (플래그 꺼짐)")
     st = ds.meta.stats[tm.ACTION_KEY]
     if prog:
         bad = [k for k, v in st.items()
@@ -169,9 +185,30 @@ def main() -> None:
     check(tuple(item0[tm.STATE_KEY].shape) == (16 + K,),
           f"샘플 state shape == ({16 + K},)", f"{tuple(item0[tm.STATE_KEY].shape)}")
 
+    if envtok:
+        check(tuple(item0[tm.ENV_STATE_KEY].shape) == (K,),
+              f"샘플 {tm.ENV_STATE_KEY} shape == ({K},)",
+              f"{tuple(item0[tm.ENV_STATE_KEY].shape)}")
+    elif tm.ENV_STATE_KEY in item0:
+        check(False, f"샘플에 {tm.ENV_STATE_KEY} 가 들어 있다 (플래그 꺼짐인데)")
+
     pads = {}
+    env_bad = []
     for i, idx, which in probe:
         it = ds[idx]
+        if envtok:
+            # 「줬다」 가 아니라 「먹었다」: 프로브 샘플 **전부**에서 ENV 토큰이 state 뒤 K 칸과
+            # 같은 벡터이고 argmax 가 그 항목의 단계 번호인지 본다 (item0 은 단계 0 뿐이다).
+            ev = it.get(tm.ENV_STATE_KEY)
+            want_i = int(ds.onehots[i][0])
+            if ev is None:
+                env_bad.append((i, which, "키 없음"))
+            elif tuple(ev.shape) != (K,):
+                env_bad.append((i, which, f"shape {tuple(ev.shape)}"))
+            elif not torch.equal(ev, it[tm.STATE_KEY][-K:]):
+                env_bad.append((i, which, f"state 뒤 {K}칸과 다름"))
+            elif int(ev.argmax()) != want_i or float(ev.sum()) != 1.0:
+                env_bad.append((i, which, f"argmax {int(ev.argmax())} != {want_i} / sum {float(ev.sum())}"))
         pads[(i, which)] = bool(it[f"{tm.ACTION_KEY}_is_pad"].any())
         if which == "last" and prog:
             p = it[tm.ACTION_KEY][:, 16].numpy()
@@ -186,6 +223,10 @@ def main() -> None:
     if prog:
         check(not [f for f in FAILS if f.startswith('⑤')],
               "⑤ 에피소드 끝 프레임의 p 가 청크 전체에서 1")
+    if envtok:
+        check(not env_bad,
+              f"⑧ 프로브 {len(probe)}개 전부 ENV 토큰 == state 뒤 {K}칸 (argmax = task_onehot[0])",
+              f"어긋남 {env_bad[:5]}" if env_bad else "")
 
     # ── ④ 트림 경계 ────────────────────────────────────────────────────────────
     if trim or prog:

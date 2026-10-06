@@ -180,6 +180,14 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
     meta = LeRobotDatasetMetadata(entry["repo_id"], entry.get("root"))
+    # 2라운드 ENV 단계 토큰 (§94.7) -- **정책 설정**으로 판정한다. 채점 매니페스트는
+    # 학습 플래그를 안 들고 있으므로 매니페스트로 판정하면 키가 빠져 모델이 KeyError 로 죽는다.
+    env_k = tm.policy_has_env_token(cfg)
+    if env_k and not entry.get("task_onehot"):
+        raise SystemExit(f"{entry['repo_id']}: 체크포인트가 ENV 단계 토큰({env_k}D)으로 학습됐는데 "
+                         f"매니페스트 항목에 task_onehot 이 없다 -- 단계 번호를 알 수 없다")
+    if env_k and int(entry["task_onehot"][1]) != env_k:
+        raise SystemExit(f"{entry['repo_id']}: ENV 토큰 {env_k}D ≠ task_onehot K={entry['task_onehot'][1]}")
     fps = float(getattr(meta, "fps", FPS) or FPS)   # 하드코딩 30 대신 실제 fps
     ds = LeRobotDataset(entry["repo_id"], root=entry.get("root"),
                         delta_timestamps=resolve_delta_timestamps(cfg, meta), **kwargs)
@@ -283,6 +291,9 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                 elif isinstance(v, str):
                     batch[k] = [v]
             batch.pop("action", None)
+            # 단계 원핫을 ENV 토큰으로 한 번 더 (§94.7). env_k 가 None 이면 아무것도 안 한다.
+            if env_k and tm.STATE_KEY in batch:
+                tm.apply_env_stage_token(batch, int(entry["task_onehot"][0]), env_k)
 
             noise = None
             if seed is not None:

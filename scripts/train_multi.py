@@ -98,6 +98,27 @@ Two per-dataset knobs live in the manifest:
       「단계 뒷부분만」 녹화가 섞여 있을 때 같은 장면이 두 라벨을 갖는 충돌을 막는다.
       그때는 같은 repo/root 를 ``episodes`` 로 나눠 **두 항목**으로 넣으면 된다.
 
+``env_stage_token``
+    2라운드 레시피 (docs §94.7). 단계 원핫을 **state 뒤 K 칸에 더해** ACT 인코더의 별도
+    토큰으로 한 번 더 넣는다 -- ``observation.environment_state`` (K,) float32. 항목 전부
+    같은 값이어야 하고 ``task_onehot`` 이 필요하다.
+
+    1라운드(``trim_idle·pad_hold·progress``)에서 출발 문제는 풀렸지만 원핫 11칸이
+    무시돼(§94.6) 장면이 겹치는 경계에서 끝 정지·진행도가 안 된다.
+    키가 정확히 ``observation.environment_state`` 면 lerobot 이 ``FeatureType.ENV`` 로 잡고
+    (``datasets/utils.py:714``) ACT 가 ``encoder_env_state_input_proj`` 로 인코더 토큰을
+    하나 더 만든다(``modeling_act.py:343-345, 464-465``). **모델 코드는 바꾸지 않는다.**
+
+    달라지는 것은 「토큰이 된다」 가 아니라 **투영**이다 -- 원핫을 담은 robot_state 는 이미
+    같은 층의 독립 토큰이다(``modeling_act.py:461-462``). 지금 원핫 11칸은 관절값 16칸과
+    ``encoder_robot_state_input_proj`` 의 27→512 한 장을 공유하는데, ENV 토큰은 원핫 전용
+    ``Linear(11→512)`` 와 전용 pos embed 행을 갖는다. 이것이 §94.6 을 푼다는 것은 아직
+    **가설이다** -- 본선 120K 가 판정한다.
+
+    state 의 원핫은 그대로 둔다(27D 유지) -- 배포 쪽 원핫 패치와 폭 검사 호환. ENV 는 ACT 의
+    ``normalization_mapping`` 에 없어 정규화가 IDENTITY 다(``normalize_processor.py:305``).
+    배포에서는 로봇 패치가 이 키를 **state 원핫과 같은 색인으로** 같이 넣어야 한다.
+
 ``base_state``
     What the two base slots of ``observation.state`` (dims 14, 15) carry. The state stays
     16-D either way, so a checkpoint's shapes do not change -- only the meaning of the slots:
@@ -195,6 +216,17 @@ PROGRESS_FILL = {"mean": 0.5, "std": 0.28867513, "min": 0.0, "max": 1.0,
                  "q01": 0.01, "q10": 0.1, "q50": 0.5, "q90": 0.9, "q99": 0.99}
 # 원-핫 칸: 평균 0·표준편차 1 → 정규화 후에도 0/1 이 그대로 남는다.
 ONEHOT_FILL = {"mean": 0.0, "std": 1.0, "min": 0.0, "max": 1.0}
+
+# ── 2라운드: 단계 원핫을 ACT 인코더의 **별도 토큰**으로 (docs §94.7) ───────────────────
+# 키가 정확히 이 이름이면 lerobot 0.4.1 이 ``FeatureType.ENV`` 로 잡고
+# (``datasets/utils.py:714``) ACT 가 ``encoder_env_state_input_proj`` 로 인코더 토큰을
+# 하나 더 만든다 (``policies/act/modeling_act.py:343-345, 464-465``).
+# state 뒤 K 칸은 **그대로 둔다** -- 27D 폭 검사와 배포 패치 호환을 깨지 않으려고.
+ENV_STATE_KEY = "observation.environment_state"
+# ENV 는 ACT 의 ``normalization_mapping`` 에 없어 정규화가 IDENTITY 다
+# (``processor/normalize_processor.py:305``) -- 통계는 쓰이지 않지만 ``dataset_stats`` 를
+# 키로 색인하는 쪽이 있을 수 있어 원핫과 같은 0/1 고정값을 넣어 둔다.
+ENV_STAGE_FILL = {"mean": 0.0, "std": 1.0, "min": 0.0, "max": 1.0}
 
 
 def odometry_table(dataset: LeRobotDataset) -> tuple[np.ndarray, np.ndarray]:
@@ -499,6 +531,47 @@ def apply_task_onehot(state: torch.Tensor, onehot: tuple[int, int] | None) -> to
     return torch.cat([state, extra], dim=-1)
 
 
+def apply_env_stage_token(batch: dict, stage_idx: int | None, k: int | None,
+                          like: str = STATE_KEY) -> dict:
+    """``batch``/``item`` 에 단계 원핫을 ``observation.environment_state`` 로 넣는다 (§94.7).
+
+    ``k`` 가 ``None``/0 이면 **아무것도 하지 않는다** -- ENV feature 가 없는 체크포인트
+    (M1·TPH)에서 채점 도구가 기존과 완전히 같이 돌게 하는 것이 이 분기다.
+
+    모양·dtype·device 는 ``batch[like]`` (기본 ``observation.state``) 에서 가져온다.
+    그래서 아이템 ``(27,)`` → ``(K,)``, 배치 ``(B, 27)`` → ``(B, K)`` 가 저절로 맞는다.
+    ``stage_idx=None`` 은 전부 0 -- ``stage_cond_diag`` 의 ``hot_zero`` 교란용.
+
+    학습(``ConcatLeRobotDataset.__getitem__``)과 채점 도구 전부가 이 함수 하나를 쓴다.
+    """
+    if not k:
+        return batch
+    ref = batch[like]
+    extra = torch.zeros(*ref.shape[:-1], int(k), dtype=ref.dtype, device=ref.device)
+    if stage_idx is not None:
+        extra[..., int(stage_idx)] = 1.0
+    batch[ENV_STATE_KEY] = extra
+    return batch
+
+
+def policy_has_env_token(cfg) -> int | None:
+    """체크포인트가 ENV 단계 토큰으로 학습됐으면 그 K, 아니면 ``None``.
+
+    판정 근거는 **정책 설정**이다 (``cfg.input_features``) -- 매니페스트가 아니다.
+    채점에 쓰는 홀드아웃 매니페스트(``all11_task*_ho_hot.json``)는 학습 플래그를
+    들고 있지 않으므로, 매니페스트로 판정하면 ENV 로 학습한 모델에서 키가 빠져
+    ``modeling_act.py:465`` 가 KeyError 로 죽는다.
+    """
+    feats = getattr(cfg, "input_features", None) or {}
+    ft = feats.get(ENV_STATE_KEY)
+    if ft is None:
+        return None
+    shape = getattr(ft, "shape", None)
+    if shape is None and isinstance(ft, dict):
+        shape = ft.get("shape")
+    return int(shape[0])
+
+
 def _extend_feature_meta(meta, key: str, names: list[str], fill: dict):
     """``meta`` 의 feature ``key`` 에 칸을 덧붙이고 그 칸의 통계를 ``fill`` 로 채운다.
 
@@ -533,6 +606,36 @@ def _task_onehot_meta(meta, k: int):
     """원-핫 칸의 통계(평균 0·표준편차 1 → 정규화 후에도 0/1)와 feature 모양을 늘린다."""
     return _extend_feature_meta(meta, STATE_KEY,
                                 [f"task_onehot_{j}" for j in range(k)], ONEHOT_FILL)
+
+
+def _env_stage_meta(meta, k: int):
+    """``observation.environment_state`` feature 와 통계를 **새 키로** 추가한다 (§94.7).
+
+    ``_extend_feature_meta`` 는 있는 feature 를 늘리는 함수라 새 키에는 못 쓴다.
+    ``meta.info["features"]`` 는 datasets[0] 과 공유되는 dict 이므로 깊은 복사 후 고친다
+    (``_extend_feature_meta`` 와 같은 관행).
+
+    정책 입출력 차원은 ``factory.py:405-406`` 이 ``meta.info`` 에서 잡으므로 여기서
+    넣은 모양이 그대로 ``encoder_env_state_input_proj`` 의 입력 폭이 된다.
+    통계는 IDENTITY 라 쓰이지 않지만 state 통계와 같은 키 집합으로 채워 둔다.
+    """
+    info = copy.deepcopy(meta.info)
+    info["features"][ENV_STATE_KEY] = {
+        "dtype": "float32",
+        "shape": [int(k)],
+        "names": [f"task_onehot_{j}" for j in range(int(k))],
+    }
+    meta.info = info
+    ref = meta.stats.get(STATE_KEY, {})
+    st = {}
+    for name in ref:
+        if name == "count":
+            st[name] = np.asarray(ref[name]).copy()
+            continue
+        val = ENV_STAGE_FILL.get(name, 0.5 if name.startswith("q") else 0.0)
+        st[name] = np.full((int(k),), val, dtype=np.float64)
+    meta.stats = {**meta.stats, ENV_STATE_KEY: st}
+    return meta
 
 
 def _pop_arg(name: str, default: str | None = None) -> str:
@@ -803,8 +906,13 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         onehots: list | None = None,
         flags: list[dict] | None = None,
         progress_starts: list[float] | None = None,
+        env_stage_token: bool = False,
     ):
         self.datasets = datasets
+        # 2라운드 플래그 (§94.7). ``DATA_FLAGS`` 에 넣지 않는다 -- 그 묶음은 ``any_flag`` 로
+        # trim/progress 호환 검사와 action 폭 assert 를 켜므로, 여기 끼우면 「플래그 없을 때
+        # 기존과 완전히 같다」 가 깨진다. 같은 값 검사는 build_dataset 이 따로 한다.
+        self.env_stage_token = bool(env_stage_token)
         self.flags = flags or [{} for _ in datasets]
         self.progress_starts = (list(progress_starts) if progress_starts
                                 else [0.0] * len(datasets))
@@ -931,6 +1039,8 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             meta = _task_onehot_meta(meta, int(self.onehots[0][1]))
         if self.flags[0].get("progress"):
             meta = _extend_feature_meta(meta, ACTION_KEY, ["progress"], PROGRESS_FILL)
+        if self.env_stage_token:
+            meta = _env_stage_meta(meta, int(self.onehots[0][1]))
         return meta
 
     def _concat_episodes(self):
@@ -1043,6 +1153,13 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             col = torch.as_tensor(p, dtype=act.dtype)
             item[ACTION_KEY] = (torch.cat([act, col.unsqueeze(-1)], dim=-1) if act.ndim > 1
                                 else torch.cat([act, col[:1]], dim=-1))
+
+        # ── 2라운드 ENV 단계 토큰은 **맨 마지막**이다 (§94.7). state 뒤 원핫 K 칸과 **같은**
+        # 벡터를 ``observation.environment_state`` 로 한 번 더 준다 -- state 쪽은 건드리지
+        # 않으므로 27D 는 그대로고, ACT 인코더에만 토큰이 하나 늘어난다.
+        if self.env_stage_token and STATE_KEY in item:
+            apply_env_stage_token(item, int(self.onehots[ds_idx][0]),
+                                  int(self.onehots[ds_idx][1]))
         return item
 
     def _get_with_retry(self, ds_idx: int, local: int, attempts: int = 12):
@@ -1193,11 +1310,26 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         for o in onehots:
             if not 0 <= int(o[0]) < int(o[1]):
                 raise SystemExit(f"task_onehot {o}: 색인이 범위 밖")
+
+    # ── 2라운드: ``env_stage_token`` (§94.7). 항목 전부 같은 값이어야 하고 ``task_onehot``
+    # 이 필요하다. 플래그가 없으면 아래 분기는 전부 꺼지고 동작이 기존과 같다.
+    env_tokens = [bool(e.get("env_stage_token", False)) for e in entries]
+    env_stage_token = any(env_tokens)
+    if env_stage_token:
+        odd = [entries[i]["repo_id"] for i, v in enumerate(env_tokens) if v != env_tokens[0]]
+        if odd:
+            raise SystemExit(
+                f"env_stage_token 은 모든 항목에 같은 값으로 있어야 한다 (다른 항목: {odd})")
+        if not all(onehots):
+            raise SystemExit("env_stage_token 은 task_onehot 이 있어야 한다 "
+                             "-- 단계 원핫을 ENV 토큰으로 한 번 더 주는 플래그다")
+
     concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks,
                                   base_modes, action_modes,
                                   onehots if any(onehots) else None,
                                   flags if any_flag else None,
-                                  progress_starts if any(progress_starts) else None)
+                                  progress_starts if any(progress_starts) else None,
+                                  env_stage_token)
     for i, (entry, perm) in enumerate(zip(entries, perms, strict=True)):
         eps = episode_sets[i]
         n_ep = len(eps) if eps is not None else datasets[i].num_episodes
@@ -1221,6 +1353,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += f"  [tolerance_s={entry['tolerance_s']}]"
         if entry.get("task_onehot"):
             note += f"  [task_onehot={entry['task_onehot']}]"
+        if env_stage_token:
+            note += f"  [env_stage_token → {ENV_STATE_KEY} {int(onehots[i][1])}]"
         if base_modes[i] != "vel":
             note += f"  [base_state={base_modes[i]}]"
         if action_modes[i] != "vel":
@@ -1248,6 +1382,15 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         want = 16 + int(flags[0]["progress"])
         got = int(concat.meta.info["features"][ACTION_KEY]["shape"][0])
         assert got == want, f"action feature 가 {got}D 다 ({want}D 여야 한다)"
+    if env_stage_token:
+        # 「줬다」 가 아니라 「먹었다」: ENV feature 가 실제로 meta 에 들어갔는지 본다.
+        # 키 이름이 한 글자라도 틀리면 FeatureType.ENV 가 안 붙고(utils.py:714) 토큰이
+        # 조용히 안 생긴다 -- 그러면 1라운드와 똑같은 모델이 나온다.
+        got = concat.meta.info["features"].get(ENV_STATE_KEY, {}).get("shape")
+        want_k = int(onehots[0][1])
+        assert list(got or []) == [want_k], f"{ENV_STATE_KEY} feature 가 {got} 다 ([{want_k}] 여야 한다)"
+        logging.info(f"  env_stage_token: {ENV_STATE_KEY} {want_k}D 토큰 추가 "
+                     f"(state {16 + want_k}D 의 원핫은 그대로 유지)")
     return concat
 
 

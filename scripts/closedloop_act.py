@@ -77,7 +77,8 @@ def _remap(arr, key, index_map, scale):
 
 @torch.no_grad()
 def run_variant(entry, ds, spans, chosen, st_all, act_all, std, policy, pre, post, device,
-                exec_steps, budget, clamp, match_eps, img_cache, perfect=False, lag=0, start_offset=0.0, seed=0):
+                exec_steps, budget, clamp, match_eps, img_cache, perfect=False, lag=0, start_offset=0.0, seed=0,
+                env_k=None):
     index_map, scale = tm._index_map(entry), tm._scale_map(entry)
     per = []
     for ep in chosen:
@@ -115,6 +116,9 @@ def run_variant(entry, ds, spans, chosen, st_all, act_all, std, policy, pre, pos
                 if entry.get("task_onehot"):
                     state = tm.apply_task_onehot(state, entry["task_onehot"])
                 batch[tm.STATE_KEY] = state.unsqueeze(0).to(device)
+                # 단계 원핫을 ENV 토큰으로 한 번 더 (§94.7). env_k 가 None 이면 아무것도 안 한다.
+                if env_k:
+                    tm.apply_env_stage_token(batch, int(entry["task_onehot"][0]), env_k)
                 # pre() 를 반드시 통과시킨다 -- predict_action_chunk 는 정규화를 안 한다.
                 chunk = post(policy.predict_action_chunk(pre(batch)))[0].float().cpu().numpy()
                 # progress 학습 모델은 17D 를 낸다. 여기는 실행열이 그대로 state 로 되먹임되므로
@@ -188,7 +192,15 @@ def main():
         print("progress 학습 모델: 청크 17번째 칸(p)을 버리고 16D 로 실행한다")
     elif width != 16:
         raise SystemExit(f"정책 action 폭이 {width} 인데 매니페스트 사본에 progress 표시가 없다")
+    # 2라운드 ENV 단계 토큰 (§94.7) -- 정책 설정으로 판정한다.
+    env_k = tm.policy_has_env_token(cfg)
+    if env_k:
+        print(f"env_stage_token 학습 모델: {tm.ENV_STATE_KEY} {env_k}D 를 같이 넣는다")
     manifest = json.loads(Path(args.manifest).read_text())
+    if env_k:
+        for e in manifest:
+            if not e.get("task_onehot") or int(e["task_onehot"][1]) != env_k:
+                raise SystemExit(f"{e['repo_id']}: ENV 토큰 {env_k}D 에 맞는 task_onehot 이 없다")
     out = {"checkpoint": args.checkpoint, "perfect": args.perfect, "lag": args.lag, "start_offset": args.start_offset, "budget": args.budget, "clamp": args.clamp,
            "match_eps": args.match_eps, "chunk_size": cfg.chunk_size, "results": {}}
     n_done = 0
@@ -207,7 +219,8 @@ def main():
         for ex in args.execs:
             t0 = time.time()
             per = run_variant(entry, ds, spans, chosen, st_all, act_all, std, policy, pre, post,
-                              args.device, ex, args.budget, args.clamp, args.match_eps, img_cache, args.perfect, args.lag, args.start_offset)
+                              args.device, ex, args.budget, args.clamp, args.match_eps, img_cache, args.perfect, args.lag, args.start_offset,
+                              env_k=env_k)
             agg = {kk: float(np.nanmean([p[kk] for p in per])) for kk in per[0] if kk != "episode"}
             out["results"][entry["repo_id"]][str(ex)] = {"agg": agg, "per_episode": per}
             print(f"{entry['repo_id']} exec={ex:>2}  done {agg['done']:.2f}  progress {agg['progress']:.3f}"

@@ -84,6 +84,11 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames):
                         delta_timestamps=resolve_delta_timestamps(cfg, meta), **kwargs)
 
     fps = float(getattr(meta, "fps", 30.0) or 30.0)
+    # 2라운드 ENV 단계 토큰 (§94.7) -- 정책 설정으로 판정 (eval_rollout.py 와 같다).
+    env_k = tm.policy_has_env_token(cfg)
+    if env_k and not entry.get("task_onehot"):
+        raise SystemExit(f"{entry['repo_id']}: 체크포인트가 ENV 단계 토큰({env_k}D)으로 학습됐는데 "
+                         f"매니페스트 항목에 task_onehot 이 없다")
     index_map = tm._index_map(entry)
     scale = tm._scale_map(entry)
     spans = _eo.episode_spans(ds, entry.get("episodes"))
@@ -128,6 +133,9 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames):
                 elif isinstance(v, str):
                     batch[k] = [v]
             batch.pop("action", None)
+            # 단계 원핫을 ENV 토큰으로 한 번 더 (§94.7) -- eval_rollout.py 와 같은 가공.
+            if env_k and tm.STATE_KEY in batch:
+                tm.apply_env_stage_token(batch, int(entry["task_onehot"][0]), env_k)
 
             act = policy.select_action(pre(batch))
             P.append(post(act)[0].float().cpu().numpy())

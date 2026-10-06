@@ -55,7 +55,7 @@ def onset(S, A):
 
 
 @torch.no_grad()
-def predict_first(policy, pre, post, item, K, k, device):
+def predict_first(policy, pre, post, item, K, k, device, env_k=None):
     # 학습과 같은 함수로 베이스 칸을 0 으로 둔다 -- 14D 로 녹화된 데이터셋(새 task06)은
     # 여기서 16D 로 0 패딩된다. 16D 입력에서는 기존 동작(clone 후 BASE=0)과 완전히 같다.
     st = tm.apply_base_state(item["observation.state"], "zero")
@@ -63,6 +63,9 @@ def predict_first(policy, pre, post, item, K, k, device):
         st = tm.apply_task_onehot(st, (k, K))
     b = {c: item[c].unsqueeze(0).to(device) for c in item if c.startswith("observation.images")}
     b["observation.state"] = st.unsqueeze(0).to(device)
+    # 2라운드 ENV 단계 토큰 (§94.7). ``env_k`` 가 None 이면 아무것도 하지 않는다 --
+    # ENV 없는 체크포인트(M1·TPH)에서는 이 줄 전후가 완전히 같다.
+    tm.apply_env_stage_token(b, k, env_k)
     return post(policy.predict_action_chunk(pre(b)))[0].float().cpu().numpy()  # (chunk, 16)
 
 
@@ -77,6 +80,12 @@ def main():
     args = ap.parse_args()
     ckpt = Path(args.checkpoint); K = _trained_K(ckpt)
     cfg, policy, pre, post = _eo.load_policy(str(ckpt), args.device); dev = torch.device(args.device)
+    # ENV 단계 토큰 여부는 **정책 설정**으로 판정한다 (홀드아웃 매니페스트엔 플래그가 없다).
+    env_k = tm.policy_has_env_token(cfg)
+    if env_k is not None and K is not None and env_k != K:
+        raise SystemExit(f"체크포인트 ENV 토큰 {env_k}D ≠ 학습 원핫 K={K} -- 다른 런의 매니페스트 사본이다")
+    if env_k:
+        print(f"env_stage_token 학습 모델: {tm.ENV_STATE_KEY} {env_k}D 를 같이 넣는다")
     CH = cfg.chunk_size
     reset = json.loads(Path(args.reset_poses).read_text()) if args.reset_poses else {}
 
@@ -95,7 +104,7 @@ def main():
         rows = []
         for ep, (lo, hi) in spans.items():
             S, A = arrs[ep]; t_arm, t_base = onset(S, A)
-            item = ds[lo]; pred = predict_first(policy, pre, post, item, K, k, dev)
+            item = ds[lo]; pred = predict_first(policy, pre, post, item, K, k, dev, env_k)
             s0 = S[0]
             pred_arm = pred[-1, ARM] - s0[ARM]
             t_end = min(t_arm + CH, len(S) - 1); gt_arm = S[t_end, ARM] - s0[ARM]
