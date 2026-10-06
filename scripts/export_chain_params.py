@@ -133,7 +133,9 @@ def main():
             "p10_s": round(float(np.percentile(lengths, 10)), 2), "p50_s": round(float(np.median(lengths)), 2),
             "p90_s": round(float(np.percentile(lengths, 90)), 2), "max_s": round(float(lengths.max()), 2),
             "start_pose_rad_arm12": [round(float(x), 5) for x in start_pose],
-            "start_pose_source": src,
+            # 로더(lerobot_trossen chain_params.py)는 start_pose_source 를 문자열로 요구 -- 사람이 읽는 한 줄. 구조화 정보는 detail 에
+            "start_pose_source": f"ep{src['episode']} · {src['rule']}" + (f" · 이웃 {src['neighbors']}" if "neighbors" in src else "") + (f" · 앞 끝 평균거리 {src['mean_dist_from_prev_end']:.3f}" if "mean_dist_from_prev_end" in src else ""),
+            "start_pose_detail": src,
             "end_poses_rad_arm12": [[round(float(x), 5) for x in row] for row in end_set],
             "end_pose_nn_median_rad": round(nn_med, 3), "end_pose_tol_rad": end_tol,
         }

@@ -4,7 +4,7 @@
  "note": "시연 길이는 표기 30 fps 가 아니라 실제 ~21 Hz 로 환산(§90). 자세는 팔 12관절 rad, 그리퍼·베이스 제외.",
  "source": {
   "sim_repo": "Najongs/trossen-ai-simulation",
-  "sim_commit": "5a29409",
+  "sim_commit": "a07c939",
   "generated": "2026-10-06",
   "scripts": [
    "scripts/export_chain_params.py",
@@ -55,7 +55,8 @@
     -0.00172,
     -0.00057
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep71 · 앞 단계 없음: 큰 봉우리의 밀집 메도이드",
+   "start_pose_detail": {
     "episode": 71,
     "rule": "앞 단계 없음: 큰 봉우리의 밀집 메도이드",
     "mode_size": 56
@@ -367,7 +368,8 @@
     -0.0555,
     -0.0742
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep60 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 5 · 앞 끝 평균거리 0.341",
+   "start_pose_detail": {
     "episode": 60,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 5,
@@ -680,7 +682,8 @@
     -0.05741,
     0.03033
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep17 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 5 · 앞 끝 평균거리 1.730",
+   "start_pose_detail": {
     "episode": 17,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 5,
@@ -993,7 +996,8 @@
     -0.14439,
     -0.3069
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep76 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 5 · 앞 끝 평균거리 1.148",
+   "start_pose_detail": {
     "episode": 76,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 5,
@@ -1306,7 +1310,8 @@
     -0.07725,
     -0.10891
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep66 · override",
+   "start_pose_detail": {
     "episode": 66,
     "rule": "override",
     "why": "§92.2: 중립 봉우리(28ep)는 M1·M2 출발 0%/0%, 작업 자세 봉우리(46ep, 메도이드 ep40)는 75%/42%. 전이 비용은 1.22 vs 1.12 로 거의 같음"
@@ -1618,7 +1623,8 @@
     -0.34199,
     -0.10853
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep87 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 11 · 앞 끝 평균거리 0.605",
+   "start_pose_detail": {
     "episode": 87,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 11,
@@ -1931,7 +1937,8 @@
     -0.26265,
     0.12722
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep87 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 20 · 앞 끝 평균거리 0.385",
+   "start_pose_detail": {
     "episode": 87,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 20,
@@ -2244,7 +2251,8 @@
     0.25921,
     0.16003
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep99 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 11 · 앞 끝 평균거리 1.207",
+   "start_pose_detail": {
     "episode": 99,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 11,
@@ -2557,7 +2565,8 @@
     0.38434,
     0.06313
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep10 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 6 · 앞 끝 평균거리 0.714",
+   "start_pose_detail": {
     "episode": 10,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 6,
@@ -2870,7 +2879,8 @@
     0.72843,
     0.10853
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep30 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 7 · 앞 끝 평균거리 0.466",
+   "start_pose_detail": {
     "episode": 30,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 7,
@@ -3183,7 +3193,8 @@
     0.02422,
     -0.02308
    ],
-   "start_pose_source": {
+   "start_pose_source": "ep7 · reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소 · 이웃 7 · 앞 끝 평균거리 1.159",
+   "start_pose_detail": {
     "episode": 7,
     "rule": "reset_designate: 실존·밀집·앞 단계 끝에서 평균 거리 최소",
     "neighbors": 7,
