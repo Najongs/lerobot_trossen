@@ -17,6 +17,23 @@ task05 의 시작은 task04 의 끝과 장면·자세가 거의 같다. 이 스�
 학습 매니페스트(`multi_manifest.json`)에 `task_onehot` 이 없는 체크포인트(원핫 없음 모델)는 hot_* 를 건너뛴다.
 `env_stage_token` 으로 학습한 체크포인트(§94.7)는 원핫 교환 때 state 뒤 K 칸과 `observation.environment_state` 토큰을 **같이** 바꾼다.
 
+**언어 조건 모델(SmolVLA 등, `eval_offline.policy_has_lang`)** 은 원핫을 붙이지 않고(state 16D 유지) 단계를
+**지시문**으로 받는다. 그 경우 hot_* 열의 뜻이 「지시문 교환」으로 바뀐다 (열 이름은 그대로 둔다 -- ACT 와 나란히 읽기 위해):
+  hot_swap  지시문 k+1 ↔ k      hot_zero  지시문 ↔ 빈 문자열 ""     hot_far  지시문 ↔ 먼 단계
+지시문 문자열은 **체크포인트 옆 `multi_manifest.json` 의 `task`**(학습에 쓴 정본)를 단계 순서대로 쓴다 -- 홀드아웃
+매니페스트의 `task` 와 다를 수 있다. 언어 모델에서는 `--swap-carrier both` 만 뜻이 있다.
+flow matching 은 초기 noise 가 난수라, 변형끼리 **같은 noise**(`--seed`)를 쓰고 참고로 `noise_floor`
+(입력 고정·noise 만 다름)를 같이 낸다 -- 교환 효과가 샘플링 퍼짐보다 큰지가 그 열로 판단된다.
+
+언어 모델 수치를 ACT 와 나란히 읽을 때의 한계 (codex 교차 검토 10/07):
+- `hot_zero` 의 빈 지시문은 **「조건 없음」이 아니다** -- 전처리기가 `"\n"` 을 붙여 정상 토큰으로 넣는다.
+  학습에 빈 지시문이 있었다는 근거가 없으므로 ACT 의 「원핫 0벡터」와 같은 열로 해석하지 마라
+- `move_*`(`a[-1]`)·끝 정지 문턱·gt 오차의 **지평이 chunk 에 달려 있다**(SmolVLA 50 · M1 30).
+  모델 안에서 변형끼리 비교하는 것은 성립하지만, 절대값을 ACT 열과 직접 비교하지 마라. 비(hot/img 등)는 비교 가능
+- `gt_err_B` 는 에피소드 끝 window 안이라 정답 청크에 **끝 패딩이 섞인다**(`action_is_pad` 를 쓰지 않는다).
+  chunk 가 길수록 더 섞인다 -- 판정은 `gt_err_A` 로 한다
+- `noise_floor` 는 **A 쪽만**이고 `hot_swap` 은 A·B 를 이어 붙인 값이다 -- 비는 대략값으로만 읽어라
+
 사용 (trossen-ai-simulation 루트, lerobot 0.4.1):
   CUDA_VISIBLE_DEVICES=<uuid> HF_HUB_OFFLINE=1 uv run --no-sync python scripts/stage_cond_diag.py \
       --checkpoint /raid/kiro-ai/deploy/act_all11_hot_27D_120k_s1000/pretrained_model \
@@ -58,8 +75,12 @@ def _trained_onehot(ckpt: Path):
     return None, None
 
 
-def load_side(entry, cfg, window, per_side):
-    """홀드아웃 에피소드의 시작/끝 window 프레임에서 per_side 개를 고르게 뽑는다 → (items_start, items_end)."""
+def load_side(entry, cfg, window, per_side, squeeze=False):
+    """홀드아웃 에피소드의 시작/끝 window 프레임에서 per_side 개를 고르게 뽑는다 → (items_start, items_end).
+
+    ``squeeze`` (언어 모델) 는 obs 의 길이-1 시간축을 떼어낸다 -- SmolVLA 는
+    ``observation_delta_indices=[0]`` 이라 state 가 (1,16) 로 온다 (ACT 는 안 온다).
+    """
     meta = LeRobotDatasetMetadata(entry["repo_id"], entry.get("root"))
     ds = LeRobotDataset(entry["repo_id"], root=entry.get("root"), episodes=entry.get("episodes"),
                         delta_timestamps=resolve_delta_timestamps(cfg, meta))
@@ -67,13 +88,14 @@ def load_side(entry, cfg, window, per_side):
     eps = sorted(spans)
     pick = [eps[i] for i in np.linspace(0, len(eps) - 1, min(per_side, len(eps))).round().astype(int)]
     per_ep = max(1, per_side // len(pick))
+    get = (lambda i: _eo.squeeze_obs_time(ds[i])) if squeeze else (lambda i: ds[i])
     start, end = [], []
     for ep in pick:
         lo, hi = spans[ep]
         w = min(window, hi - lo)
         for off in np.linspace(0, w - 1, per_ep).round().astype(int):
-            start.append(ds[lo + int(off)])
-            end.append(ds[hi - w + int(off)])
+            start.append(get(lo + int(off)))
+            end.append(get(hi - w + int(off)))
     return start[:per_side], end[:per_side], float(meta.fps)
 
 
@@ -98,20 +120,28 @@ def hot_state(st16, hot_idx, K):
 
 
 @torch.no_grad()
-def predict(policy, pre, post, items, st16, hot_idx, K, device, env_k=None, env_idx="same"):
+def predict(policy, pre, post, items, st16, hot_idx, K, device, env_k=None, env_idx="same",
+            lang_key=None, tasks=None, noise=None):
     """``hot_idx`` 가 state 뒤 원핫과 ENV 토큰 **둘 다**를 정한다 (§94.7).
 
     「원핫 교환」(hot_swap·hot_zero·hot_far)의 뜻이 그것이다 -- 한쪽만 바꾸면 두 입력이
     서로 모순된 단계를 말하게 되고, 그것은 배포에서 일어나지 않는 교란이다.
     ``hot_idx=None`` (hot_zero) 은 ENV 토큰도 전부 0 이 된다. ``env_k`` 가 None 이면
     (ENV 없는 체크포인트) 아래 호출은 아무것도 하지 않는다.
+
+    ``lang_key`` 가 있으면(언어 조건 모델) 원핫·ENV 대신 **지시문**이 단계를 나른다 -- 같은
+    ``hot_idx`` 가 ``tasks[hot_idx]`` 를, ``None`` 은 빈 지시문을 뜻한다. ``K`` 는 None 이라
+    state 는 16D 그대로다. ``noise`` 는 변형끼리 공유하는 고정 초기값이다(복제해서 넘긴다).
     """
     b = make_batch(items, hot_state(st16, hot_idx, K), device)
     b["observation.state"] = b["observation.state"].to(device)
     # env_idx="same" 이면 ENV 토큰도 hot_idx(배포와 같은 교란). --swap-carrier state|env 는 한쪽만 바꿔
     # 「어느 입력이 단계를 나르나」 를 가른다(codex 지적: 2라운드의 핵심 질문을 분리) -- 배포에는 없는 교란.
     tm.apply_env_stage_token(b, hot_idx if env_idx == "same" else env_idx, env_k)
-    out = post(policy.predict_action_chunk(pre(b)))
+    if lang_key is not None:
+        # 데이터셋 item 의 task 를 쓰지 않는다 -- 학습에 쓴 문자열(tasks)만 넣는다
+        b[lang_key] = [("" if hot_idx is None else tasks[hot_idx])] * len(items)
+    out = post(_eo.chunk_with_noise(policy, pre(b), noise))
     return out.float().cpu().numpy()[:, :, ARM]  # (N, chunk, 12)
 
 
@@ -136,6 +166,7 @@ def main():
     ap.add_argument("--swap-carrier", choices=("both", "state", "env"), default="both",
                     help="원핫 교환을 어느 입력에 거나: both(배포와 같음, 기본) · state(뒤 11칸만, ENV 는 정답) · env(ENV 토큰만, state 는 정답). ENV 체크포인트에서만 state/env 가능")
     ap.add_argument("--per-camera", action="store_true", help="영상 교환을 카메라 한 대씩 따로도 잰다 (img_swap:cam_high 등)")
+    ap.add_argument("--seed", type=int, default=0, help="언어(flow matching) 모델의 초기 noise 시드 -- 변형끼리 공유한다")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -143,6 +174,9 @@ def main():
     K, base_mode = _trained_onehot(ckpt)
     cfg, policy, pre, post = _eo.load_policy(str(ckpt), args.device)
     state_dim = cfg.input_features["observation.state"].shape[0]
+    # 언어 조건 모델이면 단계를 **지시문**으로 받는다 -- 원핫을 붙이지 않고(K=None) hot_* 를 지시문 교환으로 읽는다
+    lang_key = _eo.policy_has_lang(cfg, pre)
+    tasks = None
     # ENV 단계 토큰 여부는 **정책 설정**으로 판정한다 (홀드아웃 매니페스트엔 플래그가 없다).
     env_k = tm.policy_has_env_token(cfg)
     if env_k is not None and K is not None and env_k != K:
@@ -153,6 +187,11 @@ def main():
         raise SystemExit(f"state {state_dim}D ≠ 16+K({K}) -- 체크포인트와 매니페스트가 다른 런이다")
     if base_mode not in (None, "zero"):
         print(f"⚠️ 학습 base_state={base_mode!r} -- 이 진단은 베이스 칸을 0 으로 넣는다 (14D 모델용)")
+    if lang_key is not None:
+        if K is not None:
+            raise SystemExit(f"언어 조건 모델인데 학습 매니페스트에 task_onehot(K={K}) 이 있다 -- 두 조건을 같이 쓰는 경우는 이 진단이 다루지 않는다")
+        if args.swap_carrier != "both":
+            raise SystemExit("--swap-carrier state|env 는 언어 조건 모델에서 뜻이 없다 (지시문이 단계를 나른다) -- both 만 쓴다")
 
     entries = {}
     for p in sorted(Path(args.manifest_dir).glob(HO_GLOB)):
@@ -163,12 +202,21 @@ def main():
     stages = sorted(entries)
     if stages != list(range(len(stages))):
         raise SystemExit(f"홀드아웃 매니페스트 단계 번호가 연속이 아니다: {stages}")
+    if lang_key is not None:
+        # 지시문 정본·별칭 없음·매니페스트 순서 = 단계 순서를 여기서 검증한다
+        tasks = _eo.lang_tasks(ckpt, {k: entries[k]["repo_id"] for k in stages})
     print(f"체크포인트 {ckpt}  state {state_dim}D  원핫 K={K}  env_stage_token={env_k or '없음'}  "
-          f"단계 {len(stages)}  window {args.window}  per-side {args.per_side}")
+          f"단계 {len(stages)}  window {args.window}  per-side {args.per_side}"
+          + (f"  lang=instruction (키 {lang_key!r})  chunk {cfg.chunk_size}  noise seed {args.seed}" if lang_key else ""))
+    if tasks is not None:
+        print("학습 지시문 (multi_manifest.json, hot_* 열은 이것을 교환한다):")
+        for i, t in enumerate(tasks):
+            print(f"  {i + 1:2d} {t!r}" + ("   ⚠️ 홀드아웃 task 와 다름: " + repr(entries[i].get("task"))
+                                           if entries[i].get("task") != t else ""))
 
     sides = {}
     for k in stages:
-        s, e, fps = load_side(entries[k], cfg, args.window, args.per_side)
+        s, e, fps = load_side(entries[k], cfg, args.window, args.per_side, squeeze=lang_key is not None)
         sides[k] = (s, e)
         print(f"  단계 {k + 1:2d} {entries[k]['repo_id'].split('/')[1]:45s} 홀드아웃 {len(entries[k]['episodes']):3d}ep  "
               f"시작 {len(s)} / 끝 {len(e)} 프레임  fps {fps:g}")
@@ -176,16 +224,23 @@ def main():
     dev = torch.device(args.device)
     if args.swap_carrier != "both" and env_k is None:
         raise SystemExit("--swap-carrier state|env 는 ENV 토큰이 있는 체크포인트에서만 뜻이 있다")
-    P = lambda items, st, hot: predict(policy, pre, post, items, st, hot, K, dev, env_k)  # noqa: E731  (두 입력 같은 단계)
-    def PS(items, st, correct, swapped):
-        """교환 변형: --swap-carrier 에 따라 state 원핫 / ENV 토큰 / 둘 다에 swapped 를 넣고 나머지는 correct."""
+    LANG = dict(lang_key=lang_key, tasks=tasks)
+    P = lambda items, st, hot, nz=None: predict(policy, pre, post, items, st, hot, K, dev, env_k, noise=nz, **LANG)  # noqa: E731  (두 입력 같은 단계)
+    def PS(items, st, correct, swapped, nz=None):
+        """교환 변형: --swap-carrier 에 따라 state 원핫 / ENV 토큰 / 둘 다에 swapped 를 넣고 나머지는 correct.
+
+        언어 모델에서는 ``swapped`` 가 **지시문**을 고른다 (swap_carrier 는 both 로 묶여 있다).
+        """
         if args.swap_carrier == "both":
-            return predict(policy, pre, post, items, st, swapped, K, dev, env_k)
+            return predict(policy, pre, post, items, st, swapped, K, dev, env_k, noise=nz, **LANG)
         if args.swap_carrier == "state":
-            return predict(policy, pre, post, items, st, swapped, K, dev, env_k, env_idx=correct)
-        return predict(policy, pre, post, items, st, correct, K, dev, env_k, env_idx=swapped)
+            return predict(policy, pre, post, items, st, swapped, K, dev, env_k, env_idx=correct, noise=nz, **LANG)
+        return predict(policy, pre, post, items, st, correct, K, dev, env_k, env_idx=swapped, noise=nz, **LANG)
+    do_hot = K is not None or lang_key is not None   # hot_* 열을 내는가 (원핫 또는 지시문)
     results = []
     hdr = ("쌍      | hot_swap  hot_zero  hot_far | img_swap state_swap | gt오차 정답  직전   0   | 이동 gt  정답  직전")
+    if lang_key:
+        hdr += " | noise_floor"
     print("\n" + hdr)
     print("-" * len(hdr))
     for k in stages[:-1]:
@@ -198,12 +253,26 @@ def main():
         gtB = np.stack([it["action"].numpy() for it in B])[:, :, ARM]
         far = (k + 1 + len(stages) // 2) % len(stages)
         r = {"pair": f"t{k + 1:02d}->t{k + 2:02d}", "k": k, "n": n}
+        # flow matching 은 변형끼리 같은 초기 noise 를 써야 입력 효과만 남는다 (ACT 는 None -- 결정적)
+        nzA = nzB = None
+        if lang_key is not None:
+            nzA = _eo.fixed_noise(cfg, n, args.seed + 1000 * (k + 1) + 1, dev)
+            nzB = _eo.fixed_noise(cfg, n, args.seed + 1000 * (k + 1) + 2, dev)
 
-        a_cur = P(A, stA, k + 1)                     # A 프레임, 정답 원핫
-        b_cur = P(B, stB, k)                         # B 프레임, 정답 원핫
-        if K is not None:
-            a_prev, a_zero, a_far = PS(A, stA, k + 1, k), PS(A, stA, k + 1, None), PS(A, stA, k + 1, far)
-            b_next = PS(B, stB, k, k + 1)
+        a_cur = P(A, stA, k + 1, nzA)                # A 프레임, 정답 원핫(언어: 정답 지시문)
+        b_cur = P(B, stB, k, nzB)                    # B 프레임, 정답 원핫
+        if lang_key is not None:
+            if k == stages[0]:
+                # 고정 noise 가 실제로 재현되는지 한 번 확인한다 (복제 없이 재사용하면 깨진다 -- eval_offline.chunk_with_noise)
+                same = float(np.abs(a_cur - P(A, stA, k + 1, nzA)).max())
+                print(f"  [확인] 같은 noise 재현성 max|Δ| = {same:g} (0 이어야 한다)")
+                if same != 0.0:
+                    raise SystemExit("고정 noise 가 재현되지 않는다 -- 변형 간 비교가 성립하지 않는다")
+            # 입력은 그대로 두고 noise 만 바꾼 참고값: 교환 효과가 샘플링 퍼짐보다 큰가
+            r["noise_floor"] = stat(l2(a_cur, P(A, stA, k + 1, _eo.fixed_noise(cfg, n, args.seed + 1000 * (k + 1) + 3, dev))))
+        if do_hot:
+            a_prev, a_zero, a_far = PS(A, stA, k + 1, k, nzA), PS(A, stA, k + 1, None, nzA), PS(A, stA, k + 1, far, nzA)
+            b_next = PS(B, stB, k, k + 1, nzB)
             r["hot_swap"] = stat(np.concatenate([l2(a_cur, a_prev), l2(b_cur, b_next)]))
             r["hot_zero"] = stat(l2(a_cur, a_zero))
             r["hot_far"] = stat(l2(a_cur, a_far))
@@ -211,24 +280,25 @@ def main():
             r["gt_err_B"] = {"correct": stat(l2(b_cur, gtB)), "next": stat(l2(b_next, gtB))}
             mv = lambda a, st: np.linalg.norm(a[:, -1] - st[:, ARM], axis=-1)  # noqa: E731
             r["move_A"] = {"gt": stat(mv(gtA, stA)), "correct": stat(mv(a_cur, stA)), "prev": stat(mv(a_prev, stA))}
-        # 영상 교환: state 는 A 것, 영상만 B -- 원핫은 k+1 고정
-        a_imgB = P(B, stA, k + 1)
+        # 영상 교환: state 는 A 것, 영상만 B -- 원핫(언어: 지시문)은 k+1 고정
+        a_imgB = P(B, stA, k + 1, nzA)
         r["img_swap"] = stat(l2(a_cur, a_imgB))
         if args.per_camera:
             # 카메라 한 대씩만 B 것으로 바꾼 item (나머지는 A) -- 어느 카메라가 단계·동작을 나르나
             cams = [c for c in A[0] if c.startswith("observation.images")]
             for c in cams:
                 mixed = [dict(ia, **{c: ib[c]}) for ia, ib in zip(A, B)]
-                r[f"img_swap:{c.split('.')[-1]}"] = stat(l2(a_cur, P(mixed, stA, k + 1)))
+                r[f"img_swap:{c.split('.')[-1]}"] = stat(l2(a_cur, P(mixed, stA, k + 1, nzA)))
         # state 교환: 영상은 A 것, state 만 B -- 청크를 각자 state 기준 상대 움직임으로 비교
-        a_stB = P(A, stB, k + 1)
+        a_stB = P(A, stB, k + 1, nzA)
         r["state_swap"] = stat(l2(a_cur - stA[:, None, ARM], a_stB - stB[:, None, ARM]))
         results.append(r)
-        if K is not None:
+        if do_hot:
             print(f"{r['pair']} | {r['hot_swap']['median']:.3f}     {r['hot_zero']['median']:.3f}     {r['hot_far']['median']:.3f}  "
                   f"| {r['img_swap']['median']:.3f}    {r['state_swap']['median']:.3f}    "
                   f"| {r['gt_err_A']['correct']['median']:.3f} {r['gt_err_A']['prev']['median']:.3f} {r['gt_err_A']['zero']['median']:.3f} "
-                  f"| {r['move_A']['gt']['median']:.3f} {r['move_A']['correct']['median']:.3f} {r['move_A']['prev']['median']:.3f}")
+                  f"| {r['move_A']['gt']['median']:.3f} {r['move_A']['correct']['median']:.3f} {r['move_A']['prev']['median']:.3f}"
+                  + (f" | {r['noise_floor']['median']:.3f}" if "noise_floor" in r else ""))
         else:
             print(f"{r['pair']} |   (원핫 없음)                 | {r['img_swap']['median']:.3f}    {r['state_swap']['median']:.3f}")
 
@@ -236,17 +306,24 @@ def main():
         print("\n카메라별 영상 교환 (청크 L2 중앙, rad) -- 어느 카메라가 동작을 정하나:")
         for r in results:
             print(f"  {r['pair']}  전체 {r['img_swap']['median']:.3f} | " + "  ".join(f"{k.split(':')[1]} {v['median']:.3f}" for k, v in r.items() if k.startswith("img_swap:")))
-    if K is not None:
-        print("\n원핫/영상 비 (중앙값 기준, 1 미만이면 카메라가 원핫보다 더 많이 정한다):")
+    if do_hot:
+        what = "지시문" if lang_key else "원핫"
+        print(f"\n{what}/영상 비 (중앙값 기준, 1 미만이면 카메라가 {what}보다 더 많이 정한다):")
         for r in results:
             ratio = r["hot_swap"]["median"] / max(r["img_swap"]["median"], 1e-9)
             d_prev = r["gt_err_A"]["prev"]["median"] - r["gt_err_A"]["correct"]["median"]
             print(f"  {r['pair']}  hot/img {ratio:.2f}   hot/state {r['hot_swap']['median'] / max(r['state_swap']['median'], 1e-9):.2f}"
-                  f"   직전 원핫으로 바꿨을 때 gt 오차 증가 {d_prev:+.4f}")
+                  f"   직전 {what}으로 바꿨을 때 gt 오차 증가 {d_prev:+.4f}"
+                  + (f"   hot/noise_floor {r['hot_swap']['median'] / max(r['noise_floor']['median'], 1e-9):.2f}"
+                     if "noise_floor" in r else ""))
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(json.dumps({"checkpoint": str(ckpt), "K": K, "swap_carrier": args.swap_carrier, "window": args.window,
-                                              "per_side": args.per_side, "pairs": results}, indent=1, ensure_ascii=False))
+        doc = {"checkpoint": str(ckpt), "K": K, "swap_carrier": args.swap_carrier, "window": args.window,
+               "per_side": args.per_side}
+        if lang_key is not None:   # ACT 출력은 바이트까지 그대로 둔다 -- 새 키는 언어 모델에서만
+            doc |= {"lang_key": lang_key, "tasks": tasks, "chunk": int(cfg.chunk_size), "seed": args.seed}
+        doc["pairs"] = results
+        Path(args.out).write_text(json.dumps(doc, indent=1, ensure_ascii=False))
         print(f"\n→ {args.out}")
 
 

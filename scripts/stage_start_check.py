@@ -7,6 +7,10 @@
   arm: cos(pred, gt) 와 |pred|/|gt| -- 조작 단계 · base: 출발 구간 평균 명령의 부호 일치와 크기 비 -- 이동 단계
   「정지 예측」 = |pred_arm| < 0.05 rad 이고 |pred_base| < 0.05
 
+언어 조건 모델(SmolVLA 등, `eval_offline.policy_has_lang`)은 원핫 대신 **지시문**을 받는다 -- state 는 16D 그대로 두고
+배치에 학습에 쓴 지시문(체크포인트 옆 `multi_manifest.json` 의 `task`)을 넣는다. flow matching 초기 noise 는
+(단계, ep) 로 시드를 고정한다(`--seed`). 「정지 예측」 문턱은 그대로지만 chunk 가 다르면(`a[-1]` 시점) 비교 때 감안해야 한다.
+
 --reset-poses <json> (reset_designate.py 출력) 를 주면 지정 리셋 자세에서 가장 가까운 홀드아웃 시작 5개의 출발 성적을 같이 낸다.
 사용: CUDA_VISIBLE_DEVICES=<uuid> HF_HUB_OFFLINE=1 uv run --no-sync python scripts/stage_start_check.py --checkpoint <pretrained_model> [--reset-poses configs/reset_poses_candidate.json]
 """
@@ -55,7 +59,7 @@ def onset(S, A):
 
 
 @torch.no_grad()
-def predict_first(policy, pre, post, item, K, k, device, env_k=None):
+def predict_first(policy, pre, post, item, K, k, device, env_k=None, lang_key=None, tasks=None, noise=None):
     # 학습과 같은 함수로 베이스 칸을 0 으로 둔다 -- 14D 로 녹화된 데이터셋(새 task06)은
     # 여기서 16D 로 0 패딩된다. 16D 입력에서는 기존 동작(clone 후 BASE=0)과 완전히 같다.
     st = tm.apply_base_state(item["observation.state"], "zero")
@@ -66,7 +70,10 @@ def predict_first(policy, pre, post, item, K, k, device, env_k=None):
     # 2라운드 ENV 단계 토큰 (§94.7). ``env_k`` 가 None 이면 아무것도 하지 않는다 --
     # ENV 없는 체크포인트(M1·TPH)에서는 이 줄 전후가 완전히 같다.
     tm.apply_env_stage_token(b, k, env_k)
-    return post(policy.predict_action_chunk(pre(b)))[0].float().cpu().numpy()  # (chunk, 16)
+    if lang_key is not None:
+        # 언어 조건 모델: 단계는 **학습에 쓴 지시문**으로 준다 (데이터셋 item 의 task 가 아니다)
+        b[lang_key] = [tasks[k]]
+    return post(_eo.chunk_with_noise(policy, pre(b), noise))[0].float().cpu().numpy()  # (chunk, 16)
 
 
 def main():
@@ -76,10 +83,15 @@ def main():
     ap.add_argument("--data-root", default=None)
     ap.add_argument("--reset-poses", default=None)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--seed", type=int, default=0, help="언어(flow matching) 모델의 초기 noise 시드 -- (단계, ep) 로 고정한다")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
     ckpt = Path(args.checkpoint); K = _trained_K(ckpt)
     cfg, policy, pre, post = _eo.load_policy(str(ckpt), args.device); dev = torch.device(args.device)
+    # 언어 조건 모델이면 원핫 대신 지시문으로 단계를 준다
+    lang_key = _eo.policy_has_lang(cfg, pre); tasks = None
+    if lang_key is not None and K is not None:
+        raise SystemExit(f"언어 조건 모델인데 학습 매니페스트에 task_onehot(K={K}) 이 있다 -- 이 도구는 둘을 같이 쓰지 않는다")
     # ENV 단계 토큰 여부는 **정책 설정**으로 판정한다 (홀드아웃 매니페스트엔 플래그가 없다).
     env_k = tm.policy_has_env_token(cfg)
     if env_k is not None and K is not None and env_k != K:
@@ -94,7 +106,15 @@ def main():
         e = json.loads(p.read_text())[0]
         if args.data_root: e["root"] = str(Path(args.data_root) / e["repo_id"].split("/")[1])
         entries[int(e["task_onehot"][0])] = e
-    print(f"체크포인트 {ckpt}  K={K}  chunk {CH}")
+    if lang_key is not None:
+        # 지시문 정본·별칭 없음·매니페스트 순서 = 단계 순서를 여기서 검증한다
+        tasks = _eo.lang_tasks(ckpt, {k: e["repo_id"] for k, e in entries.items()})
+    print(f"체크포인트 {ckpt}  K={K}  chunk {CH}"
+          + (f"  lang=instruction (키 {lang_key!r})  noise seed {args.seed}" if lang_key else ""))
+    if tasks is not None:
+        for i, t in enumerate(tasks):
+            print(f"  지시문 {i + 1:2d} {t!r}" + ("   ⚠️ 홀드아웃 task 와 다름: " + repr(entries[i].get("task"))
+                                                 if i in entries and entries[i].get("task") != t else ""))
     print("단계 | 홀드아웃 ep | 정지 예측 | arm cos 중앙 (≥0.5 비율) | |pred|/|gt| 중앙 | base 부호 일치 θ / x | 지정 리셋 자세 → 가장 가까운 홀드아웃 시작 5개: 거리 중앙, 그 5개의 출발(arm cos≥0.5 또는 base 부호 일치) 비율")
     results = {}
     for k in sorted(entries):
@@ -104,7 +124,10 @@ def main():
         rows = []
         for ep, (lo, hi) in spans.items():
             S, A = arrs[ep]; t_arm, t_base = onset(S, A)
-            item = ds[lo]; pred = predict_first(policy, pre, post, item, K, k, dev, env_k)
+            # flow matching 초기 noise 를 (단계, ep) 로 고정 -- 체크포인트끼리 같은 noise 로 비교된다
+            nz = _eo.fixed_noise(cfg, 1, args.seed + 1000 * (k + 1) + int(ep), dev) if lang_key else None
+            item = ds[lo]
+            pred = predict_first(policy, pre, post, item, K, k, dev, env_k, lang_key=lang_key, tasks=tasks, noise=nz)
             s0 = S[0]
             pred_arm = pred[-1, ARM] - s0[ARM]
             t_end = min(t_arm + CH, len(S) - 1); gt_arm = S[t_end, ARM] - s0[ARM]
@@ -131,7 +154,11 @@ def main():
         print(f"{key} {'이동' if is_move else '조작'} | {len(rows):3d} | {np.mean([r['idle'] for r in rows])*100:3.0f}% | {np.median(cosv):+.2f} ({np.mean(cosv>=0.5)*100:3.0f}%) | {np.median(rat):.2f} | {base_str} | {rs}")
         results[key] = rows
     if args.out:
-        Path(args.out).write_text(json.dumps({"checkpoint": str(ckpt), "stages": results}, indent=1))
+        doc = {"checkpoint": str(ckpt)}
+        if lang_key is not None:   # ACT 출력은 바이트까지 그대로 둔다 -- 새 키는 언어 모델에서만
+            doc |= {"lang_key": lang_key, "tasks": tasks, "chunk": int(CH), "seed": args.seed}
+        doc["stages"] = results
+        Path(args.out).write_text(json.dumps(doc, indent=1))
         print(f"→ {args.out}")
 
 

@@ -28,6 +28,7 @@ Usage::
 
 import argparse
 import importlib.util
+import inspect
 import json
 import logging
 import warnings
@@ -53,6 +54,126 @@ from lerobot.policies.factory import get_policy_class  # noqa: E402
 
 GRIPPER_DIMS = (6, 13)
 BASE_DIMS = (14, 15)
+
+# 언어(지시문) 조건 정책 -- 전처리기에 토크나이저 step 이 없을 때의 보조 판정에만 쓴다.
+# 진단 도구가 실제로 지원하는 것은 **SmolVLA 뿐**이다: 고정 noise 가 필요한데
+# `predict_action_chunk(noise=...)` 를 받는 것이 SmolVLA 뿐이고(pi0·pi05 는 인자가 없다),
+# 고정 noise 없이는 변형 간 비교가 성립하지 않는다. 다른 타입은 chunk_with_noise 가 막는다.
+LANG_POLICY_TYPES = ("smolvla", "pi0", "pi05", "pi0fast")
+
+
+def policy_has_lang(cfg, pre=None) -> str | None:
+    """언어 조건 정책이면 전처리기가 지시문을 읽는 **배치 키**, 아니면 ``None``.
+
+    판정 근거는 **전처리기 파이프라인**이다 -- 토크나이저 step(`tokenizer_processor`)이 있으면
+    그 step 의 ``task_key`` 를 그대로 돌려준다. lerobot 0.4.1 에서 그 키는 기본 ``"task"`` 이고
+    (`processor/tokenizer_processor.py:71`), 값은 배치가 아니라 **complementary_data** 에서 읽는다(`:123`)
+    (`get_task`: `complementary_data[self.task_key]`). 평평한 배치 dict 의 ``batch["task"]`` 가
+    거기로 옮겨지는 통로는 `processor/converters.py:170`(`_extract_complementary_data`) 다 --
+    그래서 호출자는 ``batch[키] = [문자열]*N`` 만 하면 된다.
+
+    ``list[str]`` 는 배치 차원 추가 step 이 그대로 통과시키고(`batch_processor.py:160-164`),
+    SmolVLA 는 그 뒤 각 문자열 끝에 ``"\\n"`` 을 붙인다(`processor_smolvla.py` NewLineProcessor).
+    ACT 체크포인트에서는 ``None`` 이라 호출부의 lang 분기가 전혀 돌지 않는다.
+    """
+    for step in getattr(pre, "steps", None) or []:
+        key = getattr(step, "task_key", None)
+        if key is not None and getattr(step, "input_tokenizer", None) is not None:
+            return str(key)
+    return "task" if str(getattr(cfg, "type", "")).lower() in LANG_POLICY_TYPES else None
+
+
+def trained_manifest(ckpt) -> list[dict] | None:
+    """체크포인트가 **학습에 쓴** ``multi_manifest.json`` (배포 사본은 체크포인트 옆, 학습 런은 위 단계).
+
+    지시문(`task`)의 정본은 여기다 -- 홀드아웃 매니페스트의 `task` 는 다를 수 있다
+    (2호기 11단계: task06 만 다르다. 홀드아웃은 교체된 1호기 녹화의 문자열).
+    """
+    ckpt = Path(ckpt)
+    for d in (ckpt, *ckpt.resolve().parents[:4]):
+        p = d / "multi_manifest.json"
+        if p.exists():
+            return json.loads(p.read_text())
+    return None
+
+
+def lang_tasks(ckpt, stage_repos: dict[int, str] | None = None) -> list[str]:
+    """체크포인트가 **학습에 쓴 단계별 지시문**. 신뢰할 수 없으면 ``SystemExit``.
+
+    - 정본은 ``multi_manifest.json`` 의 ``task`` 다 -- 홀드아웃 매니페스트의 ``task`` 가 아니다
+      (2호기 11단계에서 task06 만 다르다: 홀드아웃은 교체된 새 녹화의 문자열).
+    - ``task_aliases`` 가 있으면 학습이 샘플마다 별칭 중 하나를 골랐으므로
+      (`train_multi.py` `build_dataset`) ``task`` 하나를 「학습에 쓴 문자열」이라고 말할 수 없다 → 거부.
+    - ``stage_repos`` (단계 0-based → 홀드아웃 repo_id) 를 주면 **매니페스트 순서가 단계 순서**인지
+      repo 이름의 ``taskNN`` 접두사로 대조한다. 순서가 어긋나면 지시문이 조용히 한 칸 밀린다.
+    """
+    man = trained_manifest(ckpt)
+    if man is None:
+        raise SystemExit("언어 조건 모델인데 multi_manifest.json 이 없다 -- 학습에 쓴 지시문을 알 수 없다")
+    bad = [i for i, e in enumerate(man) if e.get("task_aliases")]
+    if bad:
+        raise SystemExit(f"multi_manifest.json 항목 {bad} 에 task_aliases 가 있다 -- 학습이 별칭을 무작위로 골랐으므로 "
+                         "단계당 지시문 하나를 정본으로 쓸 수 없다")
+    tasks = [e.get("task") for e in man]
+    if any(not t for t in tasks):
+        raise SystemExit(f"multi_manifest.json 에 task 문자열이 빈 항목이 있다: {tasks}")
+    if stage_repos is not None:
+        if len(tasks) != len(stage_repos):
+            raise SystemExit(f"학습 매니페스트 지시문 {len(tasks)}개 ≠ 홀드아웃 단계 {len(stage_repos)}개")
+        pre_ = lambda rid: rid.split("/")[-1].split("_")[0]  # noqa: E731  'task06_...' → 'task06'
+        bad = {k: (pre_(man[k]["repo_id"]), pre_(r)) for k, r in stage_repos.items()
+               if pre_(man[k]["repo_id"]) != pre_(r)}
+        if bad:
+            raise SystemExit(f"매니페스트 순서가 단계 순서와 다르다 (단계: (학습, 홀드아웃)) {bad}")
+    return tasks
+
+
+def fixed_noise(cfg, n: int, seed: int, device) -> torch.Tensor:
+    """flow matching 정책(SmolVLA)의 초기 noise 를 시드로 고정한다 -- (n, chunk, max_action_dim).
+
+    진단은 「입력 하나만 바꿨을 때의 차이」를 재므로 변형끼리 **같은 noise** 를 써야 한다.
+    안 그러면 모든 교환 지표에 샘플링 퍼짐(실측 중앙 0.020 rad)이 섞여 hot/img 비가 무의미해진다.
+    모양은 실기 경로(`eval_rollout.py:301-305`)와 같다.
+    """
+    g = torch.Generator().manual_seed(int(seed))
+    return torch.normal(0.0, 1.0, size=(n, int(cfg.chunk_size), int(getattr(cfg, "max_action_dim", 32))),
+                        generator=g, dtype=torch.float32).to(device)
+
+
+def chunk_with_noise(policy, processed, noise=None):
+    """``policy.predict_action_chunk`` -- ``noise`` 를 **복제해서** 넘긴다.
+
+    SmolVLA 의 적분 루프는 ``x_t = noise`` 뒤 ``x_t += dt * v_t`` 로 **넘긴 텐서를 제자리에서**
+    덮어쓴다 (`policies/smolvla/modeling_smolvla.py:735-746`). 같은 텐서를 두 번 넘기면 두 번째
+    호출의 초기값이 첫 호출의 **출력**이 되어, 고정 시드인데도 재현되지 않는다
+    (실측: 복제 없이 재사용 l2 0.073 rad, 복제하면 0.0 -- 비트 동일).
+    ``noise=None`` 이면 인자 없이 호출한다 -- ACT 경로는 이 함수 전후가 완전히 같다.
+    ``noise`` 를 줬는데 정책이 그 인자를 안 받으면(pi0·pi05) **조용히 넘기지 않고 멈춘다** --
+    고정 noise 없이 샘플링 정책을 교란 비교하면 모든 열에 샘플링 퍼짐이 섞인다.
+    """
+    if noise is None:
+        return policy.predict_action_chunk(processed)
+    if "noise" not in inspect.signature(policy.predict_action_chunk).parameters:
+        raise SystemExit(f"{type(policy).__name__}.predict_action_chunk 가 noise 인자를 받지 않는다 -- "
+                         "고정 noise 없이는 변형 간 비교가 성립하지 않는다 (지금 지원되는 것은 SmolVLA 뿐)")
+    return policy.predict_action_chunk(processed, noise=noise.clone())
+
+
+def squeeze_obs_time(item: dict) -> dict:
+    """obs 의 길이-1 시간축을 떼어낸 **새 dict**. 언어 모델(SmolVLA) 경로에서만 쓴다.
+
+    SmolVLA 는 ``observation_delta_indices == [0]`` 이라 `delta_timestamps` 로 로드한 item 의
+    state 가 ``(1,16)`` 로 온다 (ACT 는 ``None`` 이라 안 붙는다). **영상은 실측 ``(3,H,W)`` 그대로**
+    오므로(`*_is_pad` 만 `(1,)`) 실제로 줄어드는 것은 state 다 -- 영상에 시간축이 붙는 구성에서도
+    같은 규칙으로 떨어지도록 조건을 넓게 뒀다.
+    정책 안에서는 ``[:, -1]`` 로 어차피 같은 프레임만 쓰므로(`modeling_smolvla.py` prepare_state·
+    prepare_images) 떼는 것과 두는 것이 같은 입력이고, 떼면 진단 쪽 numpy 인덱싱이 ACT 와 같아진다.
+    """
+    out = dict(item)
+    for k, v in item.items():
+        if k.startswith("observation.") and torch.is_tensor(v) and v.ndim in (2, 4) and v.shape[0] == 1:
+            out[k] = v[0]
+    return out
 
 
 def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
