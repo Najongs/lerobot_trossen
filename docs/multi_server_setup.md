@@ -540,3 +540,20 @@ EOF2
 반면 **그리퍼를 안 여는 것은 오프라인에서도 재현된다** — 시연 프레임을 그대로 줘도 처음 3 s 안에 0.03 을 넘는 ep 가 4%(시연 37%), 최대 중앙 0.006 → 이건 모델 쪽.
 한계: 개루프라 폐루프 발산은 못 본다. TPH 120K·3라운드 15K 는 2호기에 없어 M1 만 쟀다 — 허브(public 가능)에 올려 주면 같은 명령으로 잰다:
 `HF_HUB_OFFLINE=1 python scripts/task02_hesitation_check.py --checkpoint <pretrained_model> --data-root <DR>/kiroaiseoul [--device cpu] --out <json>`.
+
+### 1호기 체크포인트 허브 목록 (2026-10-07 저녁, 사용자 지시 「필요시 2호기에 넘겨줄 수 있게」) — 전부 **private**, 계정 `kiroaiseoul`
+올리는 통로는 `scripts/hub_upload_ckpt.py <run> <step>` (1호기; `pretrained_model/*` + `multi_manifest.json` + README 에 sha256). 60K·120K 가 나오면 같은 이름 규칙으로 더 올린다.
+
+| 허브 id | 무엇 | `model.safetensors` sha256 앞 16자 |
+|---|---|---|
+| `kiroaiseoul/NAJY_act_all11_tph_s1000_120k` | 1라운드 TPH 120K s1000 (§94.9) | `55569930922c4a39` |
+| `kiroaiseoul/NAJY_act_all11_tph_s2000_120k` | 1라운드 TPH 120K s2000 — 오프라인 실기 후보(§94.9) | `dd026df9df33ddda` |
+| `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s1000_15k` | 3라운드 dropall30 15K s1000 (§94.16) | `4af63e3ad1c658d7` |
+| `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s2000_15k` | 3라운드 dropall30 15K s2000 (§94.16) | `eafa6aa712f32326` |
+
+받기(2호기 venv, 토큰은 `kiroaiseoul` 로그인 상태여야 한다 — private):
+```bash
+HF_HOME=/home/sandia/NAJY/runs/hf $PY -c "from huggingface_hub import snapshot_download as s; print(s('kiroaiseoul/NAJY_act_all11_tph_s2000_120k', local_dir='/home/sandia/NAJY/runs/hub/NAJY_act_all11_tph_s2000_120k'))"
+sha256sum /home/sandia/NAJY/runs/hub/NAJY_act_all11_tph_s2000_120k/model.safetensors   # README 의 값과 대조
+```
+받은 폴더가 곧 `pretrained_model` 이고 `multi_manifest.json` 이 같이 있으므로 채점 도구의 `--checkpoint <폴더>` 에 바로 쓴다(지시 D 의 M1·TPH 비교, C 의 1호기 대조군). ⚠️ 이름이 로봇 PC `eval_chain.sh` 의 `NAJY_act_all11_tph_27D_120k_s1000` 과 **일부러 다르다** — 분석용이지 실기 go 가 아니다. 실기 후보로 확정되면 1호기가 그 이름으로 다시 올리고 lerobot_trossen 문서에 적는다.
