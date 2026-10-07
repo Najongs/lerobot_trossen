@@ -476,3 +476,10 @@ EOF2
 
 ### 1호기가 받은 뒤 할 것
 `stage_cond_diag` 의 원핫 교환 자리에 **지시문 교환**(단계 k+1 프레임에 단계 k 의 task 문자열)을 넣은 변형으로 hot/img 에 해당하는 「지시문/영상 비」 를 내고, 출발 지도·끝 정지율을 같은 홀드아웃에서 잰다. 결과는 §94 에.
+
+### 2호기 완료 (2026-10-07) — 세 개 모두 private, 허브 LFS sha256 = 로컬 `sha256sum model.safetensors` 일치 확인
+- 올림: `kiroaiseoul/NAJY_smolvla_all11_30000` @ 30000 (sv_all11 마지막), 2026-10-07 — `7a922905f4c5f9f676bd5a68049f77a8bb7e014f2e5c13e1b396cf0b26e6f626`
+- 올림: `kiroaiseoul/NAJY_act_all11_hot_aug_80k_t8` @ 80000 (t8_all11_hot 마지막), 2026-10-07 — `aa5c23df1d368e2569f239de790b27db760f8234d42df4f80cd69d11007f90de`
+- 올림: `kiroaiseoul/NAJY_smolvla_all11_15000` @ 15000 (sv_all11 절반), 2026-10-07 — `5d8342955ae44f80a60267b7b00c41fd015c1707a6921f555b862ff148bb5016`
+- 각 repo: `pretrained_model/` 내용(config·model·전후처리기·train_config) + 루트 `multi_manifest.json` + `README.md`(학습 설정 메모).
+- 주의: **sv_all11 은 원핫 없음 — 매니페스트 `t8_all11tr_nohot`, task 문자열(언어) 조건**이다. t8 은 원핫 11(`task_onehot`), 증강 on, 단일 GPU 배치 32, seed 1000. 둘 다 같은 학습 분할 1391 ep, `base_state=zero`, lerobot 0.4.1.
