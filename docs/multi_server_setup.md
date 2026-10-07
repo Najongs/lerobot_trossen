@@ -550,6 +550,8 @@ EOF2
 | `kiroaiseoul/NAJY_act_all11_tph_s2000_120k` | 1라운드 TPH 120K s2000 — 오프라인 실기 후보(§94.9) | `dd026df9df33ddda` |
 | `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s1000_15k` | 3라운드 dropall30 15K s1000 (§94.16) | `4af63e3ad1c658d7` |
 | `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s2000_15k` | 3라운드 dropall30 15K s2000 (§94.16) | `eafa6aa712f32326` |
+| `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s1000_60k` | 3라운드 dropall30 60K s1000 (§94.17) | `e78b5e5ca5cc102b` |
+| `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s2000_60k` | 3라운드 dropall30 60K s2000 (§94.17) | `1f1a3f3216aafd35` |
 
 받기(2호기 venv, 토큰은 `kiroaiseoul` 로그인 상태여야 한다 — private):
 ```bash
