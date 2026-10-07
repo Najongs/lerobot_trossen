@@ -1550,6 +1550,14 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     _check_image_dropout(entries)
     boundary_hold = _check_boundary_hold(entries)
     state_mask = _check_state_mask(entries)
+    if state_mask is not None:
+        # 마스크는 MEAN_STD 의 std 만 고친다 -- MIN_MAX·QUANTILE* 은 std 를 안 보고 IDENTITY 는 통과시키므로
+        # 그 모드면 「학습·채점·배포 공통 마스크」 로그만 찍히고 조용히 무효가 된다 (리뷰 10/07, normalize_processor.py:339~).
+        nm = getattr(getattr(cfg, "policy", None), "normalization_mapping", None) or {}
+        mode = nm.get("STATE")
+        if mode is None or str(getattr(mode, "value", mode)) != "MEAN_STD":
+            raise SystemExit(f"mask_state_dims 는 policy.normalization_mapping['STATE'] == MEAN_STD 에서만 걸린다 "
+                             f"(지금 {mode!r}) -- std 트릭이 무효가 된다")
     image_transforms = (
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
