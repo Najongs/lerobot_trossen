@@ -19,6 +19,10 @@
   ⑧ ``env_stage_token`` 이 켜졌으면 ``features`` 에 ``observation.environment_state`` (K,) 가
      있고, 모든 프로브 샘플에서 그 값이 state 뒤 K 칸과 **같고** argmax 가 그 항목의
      ``task_onehot[0]`` 이다 (플래그가 꺼져 있으면 키가 **없어야** 한다)
+  ⑨ ``image_dropout`` 이 켜졌으면 샘플 ``--drop-samples`` 개(기본 200, 전 구간 고정 시드)에서
+     카메라별 **실제 가려진 비율이 p ± 0.1** 이고, 가려진 샘플의 그 영상이 **전부 0** 이며,
+     가려지지 않은 영상은 진짜 프레임(``max > 0``)이다. ``{"all": p}`` 면 세 카메라가 샘플마다
+     **같이** 가려지거나 같이 안 가려진다 (플래그가 꺼져 있으면 ⑨ 를 건너뛴다)
 
 **출력만 하는 것(사람이 대조)**: 데이터셋별 트림 전/후 프레임·드롭 에피소드 목록·총 프레임·
 원 state/action 차원·항목별 ``progress_start``·p[0] 히스토그램. 총 프레임은 데이터셋이 바뀌면
@@ -29,6 +33,8 @@
     uv run --no-sync python scripts/data_audit.py --manifest configs/datasets/all11_tr_hot_tph.json
     uv run --no-sync python scripts/data_audit.py --manifest configs/datasets/all11_tr_hot.json
     uv run --no-sync python scripts/data_audit.py --manifest configs/datasets/all11_tr_hot_tph_env.json
+    uv run --no-sync python scripts/data_audit.py \
+        --manifest configs/datasets/all11_tr_hot_tph_env_drop30.json
     # 기대 총 프레임을 알고 있을 때만:
     ... --expect-frames 465710
 """
@@ -84,6 +90,10 @@ def main() -> None:
                     help="p 분포를 볼 프레임 수 (영상 디코딩 없이 순수 함수로 계산한다)")
     ap.add_argument("--expect-frames", type=int, default=None,
                     help="총 프레임 기대값. 주면 판정에 쓴다 (안 주면 출력만)")
+    ap.add_argument("--drop-samples", type=int, default=200,
+                    help="⑨ image_dropout 비율을 역검증할 샘플 수 (영상을 실제로 디코딩한다)")
+    ap.add_argument("--drop-tol", type=float, default=0.1,
+                    help="⑨ 가려진 비율 허용 오차 (기본 ±0.1 -- n=200, p=0.3 이면 약 3σ)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -96,8 +106,11 @@ def main() -> None:
     K = int(ds.onehots[0][1]) if ds.onehots[0] else 0
     print(f"\n매니페스트 {args.manifest}  항목 {len(entries)}개  chunk {args.chunk}")
     print(f"플래그  trim_idle={trim}  pad_hold={hold}  progress={prog}  task_onehot K={K or '없음'}")
+    drop = getattr(ds, "image_dropout", None)
     if envtok:
         print(f"플래그  env_stage_token=True → {tm.ENV_STATE_KEY} ({K},)")
+    if drop:
+        print(f"플래그  image_dropout={drop}  (영상 키 {ds.image_keys})")
 
     # ── ① 프레임 수 (출력, 그리고 --expect-frames 를 줬을 때만 판정) ──────────────
     print("\n① 프레임 수 / 원 차원 / 드롭")
@@ -289,6 +302,59 @@ def main() -> None:
         smin = min(ds.progress_starts)
         check(abs(fa.min() - smin) < 0.05, f"p[0] 최소값 ≈ min(progress_start)={smin:g}",
               f"{fa.min():.4f}")
+
+    # ── ⑨ image_dropout 비율 역검증 (§94.10) ──────────────────────────────────────
+    if drop:
+        n_want = min(int(args.drop_samples), int(ds.num_frames))
+        all_p = ds._drop_all
+        print(f"\n⑨ image_dropout 역검증 ({n_want} 샘플, 전 구간 고정 시드 -- 영상 디코딩)")
+        # 「앞부분 슬라이스」 편향을 피한다: 전 구간에서 중복 없이 뽑는다.
+        idxs = np.random.default_rng(1).choice(int(ds.num_frames), size=n_want, replace=False)
+        keys = list(ds.image_keys)
+        blank = {k: 0 for k in keys}          # 전부 0 인 샘플 수
+        dark = {k: 0 for k in keys}           # 가려지지 않았는데 max<=0 인 샘플 수 (의심)
+        mixed = []                            # all 모드에서 카메라가 엇갈린 샘플
+        shape_dtype = None
+        for j in idxs:
+            it = ds[int(j)]
+            z = {}
+            for k in keys:
+                t = it[k]
+                if shape_dtype is None:
+                    shape_dtype = (tuple(t.shape), t.dtype)
+                z[k] = bool(torch.count_nonzero(t).item() == 0)
+                blank[k] += int(z[k])
+                if not z[k] and float(t.max()) <= 0.0:
+                    dark[k] += 1
+            if all_p is not None and len(set(z.values())) != 1:
+                mixed.append((int(j), {k.split('.')[-1]: v for k, v in z.items()}))
+        want = {k: (all_p if all_p is not None else dict(ds._drop_keys).get(k, 0.0))
+                for k in keys}
+        print(f"    {'카메라':<22} {'기대 p':>7} {'실측':>7} {'가려진/전체':>14} {'|차|':>7}")
+        off = []
+        for k in keys:
+            got = blank[k] / n_want
+            d = abs(got - want[k])
+            if d > args.drop_tol:
+                off.append((k.split('.')[-1], want[k], round(got, 4)))
+            print(f"    {k.split('.')[-1]:<22} {want[k]:>7.3f} {got:>7.3f} "
+                  f"{f'{blank[k]}/{n_want}':>14} {d:>7.3f}")
+        check(not off, f"카메라별 가려진 비율이 p ± {args.drop_tol}", f"어긋남 {off}" if off else "")
+        # 「가려진 샘플의 영상이 전부 0」 은 blank 의 정의 그대로다 (count_nonzero == 0).
+        # 남은 위험은 반대쪽: 안 가린 프레임이 사실 검은 프레임이어서 blank 로 셌을 가능성.
+        bad_dark = {k: v for k, v in dark.items() if v}
+        check(not bad_dark, "가려지지 않은 영상은 진짜 프레임 (max > 0)",
+              f"max<=0 인데 0 은 아닌 샘플 {bad_dark}" if bad_dark else "")
+        print(f"    가려짐 판정 = count_nonzero(tensor) == 0 (즉 전 픽셀 0). "
+              f"shape/dtype 는 {shape_dtype[0]} {shape_dtype[1]} 로 유지된다")
+        if all_p is not None:
+            check(not mixed, "'all' 모드: 세 카메라가 샘플마다 같이 가려짐",
+                  f"엇갈린 샘플 {mixed[:5]}" if mixed else "")
+        else:
+            zero_want = [k.split('.')[-1] for k in keys if want[k] == 0.0 and blank[k]]
+            print(f"    p=0 카메라에서 전부 0 인 샘플: "
+                  f"{ {k.split('.')[-1]: blank[k] for k in keys if want[k] == 0.0} }"
+                  + ("   ← 0 이어야 정상" if zero_want else ""))
 
     print("\n" + ("=" * 70))
     if FAILS:

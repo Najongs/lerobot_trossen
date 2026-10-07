@@ -119,6 +119,26 @@ Two per-dataset knobs live in the manifest:
     ``normalization_mapping`` 에 없어 정규화가 IDENTITY 다(``normalize_processor.py:305``).
     배포에서는 로봇 패치가 이 키를 **state 원핫과 같은 색인으로** 같이 넣어야 한다.
 
+``image_dropout``
+    3라운드 후보 (docs §94.10). **학습 샘플의 일부에서 카메라 영상을 가린다(검게)** -- 모델이
+    영상으로 단계를 읽지 못하게 해 state 뒤 원핫·ENV 토큰에서 읽도록 **강제**한다.
+    ``{"<image key>": p, ...}`` 또는 ``{"all": p}``. 항목 전부 같은 값이어야 한다.
+
+    2라운드 15K 에서 ENV 토큰만 바꿔도 출력이 거의 안 변했다(``hot/img`` ≈0, §94.8) --
+    단계 원핫을 「주는 방법」 을 바꿔도 모델이 영상으로 단계를 읽을 수 있는 동안은 원핫을
+    쓸 이유가 없다. 영상을 확률 p 로 지우면 그 샘플에서 단계를 아는 유일한 경로가 원핫이 된다.
+
+    - ``{"observation.images.cam_high": 0.3}``: 그 카메라만, 샘플마다 독립 동전.
+    - ``{"all": 0.3}``: **한 번의 동전**으로 세 카메라를 같이 (부분 관측이 아니라 완전 암전).
+    - 가리는 방법은 ``torch.zeros_like`` -- dtype·shape 는 그대로다. **정규화 통계는 건드리지
+      않는다**: 검은 영상이 정규화되면 음수 상수가 되고, 그것이 의도다 (「영상이 없다」 가
+      데이터 분포 안의 한 값이 된다).
+    - 난수는 ``self._rng`` (``Random(0)``) -- 플래그가 없으면 **한 번도 뽑지 않으므로**
+      이 파일의 동작은 플래그 도입 전과 바이트 단위로 같다.
+    - **추론·채점에서는 가리지 않는다** -- 배포 경로는 바뀌지 않는다. 채점 도구는
+      ``LeRobotDataset`` 을 직접 만들거나 ``ConcatLeRobotDataset`` 을 위치 인자로만 부르므로
+      이 플래그가 새지 않는다(``eval_offline.py:273``).
+
 ``base_state``
     What the two base slots of ``observation.state`` (dims 14, 15) carry. The state stays
     16-D either way, so a checkpoint's shapes do not change -- only the meaning of the slots:
@@ -227,6 +247,10 @@ ENV_STATE_KEY = "observation.environment_state"
 # (``processor/normalize_processor.py:305``) -- 통계는 쓰이지 않지만 ``dataset_stats`` 를
 # 키로 색인하는 쪽이 있을 수 있어 원핫과 같은 0/1 고정값을 넣어 둔다.
 ENV_STAGE_FILL = {"mean": 0.0, "std": 1.0, "min": 0.0, "max": 1.0}
+
+# ── 3라운드 후보: 영상 모달리티 드롭아웃 (docs §94.10) ─────────────────────────────
+# 매니페스트 ``image_dropout`` 의 특수 키. 세 카메라를 **한 번의 동전**으로 같이 가린다.
+IMAGE_DROPOUT_ALL = "all"
 
 
 def odometry_table(dataset: LeRobotDataset) -> tuple[np.ndarray, np.ndarray]:
@@ -907,12 +931,16 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         flags: list[dict] | None = None,
         progress_starts: list[float] | None = None,
         env_stage_token: bool = False,
+        image_dropout: dict | None = None,
     ):
         self.datasets = datasets
         # 2라운드 플래그 (§94.7). ``DATA_FLAGS`` 에 넣지 않는다 -- 그 묶음은 ``any_flag`` 로
         # trim/progress 호환 검사와 action 폭 assert 를 켜므로, 여기 끼우면 「플래그 없을 때
         # 기존과 완전히 같다」 가 깨진다. 같은 값 검사는 build_dataset 이 따로 한다.
         self.env_stage_token = bool(env_stage_token)
+        # 3라운드 후보 영상 드롭아웃 (§94.10). ``DATA_FLAGS`` 에 넣지 않는 이유는 위와 같다.
+        # 해석(키 순서·``all``)은 ``image_keys`` 가 정해진 뒤 __init__ 끝에서 한다.
+        self.image_dropout = dict(image_dropout) if image_dropout else None
         self.flags = flags or [{} for _ in datasets]
         self.progress_starts = (list(progress_starts) if progress_starts
                                 else [0.0] * len(datasets))
@@ -984,6 +1012,17 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         self.tasks = tasks or [None] * len(datasets)
         self._rng = random.Random(0)
         self.image_keys = list(datasets[0].meta.video_keys)
+        # ── 영상 드롭아웃 해석 (§94.10). 동전을 뽑는 **횟수와 순서를 결정적으로** 고정한다 --
+        # ``image_keys`` 순서로 키당 한 번, ``all`` 이면 전체에 한 번. 플래그가 없으면
+        # 둘 다 비어 있어 ``__getitem__`` 이 ``_rng`` 를 **한 번도** 건드리지 않는다.
+        self._drop_all: float | None = None
+        self._drop_keys: list[tuple[str, float]] = []
+        if self.image_dropout:
+            if IMAGE_DROPOUT_ALL in self.image_dropout:
+                self._drop_all = float(self.image_dropout[IMAGE_DROPOUT_ALL])
+            else:
+                self._drop_keys = [(k, float(self.image_dropout[k]))
+                                   for k in self.image_keys if k in self.image_dropout]
         self.target_hw = self._probe_image_size(0)
         self.resize_from = {}
         for i in range(1, len(datasets)):
@@ -1160,6 +1199,21 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         if self.env_stage_token and STATE_KEY in item:
             apply_env_stage_token(item, int(self.onehots[ds_idx][0]),
                                   int(self.onehots[ds_idx][1]))
+
+        # ── 3라운드 후보 영상 모달리티 드롭아웃은 **가장 마지막**이다 (§94.10). 리사이즈·
+        # perm·scale 이 끝난 뒤 가려야 「0 으로 가렸다」 가 모델이 보는 텐서에 그대로 남는다.
+        # dtype·shape 는 ``zeros_like`` 로 유지한다. **정규화 통계는 손대지 않는다** --
+        # 검은 영상이 정규화되면 음수 상수가 되고, 그것이 의도다.
+        # 동전은 키 존재 여부와 무관하게 항상 뽑는다 (난수열을 결정적으로 두려고).
+        if self._drop_all is not None:
+            if self._rng.random() < self._drop_all:
+                for key in self.image_keys:
+                    if key in item:
+                        item[key] = torch.zeros_like(item[key])
+        else:
+            for key, p in self._drop_keys:
+                if self._rng.random() < p and key in item:
+                    item[key] = torch.zeros_like(item[key])
         return item
 
     def _get_with_retry(self, ds_idx: int, local: int, attempts: int = 12):
@@ -1220,7 +1274,46 @@ def load_manifest(path: str) -> list[dict]:
     return entries
 
 
+def _check_image_dropout(entries: list[dict], video_keys: list[str] | None = None) -> dict | None:
+    """``image_dropout`` 을 검사해 돌려준다 (§94.10). 없으면 ``None``.
+
+    오타가 조용히 무효가 되는 것이 이 플래그의 가장 큰 위험이다 -- 「영상을 가려 원핫을
+    쓰게 만든다」 가 안 걸린 채 2라운드와 같은 런이 120K 돌면 하루를 버린다. 그래서 모르는
+    키·범위 밖 p·``all`` 과 다른 키의 혼용·항목별 불일치를 **전부 거부한다**.
+
+    ``video_keys`` 가 ``None`` 이면 키 이름 검사만 건너뛴다 -- 데이터셋 12개를 로드하기
+    **전에** 나머지 검사를 돌려 빨리 죽이려고 ``build_dataset`` 이 두 번 부른다.
+    """
+    drops = [e.get("image_dropout") for e in entries]
+    if all(d is None for d in drops):
+        return None
+    odd = [entries[i].get("repo_id", i) for i, d in enumerate(drops) if d != drops[0]]
+    if odd:
+        raise SystemExit(
+            f"image_dropout 은 모든 항목에 같은 값으로 있어야 한다 (다른 항목: {odd})")
+    spec = drops[0]
+    if not isinstance(spec, dict) or not spec:
+        raise SystemExit(
+            f"image_dropout 은 비어 있지 않은 {{'<image key>': p}} 또는 {{'all': p}} dict 여야 "
+            f"한다 (받은 값 {spec!r})")
+    if IMAGE_DROPOUT_ALL in spec and len(spec) > 1:
+        raise SystemExit(
+            f"image_dropout 의 {IMAGE_DROPOUT_ALL!r} 은 다른 키와 함께 쓸 수 없다 -- 한 번의 "
+            f"동전으로 세 카메라를 같이 가리는 모드다 (받은 키 {sorted(spec)})")
+    for k, v in spec.items():
+        if video_keys is not None and k != IMAGE_DROPOUT_ALL and k not in video_keys:
+            raise SystemExit(f"image_dropout 키 {k!r} 는 영상 키가 아니다. 가능한 키: "
+                             f"{[IMAGE_DROPOUT_ALL] + list(video_keys)}")
+        if isinstance(v, bool) or not isinstance(v, (int, float)):
+            raise SystemExit(f"image_dropout[{k!r}] = {v!r}: 0 ≤ p ≤ 1 인 숫자여야 한다")
+        if not 0.0 <= float(v) <= 1.0:
+            raise SystemExit(f"image_dropout[{k!r}] = {v!r}: 0 ≤ p ≤ 1 이어야 한다")
+    return dict(spec)
+
+
 def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
+    # 데이터셋 12개를 로드하기 **전에** 거부할 수 있는 것은 먼저 거부한다 (영상 키 이름만 뒤로).
+    _check_image_dropout(entries)
     image_transforms = (
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
@@ -1324,12 +1417,22 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             raise SystemExit("env_stage_token 은 task_onehot 이 있어야 한다 "
                              "-- 단계 원핫을 ENV 토큰으로 한 번 더 주는 플래그다")
 
+    # ── 3라운드 후보: ``image_dropout`` (§94.10). 영상 키 목록이 필요한 검사만 데이터셋을
+    # 만든 뒤 한 번 더 돈다 (위에서 이미 항목 수준 검사는 끝났다 -- 12개를 로드하기 전에
+    # 거부하려고).
+    image_dropout = _check_image_dropout(entries, list(datasets[0].meta.video_keys))
+
     concat = ConcatLeRobotDataset(datasets, perms, episode_sets, scales, tasks,
                                   base_modes, action_modes,
                                   onehots if any(onehots) else None,
                                   flags if any_flag else None,
                                   progress_starts if any(progress_starts) else None,
-                                  env_stage_token)
+                                  env_stage_token, image_dropout)
+    drop_note = ""
+    if image_dropout:
+        order = ([IMAGE_DROPOUT_ALL] if IMAGE_DROPOUT_ALL in image_dropout
+                 else [k for k in concat.image_keys if k in image_dropout])
+        drop_note = " ".join(f"{k.split('.')[-1]} p={float(image_dropout[k]):g}" for k in order)
     for i, (entry, perm) in enumerate(zip(entries, perms, strict=True)):
         eps = episode_sets[i]
         n_ep = len(eps) if eps is not None else datasets[i].num_episodes
@@ -1355,6 +1458,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += f"  [task_onehot={entry['task_onehot']}]"
         if env_stage_token:
             note += f"  [env_stage_token → {ENV_STATE_KEY} {int(onehots[i][1])}]"
+        if drop_note:
+            note += f"  [image_dropout {drop_note}]"
         if base_modes[i] != "vel":
             note += f"  [base_state={base_modes[i]}]"
         if action_modes[i] != "vel":
@@ -1391,6 +1496,14 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         assert list(got or []) == [want_k], f"{ENV_STATE_KEY} feature 가 {got} 다 ([{want_k}] 여야 한다)"
         logging.info(f"  env_stage_token: {ENV_STATE_KEY} {want_k}D 토큰 추가 "
                      f"(state {16 + want_k}D 의 원핫은 그대로 유지)")
+    if image_dropout:
+        # 「줬다」 가 아니라 「먹었다」: 해석된 결과(동전 몇 개를 어느 키에)를 찍는다.
+        # 실제로 가려진 비율은 ``data_audit.py ⑨`` 가 샘플에서 역검증한다.
+        mode = (f"{IMAGE_DROPOUT_ALL} (세 카메라 한 번의 동전)"
+                if concat._drop_all is not None
+                else ", ".join(f"{k} p={p:g}" for k, p in concat._drop_keys))
+        logging.info(f"  image_dropout: {mode} -- 학습 샘플의 그 비율에서 영상 텐서를 0 으로 "
+                     f"(정규화 통계는 그대로. **추론·채점에서는 가리지 않는다**)")
     return concat
 
 
