@@ -1500,10 +1500,56 @@ def _check_boundary_hold(entries: list[dict]) -> list[float] | None:
     return fracs
 
 
+# ── 5라운드 후보: state 칸 마스크 (§94.21·§94.22). 2호기 D2: 모델이 그리퍼를 영상이 아니라 **지금 state
+# 그리퍼**를 따라 내서(교환 재현율 ≈1, 상관 0.45~0.99) 폐루프에선 영영 안 연다. 학습 때만 가리면 배포의
+# 「state 가 있는」 경로가 여전히 복사하므로, 마스크는 **학습·채점·배포에서 같아야** 한다. 가장 싼 길:
+# 그 칸의 정규화 std 를 아주 크게 두면 (x − mean)/std ≈ 0 이 되어 칸이 사실상 상수가 되고, 통계는 체크포인트의
+# 전처리기 safetensors 에 실려 가므로 채점 도구의 ``pre()`` 와 로봇 PC 가 **코드 변경 없이** 같은 마스크를 받는다
+# (lerobot 0.4.1·0.4.4 모두 STATE=MEAN_STD, 분모 std + 1e-8, 클램프 없음; 로봇 PC 의 record 는 ACT 에서 체크포인트
+# 통계를 그대로 쓴다 -- 원핫 27D state 가 같은 길로 돌고 있다). 1e8 이면 그리퍼 0~0.04 가 ±4e-10 이 된다.
+STATE_MASK_STD = 1e8
+
+
+def _check_state_mask(entries: list[dict]) -> list[int] | None:
+    """``mask_state_dims`` 를 검사해 정렬된 칸 목록으로 돌려준다 (없으면 ``None``).
+
+    ``image_dropout``·``boundary_hold`` 와 같은 이유로 오타·누락을 전부 거부한다: 한 항목에라도 있으면
+    **모든 항목에 같은 값**이어야 한다(통계는 모든 데이터셋을 합친 뒤 한 번 고치므로 항목별 값은 뜻이 없다).
+    칸은 16D 레이아웃 ``[left7, right7, x.vel, theta.vel]`` 의 0~15 -- 원핫 칸(16~)은 가릴 수 없다.
+    """
+    raw = [e.get("mask_state_dims") for e in entries]
+    if all(v is None for v in raw):
+        return None
+    missing = [entries[i].get("repo_id", i) for i, v in enumerate(raw) if v is None]
+    if missing:
+        raise SystemExit(f"mask_state_dims 는 **모든 항목에** 같은 값으로 있어야 한다 (빠진 항목: {missing})")
+    first = raw[0]
+    odd = [entries[i]["repo_id"] for i, v in enumerate(raw) if v != first]
+    if odd:
+        raise SystemExit(f"mask_state_dims 는 모든 항목에 같은 값이어야 한다 (다른 항목: {odd})")
+    if (not isinstance(first, list) or not first
+            or not all(isinstance(d, int) and not isinstance(d, bool) for d in first)):
+        raise SystemExit(f"mask_state_dims = {first!r} -- 정수 칸 번호의 비지 않은 리스트여야 한다 (예: [6, 13])")
+    dims = sorted(set(first))
+    if len(dims) != len(first) or dims[0] < 0 or dims[-1] > 15:
+        raise SystemExit(f"mask_state_dims = {first!r} -- 0~15 의 서로 다른 칸이어야 한다 "
+                         f"(16D state; 원핫 칸 16~ 은 가릴 수 없다)")
+    return dims
+
+
+def _apply_state_mask(meta, dims: list[int]) -> None:
+    """``meta.stats[observation.state]["std"]`` 의 ``dims`` 칸을 ``STATE_MASK_STD`` 로 (평균 그대로)."""
+    feature = meta.stats[STATE_KEY]
+    std = np.asarray(feature["std"], dtype=np.float64).copy()
+    std[dims] = STATE_MASK_STD
+    feature["std"] = std
+
+
 def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     # 데이터셋 12개를 로드하기 **전에** 거부할 수 있는 것은 먼저 거부한다 (영상 키 이름만 뒤로).
     _check_image_dropout(entries)
     boundary_hold = _check_boundary_hold(entries)
+    state_mask = _check_state_mask(entries)
     image_transforms = (
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
@@ -1716,6 +1762,17 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             f"+{n_hold:,} 샘플 (코어 {core:,} → 총 {concat.num_frames:,}, {n_hold / core * 100:.1f}%) "
             f"-- 트림이 버린 앞쪽 정지 프레임을 **직전 단계 원핫**으로 되살린 「머물기」 샘플. "
             f"영상 드롭아웃은 이 샘플에 적용하지 않는다. **추론·채점은 바뀌지 않는다**")
+    if state_mask is not None:
+        _apply_state_mask(concat.meta, state_mask)
+        std = np.asarray(concat.meta.stats[STATE_KEY]["std"], dtype=np.float64)
+        # 「줬다」 가 아니라 「먹었다」: 저장될 통계에서 실제로 그 칸이 큰지 본다.
+        assert all(std[d] == STATE_MASK_STD for d in state_mask), std[state_mask]
+        others = [d for d in range(16) if d not in state_mask]
+        assert float(std[others].max()) < 1e3, f"마스크 밖 칸까지 커졌다: {std[others]}"
+        logging.info(
+            f"  mask_state_dims {state_mask}: {STATE_KEY} std[{','.join(map(str, state_mask))}] "
+            f"= {STATE_MASK_STD:g} (평균 그대로) -- 정규화 뒤 그 칸이 사실상 상수가 된다. "
+            f"통계가 체크포인트 전처리기에 실려 가므로 **학습·채점·배포에서 같은 마스크** (§94.22)")
     return concat
 
 
