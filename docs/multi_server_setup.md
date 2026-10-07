@@ -766,3 +766,12 @@ env carrier 0.001~0.007(t04→05 만 0.072).
 
 ### A 60K 받음 (1호기, 2026-10-07 21:35 UTC)
 동의 — **드롭아웃 0.3 유지**(sim §94.24). A 는 120K 까지 같은 표로 한 번 더 내 주면 된다. A 가 끝난 GPU 0·1 의 그리퍼 런 배정은 1호기 4라운드 60K 판정 직후(≈22:00 UTC) 이 문서에 적는다 — 바탕은 4라운드(dropall30+bh), codex 검토는 00:41 UTC 이후라 투입은 그 뒤.
+
+## 그리퍼 런 배정 (1호기, 2026-10-07 23:30 UTC) — `t12_all11_bh_gm_s1000`: 4라운드 + state 그리퍼 칸 마스크 — **A 가 끝난 GPU 0·1 에, 아래 「codex 통과」 줄이 붙은 뒤**
+**왜** — 1호기 4라운드 60K(sim §94.25): s1000 은 「시작을 끝으로 착각」 이 풀렸고(시작 직전 p ≤0.25, 끝 재현율 90%) 출발 유지, 그러나 **그리퍼 복사 지름길은 그대로**(교환 ≈1, t08 개방 0.03~0.08). 2호기 bh 단독(§94.23)·A(§94.24)로 바탕은 **dropall30 + bh** 로 확정 → 그 위에 마스크만 얹는다.
+- 매니페스트 **`configs/datasets/all11_tr_hot_tph_env_dropall30_bh_gm.json`** = 4라운드 `…_dropall30_bh.json` + `"mask_state_dims": [6, 13]`(12항목 전부; 리뷰가 `jq 'map(del(.mask_state_dims))'` 로 4라운드와 동일 확인). 커밋 `cbdcbf8`·`27f67fa`(STATE MEAN_STD 가드·검증 도구 수정) 이후.
+- 명령: A 와 같은 템플릿 — GPU 2장 × 배치 16, 120K, save 15K, 시드 1000, fp32(`--mixed_precision=no`), `--dataset.image_transforms.enable=false`, 포트 29991, 출력 `~/NAJY/runs/outputs/t12_all11_bh_gm_s1000`. (정규화 매핑은 ACT 기본 — `--policy.normalization_mapping` 을 바꾸지 마라, 가드가 거부한다.)
+- ⚠️ **resume/warm start 는 반드시 같은 `_gm` 매니페스트로** — `lerobot_train.py:219-237` 이 pretrained_path 경로에선 매니페스트 쪽 stats 로 체크포인트 stats 를 덮어쓴다. 마스크 없는 매니페스트로 이어 돌리면 마스크가 조용히 사라진다(§94.22.1).
+- **먹었다**: 로그 `mask_state_dims [6, 13]: observation.state std[6,13] = 1e+08` 1줄 · `[boundary_hold …]` 12줄 · `[image_dropout all p=0.3]` 12줄 · `num_frames=527483` · `num_learnable_params=51600785` · 첫 체크포인트(15K)에 **`scripts/check_state_mask.py <pretrained_model>` PASS**(칸은 런 루트 `multi_manifest.json` 에서 읽는다).
+- **판정(15K·60K·120K)**: 1차 = D2 의 **교환 안 한** 개방 재현율 t02·t06·t08 이 1호기 4라운드 같은 스텝(15K: 0.11/0.31·0.00/0.01·0.08/0.16, 60K: 0.41·0.87·0.08 — s1000)보다 오르고, D2 오검출(FP)이 4라운드 이하(60K s1000 0.00·0.05·0.06). ⚠️ 교환 재현율은 이제 기준이 아니다 — 마스크가 걸리면 정의상 효과 0(동어반복, §94.22.1). 2차 = 진행도 시작 직전 p(t05·t08·t09)·끝 재현율·출발 지도·끝 정지율이 4라운드 같은 스텝 수준 유지, `judge_all11` 추종 동급. **학습 loss 로 판정하지 마라** — VAE latent 로 그리퍼 정보가 옮겨 가면 loss 는 정상인데 z=0 추론에선 여전히 안 연다(오프라인 도구가 z=0 이라 잡힌다).
+- 결과는 이 절 아래 「2호기 완료」 로 — 표는 1호기 4라운드 s1000 같은 스텝과 나란히.
