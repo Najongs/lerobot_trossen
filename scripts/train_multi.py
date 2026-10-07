@@ -139,6 +139,46 @@ Two per-dataset knobs live in the manifest:
       ``LeRobotDataset`` 을 직접 만들거나 ``ConcatLeRobotDataset`` 을 위치 인자로만 부르므로
       이 플래그가 새지 않는다(``eval_offline.py:273``).
 
+``boundary_hold``
+    4라운드 후보 (docs §94.15). **「장면이 같은 단계 경계」에서 원핫이 갈라야만 풀리는 충돌
+    샘플을 데이터에 만든다.** 값 ``f ∈ (0, 1]`` 은 쓰는 비율, ``0``/``false`` 는 없음.
+    항목별로 ``0`` 이거나 **공통값 하나**여야 하고 ``trim_idle``·``task_onehot`` 이 필요하다.
+
+    §94.6·§94.9·§94.13 이 같은 벽을 세 번 쳤다: 단계 k 의 끝 장면 ≈ 단계 k+1 의 시작 장면
+    (§91, 장면 공유 경계 t03→04·t04→05·t07→08·t10→11)인데 학습 데이터에 **「같은 장면, 다른
+    원핫 → 다른 행동」 샘플이 하나도 없다**. 그래서 영상만 봐도 손실이 줄고 원핫은 쓸 이유가
+    없다. 원핫을 「더 잘 주는」 변형(ENV 토큰·진행도·증강·언어)은 전부 실패했다 -- 주는 방법이
+    아니라 **가를 이유**가 없는 것이 문제다.
+
+    ``trim_idle`` 이 버리는 프레임이 정확히 그 충돌 샘플의 재료다. k+1 에피소드의 앞쪽 정지
+    구간 ``[from, t_on − TRIM_LEAD)`` 은 「공유 장면 + 로봇 정지」 이고, 그것을 **직전 단계 k 의
+    원핫**으로 재라벨하면 「이 장면에서 원핫이 k 면 머문다 / k+1 이면 출발한다」 가 한 쌍으로
+    감독된다. 영상은 같고 원핫만 다르므로 모델이 영상으로는 둘을 가를 수 없다.
+
+    - 재라벨: state 뒤 K 칸과 ENV 토큰 모두 ``(task_onehot[0] − 1) mod K`` -- 단계 1 의 직전은
+      **11**(체인의 끝 = task11 끝 장면이 task01 시작 장면이라는 전제, **[추정]**).
+    - action 청크: **그 프레임의 action 행(청크 0행)을 K 번 복제**하고 베이스 2칸 = 0,
+      진행도 칸 = 1.0, ``action_is_pad`` 전부 False (``pad_hold`` 와 같은 취급).
+      그 행은 「정지 중 기록된 명령」 이라 팔 12관절이 state 와 중앙 0.0011 rad 안에서 같다
+      (실측, §94.15). **state 의 팔 14칸을 복제하지 않는다** -- 그리퍼 열(6·13)에서 state 와
+      action 은 같은 양이 아니다: 물체를 쥐고 있으면 명령은 0(계속 쥐어라)인데 측정값은
+      물체가 손가락을 벌려 0.0065~0.0074 가 된다(task02·03·04 실측). state 를 복제하면
+      그 차이가 목표가 되어 **그리퍼 명령 범위(0.037)의 약 18%, 코퍼스 pooled std
+      0.00389 기준 1.7σ 만큼 「벌려라」** 를 가르친다 -- 「머물기」 라벨이 비커·튜브를 든
+      경계에서 쥐는 힘을 빼라고 말하는 셈이다.
+      베이스 2칸을 0 으로 **덮는 이유**: ``motion_bounds`` 의 문턱이 0.05 라 정지 구간에도
+      0.02 짜리 베이스 명령이 남아 있다(실측) -- 「머물기」 라벨에 그것이 섞이면 안 된다.
+    - 영상은 그대로 두고 **``image_dropout`` 을 적용하지 않는다** -- 이 샘플의 뜻이 「영상이
+      같은데 원핫이 다르다」 이므로 영상이 가려지면 쌍이 성립하지 않는다 (동전은 열을
+      결정적으로 두려고 그대로 뽑고 적용만 건너뛴다).
+    - 샘플은 그 데이터셋 풀의 **뒤에 덧붙는다**(``index_maps`` 꼬리). 그래서 ``balance`` 몫
+      1/11 은 그대로이고 ``index_maps[0]``(트림 경계)·``_concat_episodes`` 의 span 도 그대로다
+      -- 꼬리는 어느 에피소드 span 에도 들지 않으므로 ``EpisodeAwareSampler`` 는 hold 샘플을
+      아예 뽑지 않는다 (ACT 는 그 샘플러를 쓰지 않는다).
+    - hold 여부는 **받은 프레임의 전역 index** 로 정한다 (위치가 아니라). ``_get_with_retry``
+      가 디코드 실패 때 다른 위치를 돌려줄 수 있는데, 정지 프레임은 트림으로 빠져 있어
+      index_map 에 hold 로만 들어오므로 index 만으로 유일하게 갈린다.
+
 ``base_state``
     What the two base slots of ``observation.state`` (dims 14, 15) carry. The state stays
     16-D either way, so a checkpoint's shapes do not change -- only the meaning of the slots:
@@ -819,6 +859,34 @@ def _frame_indices(dataset: LeRobotDataset, episodes: list[int] | None,
     return np.concatenate(spans) if spans else np.empty(0, dtype=np.int64)
 
 
+def _hold_indices(bounds: MotionTable | None, frac: float) -> np.ndarray:
+    """``boundary_hold`` 샘플이 될 전역 행 index -- ``trim_idle`` 이 버리는 앞쪽 정지 구간 (§94.15).
+
+    에피소드마다 ``[from, max(from, t_on − TRIM_LEAD))`` 에서 비율 ``frac`` 만큼을 **결정적
+    stride** 로 고른다: 개수는 ``floor(n·frac)``, 자리는 ``round(j / frac)`` -- ``frac=0.5`` 면
+    에피소드 앞에서부터 0·2·4… (짝수 번째). 난수를 쓰지 않으므로 같은 매니페스트는 항상 같은
+    집합이고, ``data_audit ⑩`` 이 같은 식으로 개수를 독립 계산해 대조한다.
+
+    ``_frame_indices`` 와 **같은 ``bounds``** 를 쓰므로 고르는 구간이 트림 구간과 정확히
+    상보적이다 (겹치는 프레임이 없다) -- ``__getitem__`` 이 전역 index 하나로 hold 여부를
+    가를 수 있는 근거가 이것이다.
+    """
+    if not bounds or frac <= 0:
+        return np.empty(0, dtype=np.int64)
+    out = []
+    for ep in sorted(bounds):
+        frm, _to, t_on, _t_last = (int(x) for x in bounds[ep])
+        n = max(frm, t_on - TRIM_LEAD) - frm          # 트림이 버리는 프레임 수
+        if n <= 0:
+            continue
+        m = int(n * float(frac) + 1e-9)               # 그 중 쓰는 개수
+        if m <= 0:
+            continue
+        sel = np.unique(np.round(np.arange(m, dtype=np.float64) / float(frac)).astype(np.int64))
+        out.append(frm + sel[sel < n])
+    return np.concatenate(out) if out else np.empty(0, dtype=np.int64)
+
+
 def progress_values(t: int, k: int, span: tuple[int, int, int, int],
                     start: float = 0.0) -> np.ndarray:
     """프레임 ``t`` 에서 시작하는 길이 ``k`` 청크의 진행도 ``p ∈ [start, 1]``.
@@ -932,6 +1000,7 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         progress_starts: list[float] | None = None,
         env_stage_token: bool = False,
         image_dropout: dict | None = None,
+        boundary_hold: list[float] | None = None,
     ):
         self.datasets = datasets
         # 2라운드 플래그 (§94.7). ``DATA_FLAGS`` 에 넣지 않는다 -- 그 묶음은 ``any_flag`` 로
@@ -941,6 +1010,9 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         # 3라운드 후보 영상 드롭아웃 (§94.10). ``DATA_FLAGS`` 에 넣지 않는 이유는 위와 같다.
         # 해석(키 순서·``all``)은 ``image_keys`` 가 정해진 뒤 __init__ 끝에서 한다.
         self.image_dropout = dict(image_dropout) if image_dropout else None
+        # 4라운드 후보 경계 충돌 샘플 (§94.15). 같은 이유로 ``DATA_FLAGS`` 에 넣지 않는다.
+        self.boundary_hold = ([float(x or 0.0) for x in boundary_hold] if boundary_hold
+                              else [0.0] * len(datasets))
         self.flags = flags or [{} for _ in datasets]
         self.progress_starts = (list(progress_starts) if progress_starts
                                 else [0.0] * len(datasets))
@@ -999,6 +1071,30 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             for d, eps, b, f in zip(datasets, self.episode_sets, self.bounds, self.flags,
                                     strict=True)
         ]
+        # ── 4라운드 후보: ``boundary_hold`` (§94.15). 트림이 버린 앞쪽 정지 프레임을 **그
+        # 데이터셋 풀의 꼬리에** 덧붙인다. 앞쪽(코어)은 손대지 않으므로 ``index_maps[i][0]``
+        # (트림 경계)·``_probe_image_size``·``_concat_episodes`` 의 span 이 모두 그대로다.
+        self.core_lengths = [len(m) if m is not None else len(d)
+                             for m, d in zip(self.index_maps, datasets, strict=True)]
+        self.hold_counts = [0] * len(datasets)
+        self.hold_rows: list[frozenset[int] | None] = [None] * len(datasets)
+        # 재라벨할 「직전 단계」 색인 (0-based). 단계 1(색인 0)의 직전은 K−1 = 체인의 끝.
+        self.hold_prev: list[int | None] = [None] * len(datasets)
+        for i, frac in enumerate(self.boundary_hold):
+            if frac <= 0:
+                continue
+            o = self.onehots[i]
+            if not o:
+                raise SystemExit(f"{datasets[i].repo_id}: boundary_hold 는 task_onehot 이 "
+                                 f"있어야 한다 (직전 단계로 재라벨할 원핫이 없다)")
+            hold = _hold_indices(self.bounds[i], frac)
+            if not len(hold):
+                continue
+            self.index_maps[i] = np.concatenate([self.index_maps[i], hold])
+            self.hold_rows[i] = frozenset(int(x) for x in hold)
+            self.hold_counts[i] = int(len(hold))
+            o = self.onehots[i]
+            self.hold_prev[i] = (int(o[0]) - 1) % int(o[1])
         self.lengths = [len(m) if m is not None else len(d)
                         for m, d in zip(self.index_maps, datasets, strict=True)]
         self.offsets = np.cumsum([0] + self.lengths)
@@ -1057,7 +1153,11 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             if self.base_modes[i] == "zero":
                 # 베이스 칸 없이 녹화된 14D state 를 16D 로 맞춘다 (no-op when already 16D).
                 st = _pad_state_stats(st, d.repo_id)
-            rows = self.index_maps[i] if self.index_maps[i] is not None else slice(None)
+            # odom 통계는 **코어 프레임만** 본다 -- boundary_hold 꼬리는 같은 에피소드의
+            # 앞쪽 프레임을 되살린 것이라, 넣으면 그 몇 프레임이 통계에서 두 번 세어진다.
+            # (프레임 서브셋이 아니라 통계라서 자르는 쪽이 「플래그 없을 때와 같다」 를 지킨다)
+            rows = (self.index_maps[i][:self.core_lengths[i]]
+                    if self.index_maps[i] is not None else slice(None))
             if self.base_modes[i] == "odom":
                 st = _base_state_stats(st, "odom", self.odom[i][rows])
             else:
@@ -1200,19 +1300,49 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             apply_env_stage_token(item, int(self.onehots[ds_idx][0]),
                                   int(self.onehots[ds_idx][1]))
 
+        # ── 4라운드 후보 경계 충돌 샘플 (§94.15). 원핫·ENV·progress 가 다 붙은 **뒤**에
+        # 덮어쓴다 -- 이 샘플은 「같은 장면, 직전 단계의 원핫, 머물기 action」 이다.
+        # hold 여부는 받은 프레임의 전역 index 로 정한다 (요청한 위치가 아니라):
+        # ``_get_with_retry`` 가 디코드 실패 때 다른 위치를 돌려줄 수 있다.
+        hold_rows = self.hold_rows[ds_idx]
+        is_hold = hold_rows is not None and int(item["index"]) in hold_rows
+        if is_hold:
+            k = int(self.onehots[ds_idx][1])
+            prev = int(self.hold_prev[ds_idx])
+            # state 뒤 K 칸을 직전 단계로 다시 쓴다 (앞의 16칸·영상은 그대로).
+            item[STATE_KEY] = apply_task_onehot(item[STATE_KEY][..., :-k], (prev, k))
+            if self.env_stage_token:
+                apply_env_stage_token(item, prev, k)
+            if ACTION_KEY in item:
+                # 「머물기」 = 이 프레임의 action 행(정지 중 기록된 명령)을 청크 전체에 복제.
+                # state 의 팔 14칸을 복제하지 않는 이유는 모듈 docstring 참조 (그리퍼 영점).
+                act = item[ACTION_KEY]
+                row = act[:1] if act.ndim > 1 else act.unsqueeze(0)
+                n = act.shape[0] if act.ndim > 1 else 1
+                held = row.repeat(n, *([1] * (row.ndim - 1)))
+                held[..., BASE] = 0.0                      # 정지 구간에도 남아 있는 베이스 명령을 끈다
+                if held.shape[-1] > 16:
+                    held[..., 16] = 1.0                    # 진행도: 이 단계는 이미 끝났다
+                item[ACTION_KEY] = held if act.ndim > 1 else held[0]
+            if f"{ACTION_KEY}_is_pad" in item:
+                item[f"{ACTION_KEY}_is_pad"] = torch.zeros_like(item[f"{ACTION_KEY}_is_pad"])
+
         # ── 3라운드 후보 영상 모달리티 드롭아웃은 **가장 마지막**이다 (§94.10). 리사이즈·
         # perm·scale 이 끝난 뒤 가려야 「0 으로 가렸다」 가 모델이 보는 텐서에 그대로 남는다.
         # dtype·shape 는 ``zeros_like`` 로 유지한다. **정규화 통계는 손대지 않는다** --
         # 검은 영상이 정규화되면 음수 상수가 되고, 그것이 의도다.
         # 동전은 키 존재 여부와 무관하게 항상 뽑는다 (난수열을 결정적으로 두려고).
+        # ``boundary_hold`` 샘플에는 **적용하지 않는다** (§94.15) -- 「영상이 같은데 원핫이
+        # 다르다」 가 그 샘플의 전부이므로 영상이 가려지면 쌍이 성립하지 않는다. 동전은 그래도
+        # 뽑아 난수열의 길이를 샘플마다 같게 둔다.
         if self._drop_all is not None:
-            if self._rng.random() < self._drop_all:
+            if self._rng.random() < self._drop_all and not is_hold:
                 for key in self.image_keys:
                     if key in item:
                         item[key] = torch.zeros_like(item[key])
         else:
             for key, p in self._drop_keys:
-                if self._rng.random() < p and key in item:
+                if self._rng.random() < p and not is_hold and key in item:
                     item[key] = torch.zeros_like(item[key])
         return item
 
@@ -1311,9 +1441,69 @@ def _check_image_dropout(entries: list[dict], video_keys: list[str] | None = Non
     return dict(spec)
 
 
+def _check_boundary_hold(entries: list[dict]) -> list[float] | None:
+    """``boundary_hold`` 를 검사해 항목별 비율 리스트로 돌려준다 (§94.15). 없으면 ``None``.
+
+    ``image_dropout`` 과 같은 이유로 **오타·누락을 전부 거부한다**: 플래그가 조용히 무효가 된
+    채 120K 가 돌면 하루를 버린다. 한 항목에라도 키가 있으면 **12항목 전부에 키가 있어야**
+    하고(값 0/false 허용), 0 이 아닌 값은 **하나뿐**이어야 한다. 데이터셋을 로드하기 전에
+    끝나는 검사라 ``build_dataset`` 맨 앞에서 한 번만 부른다.
+
+    ``trim_idle`` 이 필요한 이유: 이 플래그가 되살리는 프레임이 트림이 버리는 프레임이다.
+    트림이 꺼져 있으면 같은 프레임이 **원래 라벨로도** 풀에 있어 「같은 장면, 다른 원핫」 이
+    아니라 **같은 장면에 두 라벨**이 되고, 모델은 평균으로 흡수한다 (§94.6 과 같은 실패).
+    ``task_onehot`` 이 필요한 이유: 재라벨할 원핫이 없으면 할 일이 없다.
+    ``base_action`` 이 ``vel`` 이어야 하는 이유: 베이스 2칸 0 이 「정지」 인 것은 속도 레이아웃
+    에서만이고, ``odom`` 에서는 「원점으로 가라」 가 된다.
+    """
+    raw = [e.get("boundary_hold") for e in entries]
+    if all(v is None for v in raw):
+        return None
+    missing = [entries[i].get("repo_id", i) for i, v in enumerate(raw) if v is None]
+    if missing:
+        raise SystemExit(
+            f"boundary_hold 는 **모든 항목에** 있어야 한다 (끄는 항목은 0 또는 false 로 명시). "
+            f"빠진 항목: {missing}")
+    fracs = []
+    for e, v in zip(entries, raw, strict=True):
+        if v is False:
+            v = 0.0
+        if v is True or not isinstance(v, (int, float)):
+            raise SystemExit(f"{e['repo_id']}: boundary_hold = {v!r} -- 0 ≤ f ≤ 1 인 숫자 "
+                             f"(또는 false) 여야 한다")
+        v = float(v)
+        if not 0.0 <= v <= 1.0:
+            raise SystemExit(f"{e['repo_id']}: boundary_hold = {v} -- 0 ≤ f ≤ 1 이어야 한다")
+        fracs.append(v)
+    nonzero = sorted({v for v in fracs if v > 0})
+    if not nonzero:
+        raise SystemExit("boundary_hold 가 전 항목 0 이다 -- 끄려면 키를 **전부 빼라** "
+                         "(0 만 남기면 플래그를 줬다고 착각한 채 아무 일도 안 일어난다)")
+    if len(nonzero) > 1:
+        raise SystemExit(f"boundary_hold 의 0 이 아닌 값은 하나여야 한다 (받은 값 {nonzero}) -- "
+                         f"항목별로 다른 비율은 데이터셋마다 몫이 달라지는 것과 구별되지 않는다")
+    bad_trim = [e["repo_id"] for e, v in zip(entries, fracs, strict=True)
+                if v > 0 and not e.get("trim_idle")]
+    if bad_trim:
+        raise SystemExit(f"boundary_hold 는 trim_idle 이 있어야 한다 -- 되살리는 프레임이 트림이 "
+                         f"버리는 프레임이다 (빠진 항목: {bad_trim})")
+    bad_hot = [e["repo_id"] for e, v in zip(entries, fracs, strict=True)
+               if v > 0 and not e.get("task_onehot")]
+    if bad_hot:
+        raise SystemExit(f"boundary_hold 는 task_onehot 이 있어야 한다 -- 직전 단계로 재라벨할 "
+                         f"원핫이 없다 (빠진 항목: {bad_hot})")
+    bad_base = [e["repo_id"] for e, v in zip(entries, fracs, strict=True)
+                if v > 0 and e.get("base_action", "vel") != "vel"]
+    if bad_base:
+        raise SystemExit(f"boundary_hold 는 base_action='vel' 이어야 한다 -- 베이스 2칸 0 이 "
+                         f"「정지」 인 것은 속도 레이아웃에서만이다 (어긋난 항목: {bad_base})")
+    return fracs
+
+
 def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     # 데이터셋 12개를 로드하기 **전에** 거부할 수 있는 것은 먼저 거부한다 (영상 키 이름만 뒤로).
     _check_image_dropout(entries)
+    boundary_hold = _check_boundary_hold(entries)
     image_transforms = (
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
@@ -1427,7 +1617,7 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                                   onehots if any(onehots) else None,
                                   flags if any_flag else None,
                                   progress_starts if any(progress_starts) else None,
-                                  env_stage_token, image_dropout)
+                                  env_stage_token, image_dropout, boundary_hold)
     drop_note = ""
     if image_dropout:
         order = ([IMAGE_DROPOUT_ALL] if IMAGE_DROPOUT_ALL in image_dropout
@@ -1468,7 +1658,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += f"  [{datasets[i].num_episodes - n_ep} ep filtered out]"
         f = concat.flags[i]
         if f.get("trim_idle"):
-            cut = int(concat.untrimmed[i]) - int(concat.lengths[i])
+            # boundary_hold 꼬리를 빼고 센다 -- 안 그러면 「트림이 얼마나 뺐나」 가 흐려진다.
+            cut = int(concat.untrimmed[i]) - int(concat.core_lengths[i])
             note += f"  [trim_idle −{cut:,} frames]"
         drops = concat.dropped[i]
         if drops:
@@ -1479,6 +1670,14 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += "  [progress → action 17D]"
             if progress_starts[i]:
                 note += f"  [progress_start={progress_starts[i]:g}]"
+        if boundary_hold is not None:
+            # 플래그가 켜진 런에서는 **12항목 전부** 한 줄씩 찍는다 (끈 항목은 f=0 → +0).
+            # 그래야 「어디에 몇 개 들어갔나」 를 로그만 보고 셀 수 있다.
+            frac = float(boundary_hold[i])
+            prev = concat.hold_prev[i]
+            tail = (f" (직전 원핫 {prev} → 단계 {prev + 1}/{int(onehots[i][1])})"
+                    if prev is not None else "")
+            note += f"  [boundary_hold f={frac:g} → +{concat.hold_counts[i]:,} 샘플{tail}]"
         logging.info(
             f"  {entry['repo_id']:<60} {n_ep:>6} ep {concat.lengths[i]:>9,} frames{note}"
         )
@@ -1504,6 +1703,19 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                 else ", ".join(f"{k} p={p:g}" for k, p in concat._drop_keys))
         logging.info(f"  image_dropout: {mode} -- 학습 샘플의 그 비율에서 영상 텐서를 0 으로 "
                      f"(정규화 통계는 그대로. **추론·채점에서는 가리지 않는다**)")
+    if boundary_hold is not None:
+        # 「줬다」 가 아니라 「먹었다」: 꼬리가 실제로 num_frames 에 들어갔는지 센다.
+        n_hold = int(sum(concat.hold_counts))
+        core = int(sum(concat.core_lengths))
+        assert concat.num_frames == core + n_hold, (
+            f"num_frames {concat.num_frames} != 코어 {core} + hold {n_hold}")
+        on = [i for i, v in enumerate(boundary_hold) if v > 0]
+        assert n_hold > 0, "boundary_hold 가 켜졌는데 hold 샘플이 0 개다"
+        logging.info(
+            f"  boundary_hold: f={float(boundary_hold[on[0]]):g}, {len(on)}/{len(entries)} 항목에서 "
+            f"+{n_hold:,} 샘플 (코어 {core:,} → 총 {concat.num_frames:,}, {n_hold / core * 100:.1f}%) "
+            f"-- 트림이 버린 앞쪽 정지 프레임을 **직전 단계 원핫**으로 되살린 「머물기」 샘플. "
+            f"영상 드롭아웃은 이 샘플에 적용하지 않는다. **추론·채점은 바뀌지 않는다**")
     return concat
 
 

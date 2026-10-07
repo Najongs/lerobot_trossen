@@ -23,6 +23,13 @@
      카메라별 **실제 가려진 비율이 p ± 0.1** 이고, 가려진 샘플의 그 영상이 **전부 0** 이며,
      가려지지 않은 영상은 진짜 프레임(``max > 0``)이다. ``{"all": p}`` 면 세 카메라가 샘플마다
      **같이** 가려지거나 같이 안 가려진다 (플래그가 꺼져 있으면 ⑨ 를 건너뛴다)
+  ⑩ ``boundary_hold`` 가 켜졌으면 (§94.15): 데이터셋별 hold 샘플 수가 ``bounds`` 에서 **독립
+     계산한 stride 식**과 일치하고 ``num_frames == 코어 + hold`` · 끈 항목(ti1)은 0개 ·
+     무작위 hold 샘플 ``--hold-samples`` 개(기본 20)에서 **원핫 argmax == 직전 단계**이고
+     ENV 토큰도 같으며, action 청크가 **K 행 전부 같고**(머물기) 베이스 2칸 0 · 진행도 1 ·
+     ``action_is_pad`` 전부 False · 영상 ``max > 0``(안 가려짐)이고 **플래그 없이 같은 행을
+     직접 읽은 영상과 바이트 동일** · action 팔 12관절이 state 와 ``--hold-arm-tol`` 안
+     (플래그가 꺼져 있으면 ⑩ 을 건너뛴다)
 
 **출력만 하는 것(사람이 대조)**: 데이터셋별 트림 전/후 프레임·드롭 에피소드 목록·총 프레임·
 원 state/action 차원·항목별 ``progress_start``·p[0] 히스토그램. 총 프레임은 데이터셋이 바뀌면
@@ -94,6 +101,11 @@ def main() -> None:
                     help="⑨ image_dropout 비율을 역검증할 샘플 수 (영상을 실제로 디코딩한다)")
     ap.add_argument("--drop-tol", type=float, default=0.1,
                     help="⑨ 가려진 비율 허용 오차 (기본 ±0.1 -- n=200, p=0.3 이면 약 3σ)")
+    ap.add_argument("--hold-samples", type=int, default=20,
+                    help="⑩ boundary_hold 샘플을 역검증할 개수 (영상을 실제로 디코딩한다)")
+    ap.add_argument("--hold-arm-tol", type=float, default=0.06,
+                    help="⑩ hold action 팔 12관절과 state 의 허용 L2 (rad). 정지 구간이므로 "
+                         "MOVE_THR 0.05 보다 조금 큰 값이면 충분하다")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -107,15 +119,25 @@ def main() -> None:
     print(f"\n매니페스트 {args.manifest}  항목 {len(entries)}개  chunk {args.chunk}")
     print(f"플래그  trim_idle={trim}  pad_hold={hold}  progress={prog}  task_onehot K={K or '없음'}")
     drop = getattr(ds, "image_dropout", None)
+    bh = [float(x) for x in getattr(ds, "boundary_hold", []) or []]
+    bhold = any(bh)
+    # 코어 길이 = boundary_hold 꼬리를 뺀 프레임 수. 플래그가 없으면 lengths 와 같다.
+    core_len = [int(x) for x in getattr(ds, "core_lengths", ds.lengths)]
+    hold_cnt = [int(x) for x in getattr(ds, "hold_counts", [0] * len(entries))]
     if envtok:
         print(f"플래그  env_stage_token=True → {tm.ENV_STATE_KEY} ({K},)")
     if drop:
         print(f"플래그  image_dropout={drop}  (영상 키 {ds.image_keys})")
+    if bhold:
+        print(f"플래그  boundary_hold={sorted({v for v in bh if v})[0]:g}  "
+              f"(켠 항목 {sum(1 for v in bh if v)}/{len(entries)}, 끈 항목 "
+              f"{[i for i, v in enumerate(bh) if not v]})")
 
     # ── ① 프레임 수 (출력, 그리고 --expect-frames 를 줬을 때만 판정) ──────────────
     print("\n① 프레임 수 / 원 차원 / 드롭")
     hdr = (f"  {'repo_id':<58} {'state':>5} {'act':>4} {'ep':>4} "
-           f"{'원본':>9} {'드롭후':>9} {'트림후':>9} {'−트림':>8} {'드롭ep':>6}  p_start")
+           f"{'원본':>9} {'드롭후':>9} {'트림후':>9} {'−트림':>8} {'드롭ep':>6}  p_start"
+           + ("  +hold     합계" if bhold else ""))
     print(hdr)
     n14 = 0
     total_raw = total_before = total_dropped = 0
@@ -134,15 +156,21 @@ def main() -> None:
         total_raw += before + d_frames
         total_before += before
         total_dropped += d_frames
-        cut = before - int(ds.lengths[i])
+        cut = before - core_len[i]
         print(f"  {e['repo_id']:<58} {s_dim:>5} {a_dim:>4} {len(ds.episode_sets[i] or []):>4} "
-              f"{before + d_frames:>9,} {before:>9,} {ds.lengths[i]:>9,} {cut:>8,} {len(drops):>6}  "
-              f"{ds.progress_starts[i]:g}" + (f"   드롭={drops} (−{d_frames} frames)" if drops else ""))
+              f"{before + d_frames:>9,} {before:>9,} {core_len[i]:>9,} {cut:>8,} {len(drops):>6}  "
+              f"{ds.progress_starts[i]:g}"
+              + (f"  {hold_cnt[i]:>6,} {ds.lengths[i]:>9,}" if bhold else "")
+              + (f"   드롭={drops} (−{d_frames} frames)" if drops else ""))
+    total_core = sum(core_len)
+    total_hold = sum(hold_cnt)
     print(f"  {'TOTAL':<58} {'':>5} {'':>4} {ds.num_episodes:>4} "
-          f"{total_raw:>9,} {total_before:>9,} {ds.num_frames:>9,} "
-          f"{total_before - ds.num_frames:>8,} {sum(len(x) for x in ds.dropped):>6}")
+          f"{total_raw:>9,} {total_before:>9,} {total_core:>9,} "
+          f"{total_before - total_core:>8,} {sum(len(x) for x in ds.dropped):>6}"
+          + (f"        {total_hold:>6,} {ds.num_frames:>9,}" if bhold else ""))
     print(f"  내역: 원본 {total_raw:,} − 무동작 ep 드롭 {total_dropped:,} "
-          f"− 트림 {total_before - ds.num_frames:,} = {ds.num_frames:,}")
+          f"− 트림 {total_before - total_core:,} = {total_core:,}"
+          + (f"  (+ boundary_hold {total_hold:,} = {ds.num_frames:,})" if bhold else ""))
     print(f"  state 원 차원이 16D 가 아닌 데이터셋: {n14}개"
           + (" → base_state=zero 가 16D 로 0 패딩함" if n14 else ""))
     print("  드롭 요약: " + str({e["repo_id"].split("/")[1][:6]: ds.dropped[i]
@@ -190,7 +218,9 @@ def main() -> None:
     probe = []
     for i in range(len(entries)):
         base = int(ds.offsets[i])
-        probe += [(i, base, "first"), (i, base + ds.lengths[i] - 1, "last")]
+        # 「끝」 은 **코어의 끝**이어야 한다 -- boundary_hold 꼬리를 집으면 ⑧(원핫 argmax)·
+        # ⑤(끝 프레임 p==1)가 다른 것을 재게 된다 (hold 샘플은 직전 단계 원핫이다).
+        probe += [(i, base, "first"), (i, base + core_len[i] - 1, "last")]
     item0 = ds[probe[0][1]]
     act = item0[tm.ACTION_KEY]
     check(tuple(act.shape) == (args.chunk, 16 + int(prog)),
@@ -309,7 +339,14 @@ def main() -> None:
         all_p = ds._drop_all
         print(f"\n⑨ image_dropout 역검증 ({n_want} 샘플, 전 구간 고정 시드 -- 영상 디코딩)")
         # 「앞부분 슬라이스」 편향을 피한다: 전 구간에서 중복 없이 뽑는다.
-        idxs = np.random.default_rng(1).choice(int(ds.num_frames), size=n_want, replace=False)
+        # boundary_hold 가 켜졌으면 **코어 프레임에서만** 뽑는다 -- hold 샘플은 설계상 드롭아웃을
+        # 건너뛰므로(§94.15) 섞으면 실측 비율이 hold 몫만큼 희석돼 ⑨ 의 뜻이 흐려진다.
+        pool = int(ds.num_frames)
+        if bhold:
+            pool = np.concatenate([np.arange(int(ds.offsets[i]), int(ds.offsets[i]) + core_len[i])
+                                   for i in range(len(entries))])
+            n_want = min(int(args.drop_samples), len(pool))
+        idxs = np.random.default_rng(1).choice(pool, size=n_want, replace=False)
         keys = list(ds.image_keys)
         blank = {k: 0 for k in keys}          # 전부 0 인 샘플 수
         dark = {k: 0 for k in keys}           # 가려지지 않았는데 max<=0 인 샘플 수 (의심)
@@ -355,6 +392,96 @@ def main() -> None:
             print(f"    p=0 카메라에서 전부 0 인 샘플: "
                   f"{ {k.split('.')[-1]: blank[k] for k in keys if want[k] == 0.0} }"
                   + ("   ← 0 이어야 정상" if zero_want else ""))
+
+    # ── ⑩ boundary_hold 역검증 (§94.15) ─────────────────────────────────────────
+    if bhold:
+        print(f"\n⑩ boundary_hold 역검증 (f={sorted({v for v in bh if v})[0]:g})")
+        # (a) 개수: ``bounds`` 에서 **독립으로** 다시 센다 (ds.hold_counts 를 믿지 않는다).
+        print(f"    {'항목':<4} {'f':>5} {'hold(독립계산)':>14} {'hold(ds)':>9} "
+              f"{'코어':>9} {'hold/코어':>9}  repo_id")
+        bad_n, want_tot = [], 0
+        for i in range(len(entries)):
+            frac = bh[i]
+            want = 0
+            if frac > 0 and ds.bounds[i]:
+                for ep in sorted(ds.bounds[i]):
+                    frm, _to, t_on, _tl = (int(x) for x in ds.bounds[i][ep])
+                    n_idle = max(frm, t_on - tm.TRIM_LEAD) - frm
+                    m = int(n_idle * frac + 1e-9)
+                    if n_idle > 0 and m > 0:
+                        sel = np.unique(np.round(np.arange(m) / frac).astype(np.int64))
+                        want += int((sel < n_idle).sum())
+            want_tot += want
+            if want != hold_cnt[i]:
+                bad_n.append((entries[i]["repo_id"], want, hold_cnt[i]))
+            print(f"    {i:<4} {frac:>5g} {want:>14,} {hold_cnt[i]:>9,} {core_len[i]:>9,} "
+                  f"{hold_cnt[i] / max(core_len[i], 1) * 100:>8.1f}%  {entries[i]['repo_id']}")
+        print(f"    TOTAL          {want_tot:>14,} {total_hold:>9,} {total_core:>9,} "
+              f"{total_hold / max(total_core, 1) * 100:>8.1f}%")
+        check(not bad_n, "데이터셋별 hold 수 == bounds 에서 독립 계산한 stride 식",
+              f"어긋남 {bad_n}" if bad_n else "")
+        check(ds.num_frames == total_core + total_hold,
+              f"num_frames == 코어 + hold ({total_core:,} + {total_hold:,})", f"{ds.num_frames:,}")
+        off_items = [i for i, v in enumerate(bh) if not v]
+        check(all(hold_cnt[i] == 0 for i in off_items),
+              f"끈 항목 {off_items} 의 hold 샘플은 0개",
+              f"{ {i: hold_cnt[i] for i in off_items} }")
+        # (b)(c)(d) 샘플: hold 꼬리에서 무작위로 뽑아 재라벨·action·영상을 본다.
+        tails = np.concatenate([np.arange(int(ds.offsets[i]) + core_len[i],
+                                         int(ds.offsets[i]) + int(ds.lengths[i]))
+                                for i in range(len(entries)) if hold_cnt[i]])
+        n_h = min(int(args.hold_samples), len(tails))
+        pick = np.random.default_rng(2).choice(tails, size=n_h, replace=False)
+        bad_hot, bad_env, bad_act, bad_pad, bad_img, bad_raw, arm_gap = [], [], [], [], [], [], []
+        for j in pick:
+            j = int(j)
+            i = int(np.searchsorted(ds.offsets, j, side="right") - 1)
+            it = ds[j]
+            want_prev = (int(ds.onehots[i][0]) - 1) % K
+            hot = it[tm.STATE_KEY][-K:]
+            if int(hot.argmax()) != want_prev or float(hot.sum()) != 1.0:
+                bad_hot.append((i, j, int(hot.argmax()), want_prev))
+            if envtok:
+                ev = it.get(tm.ENV_STATE_KEY)
+                if ev is None or not torch.equal(ev, hot):
+                    bad_env.append((i, j))
+            a = it[tm.ACTION_KEY]
+            if not torch.equal(a, a[:1].expand_as(a)):          # K 행 전부 같다 (머물기)
+                bad_act.append((i, j, "행이 서로 다르다"))
+            elif float(a[:, 14:16].abs().max()) != 0.0:
+                bad_act.append((i, j, f"베이스 {float(a[:, 14:16].abs().max()):.4f}"))
+            elif prog and not np.allclose(a[:, 16].numpy(), 1.0, atol=1e-6):
+                bad_act.append((i, j, f"progress {float(a[:, 16].min()):.4f}"))
+            if bool(it[f"{tm.ACTION_KEY}_is_pad"].any()):
+                bad_pad.append((i, j))
+            # action 팔 12관절 vs state (정지 구간이므로 가까워야 한다 -- 수치는 아래 출력)
+            gap = float(np.linalg.norm(a[0, tm.ARM].numpy() - it[tm.STATE_KEY][tm.ARM].numpy()))
+            arm_gap.append(gap)
+            # 영상: 가려지지 않았고, **플래그 없이 직접 읽은 같은 행**과 바이트 동일
+            raw = ds.datasets[i][int(it["index"])]
+            for key in ds.image_keys:
+                if float(it[key].max()) <= 0.0:
+                    bad_img.append((i, j, key.split(".")[-1]))
+                if i not in ds.resize_from and not torch.equal(it[key], raw[key]):
+                    bad_raw.append((i, j, key.split(".")[-1]))
+        check(not bad_hot, f"⑩ hold {n_h}개 전부 원핫 argmax == 직전 단계 (task01 → {K - 1})",
+              f"어긋남 {bad_hot[:5]}" if bad_hot else "")
+        if envtok:
+            check(not bad_env, "⑩ ENV 토큰도 직전 단계 (state 뒤 K칸과 동일)",
+                  f"어긋남 {bad_env[:5]}" if bad_env else "")
+        check(not bad_act, "⑩ action 청크가 K 행 전부 같고 베이스 0 · 진행도 1",
+              f"어긋남 {bad_act[:5]}" if bad_act else "")
+        check(not bad_pad, "⑩ action_is_pad 전부 False", f"어긋남 {bad_pad[:5]}" if bad_pad else "")
+        check(not bad_img, "⑩ 영상이 가려지지 않았다 (max > 0 -- 드롭아웃 건너뜀)",
+              f"가려진 것 {bad_img[:5]}" if bad_img else "")
+        check(not bad_raw, "⑩ 영상이 **플래그 없이 직접 읽은 같은 행과 바이트 동일**",
+              f"어긋남 {bad_raw[:5]}" if bad_raw else "")
+        g = np.array(arm_gap)
+        check(float(g.max()) <= args.hold_arm_tol,
+              f"⑩ action 팔 12관절 L2 가 state 와 {args.hold_arm_tol} rad 안",
+              f"중앙 {np.median(g):.4f} 최대 {g.max():.4f} rad")
+        print(f"    action[0] 팔12 vs state L2 (rad): 중앙 {np.median(g):.4f}  "
+              f"최대 {g.max():.4f}  (정지 중 기록된 명령이라 state 와 거의 같다)")
 
     print("\n" + ("=" * 70))
     if FAILS:
