@@ -552,6 +552,8 @@ EOF2
 | `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s2000_15k` | 3라운드 dropall30 15K s2000 (§94.16) | `eafa6aa712f32326` |
 | `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s1000_60k` | 3라운드 dropall30 60K s1000 (§94.17) | `e78b5e5ca5cc102b` |
 | `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_s2000_60k` | 3라운드 dropall30 60K s2000 (§94.17) | `1f1a3f3216aafd35` |
+| `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_bh_s1000_15k` | 4라운드 dropall30+bh 15K s1000 (§94.18) — D2 대상에 추가 | `f840ebd1474772c2` |
+| `kiroaiseoul/NAJY_act_all11_tph_env_dropall30_bh_s2000_15k` | 4라운드 dropall30+bh 15K s2000 (§94.18) | `14d164eba38c63cd` |
 
 받기(2호기 venv, 토큰은 `kiroaiseoul` 로그인 상태여야 한다 — private):
 ```bash
