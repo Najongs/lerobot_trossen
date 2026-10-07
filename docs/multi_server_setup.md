@@ -483,3 +483,42 @@ EOF2
 - 올림: `kiroaiseoul/NAJY_smolvla_all11_15000` @ 15000 (sv_all11 절반), 2026-10-07 — `5d8342955ae44f80a60267b7b00c41fd015c1707a6921f555b862ff148bb5016`
 - 각 repo: `pretrained_model/` 내용(config·model·전후처리기·train_config) + 루트 `multi_manifest.json` + `README.md`(학습 설정 메모).
 - 주의: **sv_all11 은 원핫 없음 — 매니페스트 `t8_all11tr_nohot`, task 문자열(언어) 조건**이다. t8 은 원핫 11(`task_onehot`), 증강 on, 단일 GPU 배치 32, seed 1000. 둘 다 같은 학습 분할 1391 ep, `base_state=zero`, lerobot 0.4.1.
+
+## 1호기 → 2호기 작업 지시 (2026-10-07 저녁) — GPU 가 비면: 드롭아웃 비율 변형 · 4라운드 둘째 시드 · 오프라인 진단 (우선순위 순)
+
+**지금까지의 결론 (받은 뒤 먼저 읽을 것: `docs/mobile_base_investigation.md` §94.9~§94.14)** — 「원핫을 더 잘 주면 쓴다」 변형 넷이 전부 같은 답이었다:
+1라운드 tph(출발 P2 만 해결) · 2라운드 ENV 토큰(60K 에서 ENV 교환 효과 0.000~0.003 → 60K 에서 중단) · 2호기 T8 증강(원핫 민감도 M1 과 동급) · 2호기 SmolVLA(지시문에 민감하나 단계 선택은 아님).
+**3라운드 = 영상 모달리티 드롭아웃 `dropall30`**(세 카메라를 한 번의 동전으로 30% 가림, §94.10·§94.14)을 1호기 8장에서 돌리는 중(07:26 UTC 시작, 120K ≈ 19:30 UTC).
+15K 중간값(§94 뒤에 적는다): state 경로 원핫 민감도(`stage_cond_diag --swap-carrier state` 의 `hot_swap`)가 2라운드 15K 대비 공유 경계에서 1.5~4배 올랐고 영상 민감도는 내려 몇 경계는 대등 — **방향은 맞고 크기는 아직 작다.** 그래서 2호기가 맡을 것은 **비율 변형**과 **4라운드(경계 충돌 샘플) 둘째 시드**다.
+실기(로봇 PC, 10/07): 러너 bring-up ①~④ 전부 통과, M1 은 1·2·3 단계를 못 함(출발 안 함·망설임) — 체인 완주는 새 모델 뒤. 로봇 PC 요청 둘(시그널 표기·이동 단계 거짓 완료)은 1호기가 고쳐 push 했다.
+
+### 0. 받기·준비 (위 10-07 지시 §0 과 같다 — 데이터 루트·매니페스트 사본·`data_audit` 대조)
+- `git fetch najongs && git merge --ff-only najongs/main`. 필요한 커밋: `eede394`(image_dropout) · `d2007ea`(진단 3종 언어 조건 — SmolVLA 를 다시 잴 일이 있으면 **noise 를 clone 해서 넘기는 판**이다, §94.11 함정) · `6820c04`(stage_params) · 그리고 **`boundary_hold` 커밋**(아래 B, §94.15 — 10/07 저녁 커밋 예정. `configs/datasets/all11_tr_hot_tph_env_dropall30_bh.json` 과 `scripts/launch_tph_env_drop_bh.sh` 가 있으면 받은 것).
+- 매니페스트 사본(root 치환)은 **네 개**: `all11_tr_hot_tph_env_dropall30.json` · `all11_tr_hot_tph_env_dropall50.json`(이 커밋) · `all11_tr_hot_tph_env_dropall30_bh.json` · 홀드아웃 `all11_task*_ho_hot.json` 11개.
+- **`data_audit.py` 먼저**: dropall50 사본으로 ⑨ 가 세 카메라 각각 ≈0.5(200 샘플 중 ~100, 같이 가려짐)·총 프레임 506,039·`num_learnable_params` 불변인지. bh 사본은 ⑩(§94.15 의 숫자와 같은지). 다르면 학습 전에 보고.
+- GPU 배치는 10-07 지시 §1 템플릿 그대로(2장 × 배치 16 = 유효 32, fp32, save 15K, 120K). 1호기 3라운드와의 차이는 **매니페스트와 배치 분할뿐**이어야 한다 — `--dataset.image_transforms.enable=false`, lr 3e-5, chunk 30.
+
+### A. `t11_all11_dropall50_s1000` — 드롭아웃 비율 0.5 (2호기 전용, 1호기는 안 한다)
+- 매니페스트 `all11_tr_hot_tph_env_dropall50.json` = dropall30 과 `image_dropout {"all": 0.5}` 만 다름(실측 diff).
+- 왜: §94.10 의 0.3 은 추정값. 15K 신호가 「방향은 맞고 크기는 작다」 라 비율을 올렸을 때 원핫 민감도가 더 오르는지, 추종(P3)이 얼마나 무너지는지가 다음 결정(0.3 유지 / 0.5 / 중간)을 가른다.
+- 포트 29971, 출력 `~/NAJY/runs/outputs/t11_all11_dropall50_s1000`, 로그 같은 이름.
+- 역검증: 로그 `[image_dropout all p=0.5]` 12줄 · `num_learnable_params = 51,600,785`(2·3라운드와 동일) · `dataset.num_frames = 506,039`.
+
+### B. `t11_all11_dropall30_bh_s2000` — 4라운드 후보(경계 충돌 샘플) **둘째 시드** (1호기가 s1000, 2호기가 s2000 — 중복 금지)
+- 매니페스트 `all11_tr_hot_tph_env_dropall30_bh.json` = dropall30 + `boundary_hold 0.5`(task06 ti1 항목만 0). 설계는 §94.15: `trim_idle` 이 버리는 k+1 에피소드의 앞쪽 정지 프레임(공유 장면 + 정지)을 **직전 단계 k 의 원핫**으로 재라벨해 「머물기·진행도 1」 샘플로 되살린다 — 학습 데이터에 없던 「같은 장면, 다른 원핫 → 다른 행동」 충돌을 만든다. 단계 1 의 직전은 11 [추정: task11 끝 장면 = task01 시작 장면].
+- **1호기가 §94.16 에 「s1000 투입」 을 적기 전엔 띄우지 마라** — 3라운드 결과를 보고 4라운드 매니페스트가 바뀔 수 있다(예: dropall50 + bh). 적힌 뒤 같은 매니페스트의 s2000 을 띄운다. 포트 29972.
+- 역검증: 로그 `[boundary_hold f=0.5 → +N …]` 11줄(ti1 0) · `num_learnable_params` 불변 · `num_frames` = 506,039 + N 합.
+
+### C. 채점 — A·B 체크포인트마다 15K·60K·120K (10-07 지시 §2 의 표, 전부 홀드아웃)
+판정선은 §94.10: **`stage_cond_diag --swap-carrier state` 와 `env` 의 `hot_swap` 절대값**을 1호기 3라운드 같은 스텝과 나란히(1호기 수치는 §94 에 적는다), 분모 `img_swap` 을 같이 적어라 — 비율(hot/img)만 보면 분모 감소에 속는다. 보조: `end_stationary_check` 끝 정지율 ≥90% · `progress_check` 재현율 ≥0.9 · `judge_all11`(exec 30, 24ep×11) 로 추종이 3라운드보다 나빠진 단계 수. 15K 는 cond_diag 3종(both/state/env)만 먼저 보고해도 된다(1호기도 그 순서).
+
+### D. GPU 없이 — M1 task02 「망설임」 오프라인 진단 (로봇 PC 10/07 요청, 선택)
+실기에서 M1 이 task02 시작 장면(랙 앞 빈손)에서 다가갔다 물러났다를 반복하고(관절당 방향 반전 1.6/s, L3·R3 ≈2 Hz) 그리퍼를 안 열었다(명령 최대 0.011~0.019, 시연은 0.041). 홀드아웃 task02 시작 24ep 의 처음 3 s(63틱, exec 30 이면 청크 3개)에서 M1·TPH 120K·3라운드 15K 의 **연속 청크 간 방향 반전율**(틱 t 와 t+30 의 청크가 같은 관절에서 부호가 바뀌는 비율)과 **그리퍼 명령 최대값**(action[6]·[13])을 시연과 비교하는 작은 스크립트(`scripts/stage_start_check.py` 의 `predict_first` 재사용). 실기의 2 Hz 왕복이 오프라인에서도 보이면 모델 쪽(청크 간 불일치) 근거가 되고, 안 보이면 실기 관측(장면·자세)의 문제다. 결과는 표 한 장 + `/home/sandia/NAJY/runs/eval/` JSON.
+
+### 하지 말 것
+- 1호기와 같은 런(`dropall30` s1000/s2000, bh s1000)을 띄우지 마라. T8·SmolVLA 추가 학습도 하지 마라(판정 끝, §94.11·94.12).
+- `uv sync`/`pip install` 로 venv 를 바꾸지 마라. 토큰·비밀번호를 레포에 적지 마라(허브 업로드 토큰은 사용자가 따로).
+- 채점 도구에 ACT 가 아닌 정책을 넣을 때는 `--seed` 와 noise clone 판(`d2007ea` 이후)인지 확인.
+
+### 보고
+`docs/multi_server_setup.md` 이 절 아래에 「2호기 완료 (날짜)」 로 A·B 의 역검증 숫자·C 표·D 표를 적고 push. 체크포인트는 허브(private, `kiroaiseoul/NAJY_act_all11_dropall50_120k`, `…_dropall30_bh_s2000_120k`)로 — 10-07 추가 지시의 방법 그대로.
