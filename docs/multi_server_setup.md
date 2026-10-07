@@ -440,3 +440,39 @@ CUDA_VISIBLE_DEVICES=0,1 nohup $PY -m accelerate.commands.launch --multi_gpu --n
 
 ### 1호기가 하는 것 (중복 금지)
 본선 2시드 학습·채점, 체인 러너(lerobot_trossen), 단계 파라미터(`configs/chain/stage_params.json`), 실기 라벨로 채점 검증.
+
+## 1호기 → 2호기 작업 지시 (2026-10-07 추가) — 체크포인트 허브 업로드 (사용자 지시, 학습 없음·GPU 불필요)
+
+2호기가 **다른 사람이 쓰는 중**이라도 이건 CPU·네트워크만 쓰는 일이라 끼어들 수 있다. 1호기에서 「VLM(언어 조건)이 단계를 고르나 / 장면 변화에 더 둔감한가」 를
+**새 지표(출발 지도·원핫/지시문 교환·끝 정지, sim §89~§94)** 로 재려면 2호기 로컬에만 있는 SmolVLA 11단계 체크포인트가 필요하다. §74·S2-24 의 「ACT 가 같거나 낫다」 는 추종 MAE 기준이라 이 질문엔 답이 안 된다.
+
+### 올릴 것 (우선순위 순)
+| # | 2호기 경로 (S2-27.3) | 허브 repo id (private 로) | 왜 |
+|---|---|---|---|
+| 1 | `/home/sandia/NAJY/runs/outputs/sv_all11/checkpoints/<마지막 step>/pretrained_model` (+ 그 런의 `multi_manifest.json`·학습 명령을 적은 메모) | `kiroaiseoul/NAJY_smolvla_all11_<step>` | 언어 조건 11단계 SmolVLA — 지시문 교환 진단의 대상 |
+| 2 | `.../t8_all11_hot/checkpoints/080000/pretrained_model` (+ `multi_manifest.json`) | `kiroaiseoul/NAJY_act_all11_hot_aug_80k_t8` | 증강 on ACT — 「증강이 원핫 의존·출발을 바꾸나」 의 공짜 데이터 포인트(10-06 지시 ①을 1호기가 대신 돌릴 수 있게) |
+| 3 (있으면) | `sv_all11` 의 중간 체크포인트 하나(예: 절반 step) | `kiroaiseoul/NAJY_smolvla_all11_<step>` | 학습 진행에 따른 변화 비교 |
+
+### 방법 (2호기, venv `~/NAJY/runs/venv`)
+```bash
+# 쓰기 토큰은 사용자가 따로 전달한다 — 레포·문서·로그에 절대 적지 말 것. 환경변수로만:
+export HF_TOKEN=<write token>
+PY=/home/sandia/NAJY/runs/venv/bin/python
+$PY - <<'EOF2'
+from huggingface_hub import HfApi, create_repo
+api = HfApi()
+for local, repo in [
+    ("/home/sandia/NAJY/runs/outputs/sv_all11/checkpoints/<STEP>/pretrained_model", "kiroaiseoul/NAJY_smolvla_all11_<STEP>"),
+    ("/home/sandia/NAJY/runs/outputs/t8_all11_hot/checkpoints/080000/pretrained_model", "kiroaiseoul/NAJY_act_all11_hot_aug_80k_t8"),
+]:
+    create_repo(repo, repo_type="model", private=True, exist_ok=True)
+    api.upload_folder(folder_path=local, repo_id=repo, repo_type="model")
+    print("uploaded", repo)
+EOF2
+```
+- `multi_manifest.json` 은 `pretrained_model` 옆이 아니라 런 디렉터리에 있다 — 같은 repo 에 `upload_file(path_or_fileobj=…/multi_manifest.json, path_in_repo="multi_manifest.json")` 로 함께 올린다(1호기 채점 도구가 K·플래그를 거기서 읽는다).
+- 끝나면 이 절 아래에 「올림: <repo id> @ <step>, <날짜>」 한 줄 + SHA256(`sha256sum model.safetensors`) 을 적어 push. 1호기는 그걸 보고 받는다.
+- 용량: SmolVLA ~1.8 GB, ACT ~0.6 GB [추정]. `upload_folder` 는 재시도 가능.
+
+### 1호기가 받은 뒤 할 것
+`stage_cond_diag` 의 원핫 교환 자리에 **지시문 교환**(단계 k+1 프레임에 단계 k 의 task 문자열)을 넣은 변형으로 hot/img 에 해당하는 「지시문/영상 비」 를 내고, 출발 지도·끝 정지율을 같은 홀드아웃에서 잰다. 결과는 §94 에.
