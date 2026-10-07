@@ -135,6 +135,7 @@ def main():
     ap.add_argument("--device", default="cuda")
     ap.add_argument("--swap-carrier", choices=("both", "state", "env"), default="both",
                     help="원핫 교환을 어느 입력에 거나: both(배포와 같음, 기본) · state(뒤 11칸만, ENV 는 정답) · env(ENV 토큰만, state 는 정답). ENV 체크포인트에서만 state/env 가능")
+    ap.add_argument("--per-camera", action="store_true", help="영상 교환을 카메라 한 대씩 따로도 잰다 (img_swap:cam_high 등)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -213,6 +214,12 @@ def main():
         # 영상 교환: state 는 A 것, 영상만 B -- 원핫은 k+1 고정
         a_imgB = P(B, stA, k + 1)
         r["img_swap"] = stat(l2(a_cur, a_imgB))
+        if args.per_camera:
+            # 카메라 한 대씩만 B 것으로 바꾼 item (나머지는 A) -- 어느 카메라가 단계·동작을 나르나
+            cams = [c for c in A[0] if c.startswith("observation.images")]
+            for c in cams:
+                mixed = [dict(ia, **{c: ib[c]}) for ia, ib in zip(A, B)]
+                r[f"img_swap:{c.split('.')[-1]}"] = stat(l2(a_cur, P(mixed, stA, k + 1)))
         # state 교환: 영상은 A 것, state 만 B -- 청크를 각자 state 기준 상대 움직임으로 비교
         a_stB = P(A, stB, k + 1)
         r["state_swap"] = stat(l2(a_cur - stA[:, None, ARM], a_stB - stB[:, None, ARM]))
@@ -225,6 +232,10 @@ def main():
         else:
             print(f"{r['pair']} |   (원핫 없음)                 | {r['img_swap']['median']:.3f}    {r['state_swap']['median']:.3f}")
 
+    if args.per_camera:
+        print("\n카메라별 영상 교환 (청크 L2 중앙, rad) -- 어느 카메라가 동작을 정하나:")
+        for r in results:
+            print(f"  {r['pair']}  전체 {r['img_swap']['median']:.3f} | " + "  ".join(f"{k.split(':')[1]} {v['median']:.3f}" for k, v in r.items() if k.startswith("img_swap:")))
     if K is not None:
         print("\n원핫/영상 비 (중앙값 기준, 1 미만이면 카메라가 원핫보다 더 많이 정한다):")
         for r in results:
