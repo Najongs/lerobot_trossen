@@ -87,6 +87,17 @@ def main():
         ends = np.stack([eps[e][0][-1, ARM] for e in ep_ids])
         lengths = np.array([len(eps[e][0]) for e in ep_ids]) / REAL_HZ
         key = f"t{k:02d}"
+        # --- 베이스 이동량 (로봇 PC 10/07 ⑤ 1756: 이동 단계가 팔 0.10 rad 출발 + 정지 NN 으로 거짓 완료) ---
+        # 에피소드마다 명령 베이스 속도(action[14]=x.vel m/s, [15]=theta.vel rad/s)를 21 Hz 로 적분한 |∫x|·|∫θ|.
+        # 러너는 kind=="move" 단계의 출발·완료를 이 중앙값 기준(비율은 러너 설정)으로 판정한다.
+        base_fwd = np.array([abs(eps[e][1][:, 14].sum()) / REAL_HZ for e in ep_ids])
+        base_rot = np.array([abs(eps[e][1][:, 15].sum()) / REAL_HZ for e in ep_ids])
+        fwd_med, rot_med = float(np.median(base_fwd)), float(np.median(base_rot))
+        fwd_p10, rot_p10 = float(np.percentile(base_fwd, 10)), float(np.percentile(base_rot, 10))
+        # 이동 단계 = 시연의 **p10** 이 러너 출발 문턱(completion.py departure_base_fwd_m 0.10 / departure_base_rot_rad 0.17)을
+        # 넘는 축이 하나라도 있는 단계. 중앙값이 아니라 p10 인 이유: task09(냉장고 닫기)는 중앙 ∫x 0.22 m 인데 p10 이 0 —
+        # 시연의 1할 이상이 베이스를 안 움직이므로 이동을 요구하면 올바른 수행이 완료가 안 된다. 러너도 같은 규칙(p10)으로 축을 고른다.
+        kind = "move" if (fwd_p10 >= 0.10 or rot_p10 >= 0.17) else "manip"
 
         # --- 시작 자세 ---
         dense, _ = dense_mask(starts)
@@ -138,9 +149,14 @@ def main():
             "start_pose_detail": src,
             "end_poses_rad_arm12": [[round(float(x), 5) for x in row] for row in end_set],
             "end_pose_nn_median_rad": round(nn_med, 3), "end_pose_tol_rad": end_tol,
+            # 이동 단계 판정용 (10/07): 시연 베이스 이동량의 중앙/p10/p90 (21 Hz 환산). manip 단계도 기록만 한다.
+            "kind": kind,
+            "base_fwd_total_m": {"median": round(fwd_med, 3), "p10": round(float(np.percentile(base_fwd, 10)), 3), "p90": round(float(np.percentile(base_fwd, 90)), 3)},
+            "base_rot_total_rad": {"median": round(rot_med, 3), "p10": round(float(np.percentile(base_rot, 10)), 3), "p90": round(float(np.percentile(base_rot, 90)), 3)},
         }
         print(f"{key} {name[:34]:34s} | ep {len(ep_ids):3d} | p10/p50/p90 {stages[str(k)]['p10_s']:5.1f}/{stages[str(k)]['p50_s']:5.1f}/{stages[str(k)]['p90_s']:5.1f} s"
-              f" | 시작 ep{src['episode']:3d} ({src['rule'][:14]}) | 끝 NN {nn_med:.3f} → tol {end_tol}")
+              f" | 시작 ep{src['episode']:3d} ({src['rule'][:14]}) | 끝 NN {nn_med:.3f} → tol {end_tol}"
+              f" | {kind:5s} ∫x {fwd_med:.2f} m ∫θ {np.degrees(rot_med):.0f}°")
 
     out = {"schema_version": 1, "fps": int(REAL_HZ),
            "note": "시연 길이는 표기 30 fps 가 아니라 실제 ~21 Hz 로 환산(§90). 자세는 팔 12관절 rad, 그리퍼·베이스 제외.",
