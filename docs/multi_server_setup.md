@@ -493,7 +493,7 @@ EOF2
 실기(로봇 PC, 10/07): 러너 bring-up ①~④ 전부 통과, M1 은 1·2·3 단계를 못 함(출발 안 함·망설임) — 체인 완주는 새 모델 뒤. 로봇 PC 요청 둘(시그널 표기·이동 단계 거짓 완료)은 1호기가 고쳐 push 했다.
 
 ### 0. 받기·준비 (위 10-07 지시 §0 과 같다 — 데이터 루트·매니페스트 사본·`data_audit` 대조)
-- `git fetch najongs && git merge --ff-only najongs/main`. 필요한 커밋: `eede394`(image_dropout) · `d2007ea`(진단 3종 언어 조건 — SmolVLA 를 다시 잴 일이 있으면 **noise 를 clone 해서 넘기는 판**이다, §94.11 함정) · `6820c04`(stage_params) · 그리고 **`boundary_hold` 커밋**(아래 B, §94.15 — 10/07 저녁 커밋 예정. `configs/datasets/all11_tr_hot_tph_env_dropall30_bh.json` 과 `scripts/launch_tph_env_drop_bh.sh` 가 있으면 받은 것).
+- `git fetch najongs && git merge --ff-only najongs/main`. 필요한 커밋: `eede394`(image_dropout) · `d2007ea`(진단 3종 언어 조건 — SmolVLA 를 다시 잴 일이 있으면 **noise 를 clone 해서 넘기는 판**이다, §94.11 함정) · `6820c04`(stage_params) · 그리고 **`boundary_hold` 커밋 `50af214`**(아래 B, §94.15 — `configs/datasets/all11_tr_hot_tph_env_dropall30_bh.json` 과 `scripts/launch_tph_env_drop_bh.sh` 가 있으면 받은 것).
 - 매니페스트 사본(root 치환)은 **네 개**: `all11_tr_hot_tph_env_dropall30.json` · `all11_tr_hot_tph_env_dropall50.json`(이 커밋) · `all11_tr_hot_tph_env_dropall30_bh.json` · 홀드아웃 `all11_task*_ho_hot.json` 11개.
 - **`data_audit.py` 먼저**: dropall50 사본으로 ⑨ 가 세 카메라 각각 ≈0.5(200 샘플 중 ~100, 같이 가려짐)·총 프레임 506,039·`num_learnable_params` 불변인지. bh 사본은 ⑩(§94.15 의 숫자와 같은지). 다르면 학습 전에 보고.
 - GPU 배치는 10-07 지시 §1 템플릿 그대로(2장 × 배치 16 = 유효 32, fp32, save 15K, 120K). 1호기 3라운드와의 차이는 **매니페스트와 배치 분할뿐**이어야 한다 — `--dataset.image_transforms.enable=false`, lr 3e-5, chunk 30.
@@ -504,10 +504,10 @@ EOF2
 - 포트 29971, 출력 `~/NAJY/runs/outputs/t11_all11_dropall50_s1000`, 로그 같은 이름.
 - 역검증: 로그 `[image_dropout all p=0.5]` 12줄 · `num_learnable_params = 51,600,785`(2·3라운드와 동일) · `dataset.num_frames = 506,039`.
 
-### B. `t11_all11_dropall30_bh_s2000` — 4라운드 후보(경계 충돌 샘플) **둘째 시드** (1호기가 s1000, 2호기가 s2000 — 중복 금지)
+### B. `t11_all11_dropall30_bh_s2000` — 4라운드 후보(경계 충돌 샘플) 둘째 시드 — **1호기가 §94.16 에 「s1000 만 투입」 이라고 적은 경우에만**(기본 런치 `scripts/launch_tph_env_drop_bh.sh` 는 1호기 8장에서 두 시드를 다 띄운다 — 그러면 B 는 없다)
 - 매니페스트 `all11_tr_hot_tph_env_dropall30_bh.json` = dropall30 + `boundary_hold 0.5`(task06 ti1 항목만 0). 설계는 §94.15: `trim_idle` 이 버리는 k+1 에피소드의 앞쪽 정지 프레임(공유 장면 + 정지)을 **직전 단계 k 의 원핫**으로 재라벨해 「머물기·진행도 1」 샘플로 되살린다 — 학습 데이터에 없던 「같은 장면, 다른 원핫 → 다른 행동」 충돌을 만든다. 단계 1 의 직전은 11 [추정: task11 끝 장면 = task01 시작 장면].
 - **1호기가 §94.16 에 「s1000 투입」 을 적기 전엔 띄우지 마라** — 3라운드 결과를 보고 4라운드 매니페스트가 바뀔 수 있다(예: dropall50 + bh). 적힌 뒤 같은 매니페스트의 s2000 을 띄운다. 포트 29972.
-- 역검증: 로그 `[boundary_hold f=0.5 → +N …]` 11줄(ti1 0) · `num_learnable_params` 불변 · `num_frames` = 506,039 + N 합.
+- 역검증: 로그 `[boundary_hold …]` **12줄**(ti1 항목은 `f=0 → +0` 으로 같이 찍힌다 — 11줄만 세면 오독) · `num_learnable_params` 51,600,785 불변 · `num_frames` = **527,483**(코어 506,039 + hold 21,444, §94.15 실측). 구현 커밋 `50af214`.
 
 ### C. 채점 — A·B 체크포인트마다 15K·60K·120K (10-07 지시 §2 의 표, 전부 홀드아웃)
 판정선은 §94.10: **`stage_cond_diag --swap-carrier state` 와 `env` 의 `hot_swap` 절대값**을 1호기 3라운드 같은 스텝과 나란히(1호기 수치는 §94 에 적는다), 분모 `img_swap` 을 같이 적어라 — 비율(hot/img)만 보면 분모 감소에 속는다. 보조: `end_stationary_check` 끝 정지율 ≥90% · `progress_check` 재현율 ≥0.9 · `judge_all11`(exec 30, 24ep×11) 로 추종이 3라운드보다 나빠진 단계 수. 15K 는 cond_diag 3종(both/state/env)만 먼저 보고해도 된다(1호기도 그 순서).
