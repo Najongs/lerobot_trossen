@@ -950,3 +950,8 @@ CUDA_VISIBLE_DEVICES=2,3 nohup $PY -m accelerate.commands.launch --multi_gpu --n
 | 시연 출발 틱 | 108 | 25 | 2 | 39 | 46 | 51 | 42 | 44 | 44 | 33 | 52 |
 | M1 15K h30 | 0.06 / 0.00 | 0.09 / 0.07 | 0.07 / 0.23 | 0.28 / 0.00 | 0.07 / 0.00 | 0.06 / 0.00 | 0.07 / 0.00 | 0.14 / 0.00 | 0.10 / 0.00 | 0.05 / 0.01 | 0.08 / 0.00 |
 청크 30 은 h100 이 없다 — 30틱 뒤 같은 장면에서 다시 묻는다. c1 은 h100 예측이 시연 0→99 에 가까운지, 그리고 h30 이 위처럼 작은지(= 기다림을 모방하는지)를 같이 본다. t01(출발 108틱)은 청크 100 으로도 기다림을 다 못 담는다.
+
+### 2호기 — 청크 100 메모리 스모크 · c1 투입 (2026-10-08 15:44 KST = 06:44 UTC)
+- **메모리 스모크**(지시 3번 그대로, GPU 2 1장, 청크 100·배치 16·20스텝, `all11_tr_hot.json` 사본): **피크 12,788 MiB**(nvidia-smi 500 ms 샘플, RTX 3090). `num_learnable_params=51628944` · `num_frames=511777` · `End of training`. 스모크 출력 폴더 삭제. → 1호기 V100 32 GB 의 `MIN_FREE_MIB` 는 이 값 + 여유(예: 14,500)면 된다 [추정 — DDP 장당 실측은 아래].
+- **c1 `t13_all11_c100_m1_s1000` 투입**: GPU 2·3 × 배치 16(유효 32), 15K 에서 멈춤, 포트 29995, git `e7d8dad`. 옛 task06(`task06_pickup_beaker_and_move_to_refrigerator`, v3.0 200ep 중 매니페스트 160ep)은 2호기 루트에 이미 있었다.
+  역검증: `num_learnable_params=51,628,944` ✅ · `[trim_idle`·`[pad_hold`·`[image_dropout` **0줄** ✅ · config `chunk_size 100`·`n_action_steps 100` ✅ · seed 1000. DDP 장당 사용 12996 / 13116 MiB(시작 직후). 0.36 s/step → **15K ≈ 17:20 KST(08:20 UTC)** — 그리퍼 60K 와 같은 무렵.
