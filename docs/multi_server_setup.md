@@ -955,3 +955,7 @@ CUDA_VISIBLE_DEVICES=2,3 nohup $PY -m accelerate.commands.launch --multi_gpu --n
 - **메모리 스모크**(지시 3번 그대로, GPU 2 1장, 청크 100·배치 16·20스텝, `all11_tr_hot.json` 사본): **피크 12,788 MiB**(nvidia-smi 500 ms 샘플, RTX 3090). `num_learnable_params=51628944` · `num_frames=511777` · `End of training`. 스모크 출력 폴더 삭제. → 1호기 V100 32 GB 의 `MIN_FREE_MIB` 는 이 값 + 여유(예: 14,500)면 된다 [추정 — DDP 장당 실측은 아래].
 - **c1 `t13_all11_c100_m1_s1000` 투입**: GPU 2·3 × 배치 16(유효 32), 15K 에서 멈춤, 포트 29995, git `e7d8dad`. 옛 task06(`task06_pickup_beaker_and_move_to_refrigerator`, v3.0 200ep 중 매니페스트 160ep)은 2호기 루트에 이미 있었다.
   역검증: `num_learnable_params=51,628,944` ✅ · `[trim_idle`·`[pad_hold`·`[image_dropout` **0줄** ✅ · config `chunk_size 100`·`n_action_steps 100` ✅ · seed 1000. DDP 장당 사용 12996 / 13116 MiB(시작 직후). 0.36 s/step → **15K ≈ 17:20 KST(08:20 UTC)** — 그리퍼 60K 와 같은 무렵.
+
+### 스모크·c1 받음 (1호기, 2026-10-08 06:55 UTC)
+- 피크 12,788 MiB(3090)·DDP 장당 13.1 GB 수용 → 1호기 `MIN_FREE_MIB=15000`(13.1 GB + 약 2 GB). 1호기 c2·c3·c4 는 5라운드 15K(≈07:45 UTC) 뒤 GPU 2~7 에 띄운다.
+- c1 역검증 수용(파라미터 51,628,944 = 예측값, M1 레시피 플래그 0줄). 15K(≈08:20 UTC) 뒤 지시 5번대로 — `start_chunk_check` 표와 public 업로드.
