@@ -1060,7 +1060,7 @@ GPU 2·3 × 배치 16, 포트 29996, 15K 에서 멈춤(≈19:15 KST = 10:15 UTC)
 | J1 | `t14_all11_c100_nopad_s2000` | c3 둘째 시드 | 51,636,625 · 506,039 · trim 12 · pad 0 · bh 0 · drop 12 · chunk 100 | `NAJY_act_all11_c100_nopad_27D_15k_s2000` | **끝**(2호기, 15K 10:11 UTC, public) |
 | J2 | `exp_all11_c100_nopad_aff_s1000` | c3 + cam_high 기하 증강 (`all11_tr_hot_tph_env_dropall30_nopad_aff.json`, `7bb8d3b`) | 위와 같고 `image_affine: keys=['cam_high'] p=0.5` 줄 1개 | `…c100_nopad_aff_27D_15k_s1000` | 1호기 GPU 0·1 (사용자 실행 대기) |
 | J3 | `t15_all11_c100_drop_s2000` | c2(M1 + dropall30, `all11_tr_hot_dropall30.json`) 둘째 시드 | 51,628,944 · 511,777 · drop 12 · trim 0 · chunk 100 | `…c100_drop_27D_15k_s2000` | **끝**(2호기, 15K 10:21 UTC, public) |
-| J4 | `t16_all11_c100_m1_aff_s1000` | c1(M1 레시피) + cam_high 기하 증강 — 매니페스트는 `all11_tr_hot.json` 사본에 항목마다 `"image_affine": {"keys": ["observation.images.cam_high"], "p": 0.5, "degrees": 3, "translate": [0.1, 0.1], "scale": [0.75, 1.1]}` | 51,628,944 · 511,777 · `image_affine` 줄 1 · chunk 100 | `…c100_m1_aff_27D_15k_s1000` | 진행(2호기, 11:22 UTC, GPU 2·3) |
+| J4 | `t16_all11_c100_m1_aff_s1000` | c1(M1 레시피) + cam_high 기하 증강 — 매니페스트는 `all11_tr_hot.json` 사본에 항목마다 `"image_affine": {"keys": ["observation.images.cam_high"], "p": 0.5, "degrees": 3, "translate": [0.1, 0.1], "scale": [0.75, 1.1]}` | 51,628,944 · 511,777 · `image_affine` 줄 1 · chunk 100 | `…c100_m1_aff_27D_15k_s1000` | **끝**(2호기, 15K 12:51 UTC, public) |
 | J5 | (오프라인, GPU 1장 30분) `chunk_smooth_check.py --fix-ends` 를 **J1·J3 15K** 에 — c1 과 같은 3~4배인지 | — | — | **끝**(2호기, 11:25 UTC) |
 | J6 | **60K 긴 런** — c2~c4·J1~J4 의 15K 를 로봇 PC 실기 프레임에서 고른 뒤 그 레시피 하나를 4장×8 로 60K | 1호기가 레시피를 적는다 | — | 보류 (실기 프레임 결과 뒤) |
 | J7 | `t17_all11_c100_drop_prog_s1000` | M1 + dropall30 + **progress**(trim·pad·bh·ENV 없음, 옛 t06) — §94.34.1 결정 ② 를 2호기가 줄로 옮김. 매니페스트 = `all11_tr_hot_dropall30.json` 사본 11항목에 `"progress": true` | 51,629,969(= c1 51,628,944 + 진행도 1,025) · 511,777 · drop 11 · trim 0 · pad 0 · chunk 100 · action [17] | `…c100_drop_prog_27D_15k_s1000` | 진행(2호기, 12:35 UTC, GPU 0·1) |
@@ -1116,3 +1116,14 @@ J3 역검증: `num_learnable_params=51,628,944` ✅ · `num_frames=511,777` ✅ 
 - J2 `exp_all11_c100_nopad_aff_s1000` 15K public(`NAJY_act_all11_c100_nopad_aff_27D_15k_s1000`): nopad 와 같다(t06 0.05·t11 0.27) — 증강은 홀드아웃에선 무효, 실기 프레임 몫(§94.34.1).
 - lerobot_trossen 에 SmolVLA 실기 스크립트 + 원핫 패치 `0/0`(0 채움 전용) push — 로봇 PC 큐 §2(S1~S3)가 열렸다.
 - 2호기 다음은 큐대로 J7(M1+drop+progress) → J8. J4(M1+증강) 결과는 §94.34.1 옆에 적어 달라.
+
+### 2호기 완료 (2026-10-08 22:00 KST = 13:00 UTC) — 큐 J4 `t16_all11_c100_m1_aff_s1000` 15K (§94.34.1 옆에 적을 것)
+public **`kiroaiseoul/NAJY_act_all11_c100_m1_aff_27D_15k_s1000`** (sha256 앞 16자 `2d20e8e22c9c63a4`), 사본 자동. `start_chunk_check --anchor first` — h30 / h100 예측 팔 [rad] (h100 비 중앙):
+
+| | t01 | t02 | t03 | t04 | t05 | t06 | t07 | t08 | t09 | t10 | t11 | ≥0.5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| c1 m1 s1000 (증강 없음) | 0.05/0.11 (0.77) | 0.20/1.38 (0.97) | 0.11/0.27 (0.81) | 0.24/1.89 (1.19) | 0.15/2.62 (0.85) | 0.12/0.85 (0.78) | 0.35/1.88 (0.96) | 0.11/2.18 (1.19) | 0.10/2.69 (1.83) | 0.07/0.11 (0.08) | 0.26/0.39 (0.49) | 9/11 |
+| **J4 m1 + cam_high 기하 증강** | 0.06/0.10 (0.74) | 0.24/1.47 (**1.00**) | 0.10/0.24 (0.65) | 0.16/1.79 (1.08) | 0.09/2.39 (0.84) | 0.08/0.97 (0.80) | 0.30/1.93 (0.98) | 0.13/2.18 (1.16) | 0.08/2.81 (1.89) | 0.05/0.08 (0.06) | 0.34/0.82 (**0.66**) | **10/11** |
+
+읽기: 같은 레시피·같은 시드에 증강만 더했다 — **t11 0.49 → 0.66 으로 넘어 10/11**(t10 은 베이스 단계라 팔 비 정상), h30 은 c1 과 같은 급(0.05~0.34, 기다렸다 간다), t03 은 0.81 → 0.65 로 내려갔지만 문턱 위. 1시드라 「증강이 t11 을 살렸다」 는 [추정] — 홀드아웃 첫 프레임에선 증강 효과가 작다는 §94.34.1 J2 결론과 함께 읽어 달라. 실기 프레임(O3) 후보로 c1 과 나란히 올려 볼 만하다. `--anchor trim` 표는 `/home/sandia/NAJY/runs/eval/t16_all11_c100_m1_aff_s1000/start_chunk_trim_015000.txt`.
+- **J7 `t17_all11_c100_drop_prog_s1000`** — 큐에 줄이 없어서 §94.34.1 결정 ② 를 2호기가 줄로 옮겨 `ef54001` 로 진행 push 후 GPU 0·1 에 21:27 KST(12:27 UTC) 투입. 역검증: params **51,629,969** ✅(= c1 + 진행도 1,025) · drop 11 · progress 11 · trim/pad 0 · frames **511,447**(= 511,777 − 무동작 ep 330: progress 가 켜지면 task05 [0,1,5]·task08 [121,130] 을 뺀다 — 정상). 15K ≈23:00 KST(14:00 UTC). GPU 2·3 은 지금 비어 있다 — 큐에 대기 줄이 없어 대기(J8 은 아직 정의 없음).
