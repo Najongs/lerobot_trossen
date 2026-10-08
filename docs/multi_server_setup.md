@@ -1063,6 +1063,7 @@ GPU 2·3 × 배치 16, 포트 29996, 15K 에서 멈춤(≈19:15 KST = 10:15 UTC)
 | J4 | `t16_all11_c100_m1_aff_s1000` | c1(M1 레시피) + cam_high 기하 증강 — 매니페스트는 `all11_tr_hot.json` 사본에 항목마다 `"image_affine": {"keys": ["observation.images.cam_high"], "p": 0.5, "degrees": 3, "translate": [0.1, 0.1], "scale": [0.75, 1.1]}` | 51,628,944 · 511,777 · `image_affine` 줄 1 · chunk 100 | `…c100_m1_aff_27D_15k_s1000` | 진행(2호기, 11:22 UTC, GPU 2·3) |
 | J5 | (오프라인, GPU 1장 30분) `chunk_smooth_check.py --fix-ends` 를 **J1·J3 15K** 에 — c1 과 같은 3~4배인지 | — | — | **끝**(2호기, 11:25 UTC) |
 | J6 | **60K 긴 런** — c2~c4·J1~J4 의 15K 를 로봇 PC 실기 프레임에서 고른 뒤 그 레시피 하나를 4장×8 로 60K | 1호기가 레시피를 적는다 | — | 보류 (실기 프레임 결과 뒤) |
+| J7 | `t17_all11_c100_drop_prog_s1000` | M1 + dropall30 + **progress**(trim·pad·bh·ENV 없음, 옛 t06) — §94.34.1 결정 ② 를 2호기가 줄로 옮김. 매니페스트 = `all11_tr_hot_dropall30.json` 사본 11항목에 `"progress": true` | 51,629,969(= c1 51,628,944 + 진행도 1,025) · 511,777 · drop 11 · trim 0 · pad 0 · chunk 100 · action [17] | `…c100_drop_prog_27D_15k_s1000` | 진행(2호기, 12:35 UTC, GPU 0·1) |
 - 1호기 쪽: c2·c3·c4 15K(≈10:35 UTC) 자동 업로드·채점 → `start_chunk_check` 표를 §94.32 아래에, J2 는 사용자가 띄우면 같은 자동화.
 - 2호기 템플릿은 c1 과 같다(GPU 2장 × 16, `--policy.chunk_size=100 --policy.n_action_steps=100`, `--steps=15000 --save_freq=15000`, fp32). J4 의 매니페스트는 2호기가 만든다(위 json 그대로, root 치환).
 - 충돌 방지: 같은 줄을 두 머신이 잡지 않도록 **상태 칸을 먼저 push** 하고 띄운다.
