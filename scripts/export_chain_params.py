@@ -1,7 +1,9 @@
 """체인 러너용 단계 파라미터 내보내기 -- lerobot_trossen `configs/chain/stage_params.json` 의 원본.
 
 단계마다: 시연 길이 p10/p50/p90(초, 21 Hz 환산) · 리셋 목표 시작 자세(실존·밀집 시연 첫 프레임, 팔 12관절 rad) ·
-끝 자세 집합(M1 폴백 NN 용, 메도이드 N개) · 끝 자세 NN 허용값. 데이터만 쓴다(모델 없음, CPU 수 초).
+끝 자세 집합(M1 폴백 NN 용, 메도이드 N개) · 끝 자세 NN 허용값 ·
+단계 kind(move/manip)와 러너의 거짓 완료 대책용 누적량 — 베이스 |∫x|·|∫θ|(10/07) 와 팔 12관절 누적 이동량(10/08).
+데이터만 쓴다(모델 없음, CPU 수 초).
 
 시작 자세 규칙 (§92): ① 실존·밀집(이웃≥5 @0.3 rad) ② 모델이 출발하는 봉우리 ③ 앞 단계 끝에서 전이 최소.
 `reset_designate.py` 가 ①③ 으로 고른 `configs/reset_poses_candidate.json` 을 기본으로 하고, 출발 지도(§92.2)로 뒤집은 것은
@@ -98,6 +100,16 @@ def main():
         # 넘는 축이 하나라도 있는 단계. 중앙값이 아니라 p10 인 이유: task09(냉장고 닫기)는 중앙 ∫x 0.22 m 인데 p10 이 0 —
         # 시연의 1할 이상이 베이스를 안 움직이므로 이동을 요구하면 올바른 수행이 완료가 안 된다. 러너도 같은 규칙(p10)으로 축을 고른다.
         kind = "move" if (fwd_p10 >= 0.10 or rot_p10 >= 0.17) else "manip"
+        # --- 팔 누적 이동량 (로봇 PC 10/08 1128: 조작 단계가 p≈1·정지 2.96 s 로 13.1 s 에 거짓 완료, 사람 판정 「붓기 안 함」) ---
+        # 에피소드마다 명령 팔 12관절(action[ARM] — 그리퍼 6·13 과 베이스 14·15 제외)의 **틱 간 L2 를 전부 더한 것**:
+        #   Σ_t ‖a_arm[t+1] − a_arm[t]‖₂  [rad].  21 Hz 환산은 하지 않는다(틱 합) — 비교 대상인 러너의 누적도 틱 합이다.
+        # 베이스와 달리 적분(∫v)이 아니라 경로 길이라서 왕복도 센다. 조작은 왕복이 정상이고, 「제자리 꿈틀」 과
+        # 「작업을 함」 을 가르는 양은 순변위가 아니라 경로 길이다(1123 은 순변위 0.32 rad 인데 경로는 그 17배).
+        # 러너는 kind=="manip" 단계의 완료에 「측정 팔의 같은 누적 ≥ 비율 × 이 중앙값」 을 요구한다(비율은 러너 설정).
+        # 명령 기준으로 재지만 러너는 측정(observation.state) 으로 잰다 — t04 중앙 9.48(측정) vs 9.51(명령) 로 거의 같다
+        # (DGX 실측 10/08, 전 11단계에서 같은 경향). 즉 엔코더 잡음이 누적을 부풀리는 양은 무시 가능하다.
+        arm_travel = np.array([np.linalg.norm(np.diff(eps[e][1][:, ARM], axis=0), axis=1).sum() for e in ep_ids])
+        arm_med = float(np.median(arm_travel))
 
         # --- 시작 자세 ---
         dense, _ = dense_mask(starts)
@@ -153,16 +165,21 @@ def main():
             "kind": kind,
             "base_fwd_total_m": {"median": round(fwd_med, 3), "p10": round(float(np.percentile(base_fwd, 10)), 3), "p90": round(float(np.percentile(base_fwd, 90)), 3)},
             "base_rot_total_rad": {"median": round(rot_med, 3), "p10": round(float(np.percentile(base_rot, 10)), 3), "p90": round(float(np.percentile(base_rot, 90)), 3)},
+            # 조작 단계 완료 판정용 (10/08): 시연 팔 12관절 누적 이동량(틱 간 L2 의 합, rad)의 중앙/p10/p90. 이동 단계도 기록만 한다.
+            "arm_travel_total_rad": {"median": round(arm_med, 3), "p10": round(float(np.percentile(arm_travel, 10)), 3), "p90": round(float(np.percentile(arm_travel, 90)), 3)},
         }
         print(f"{key} {name[:34]:34s} | ep {len(ep_ids):3d} | p10/p50/p90 {stages[str(k)]['p10_s']:5.1f}/{stages[str(k)]['p50_s']:5.1f}/{stages[str(k)]['p90_s']:5.1f} s"
               f" | 시작 ep{src['episode']:3d} ({src['rule'][:14]}) | 끝 NN {nn_med:.3f} → tol {end_tol}"
-              f" | {kind:5s} ∫x {fwd_med:.2f} m ∫θ {np.degrees(rot_med):.0f}°")
+              f" | {kind:5s} ∫x {fwd_med:.2f} m ∫θ {np.degrees(rot_med):.0f}° | 팔누적 {arm_med:5.2f} rad (p10 {np.percentile(arm_travel, 10):5.2f})")
 
     out = {"schema_version": 1, "fps": int(REAL_HZ),
            "note": "시연 길이는 표기 30 fps 가 아니라 실제 ~21 Hz 로 환산(§90). 자세는 팔 12관절 rad, 그리퍼·베이스 제외.",
            "source": {"sim_repo": "Najongs/trossen-ai-simulation", "sim_commit": sha, "generated": str(date.today()),
                       "scripts": ["scripts/export_chain_params.py", "scripts/reset_designate.py", "scripts/stage_timing.py"],
-                      "candidates_file": args.candidates, "move_thr_rad": MOVE_THR, "dense": {"radius_rad": DENSE_R, "min_neighbors": DENSE_N}},
+                      "candidates_file": args.candidates, "move_thr_rad": MOVE_THR, "dense": {"radius_rad": DENSE_R, "min_neighbors": DENSE_N},
+                      # 누적량 키의 정의를 파일 안에 적어 둔다 -- 나중에 「어느 노름이었나」 를 코드에서 되짚지 않도록.
+                      "base_total_norm": "|∫v dt| (명령 x.vel·theta.vel, 21 Hz 환산, 축별 순적분)",
+                      "arm_travel_norm": "Σ_t ‖Δaction[arm12]‖₂ (틱 간 L2 의 합 = 경로 길이, 21 Hz 환산 없음, 그리퍼·베이스 제외)"},
            "arm_joint_order": ARM_NAMES, "stages": stages}
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     Path(args.out).write_text(json.dumps(out, indent=1, ensure_ascii=False))
