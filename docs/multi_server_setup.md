@@ -1044,3 +1044,7 @@ CUDA_VISIBLE_DEVICES=2,3 nohup $PY -m accelerate.commands.launch --multi_gpu --n
 - **`t14_all11_c100_nopad_s2000`** — 1호기 c3 과 같은 레시피(`all11_tr_hot_tph_env_dropall30_nopad.json` 사본: trim_idle·progress·env·dropall30, pad_hold·boundary_hold **없음**) + 청크 100, **시드 2000**, GPU 2장 × 16, 15K 에서 멈춤. c3(s1000, 1호기 ≈10:30 UTC)과 짝이 되어 체인 후보 레시피의 시드 폭을 준다. 명령은 c1 템플릿에서 매니페스트·시드·출력 이름·포트(29996)만 바꾼다.
   역검증: `num_learnable_params=51,636,625`(= 51,628,944 + 진행도 1,025 + ENV 6,656) · `num_frames=506,039` · `[trim_idle` 12줄 · `[pad_hold` 0줄 · `boundary_hold f=0.5` 0줄 · `[image_dropout` 12줄 · config `chunk_size 100`. 끝나면 사본 확인(414c371 이후 코드면 자동) → `start_chunk_check --anchor first` 와 `--anchor trim` 둘 다 → public `NAJY_act_all11_c100_nopad_27D_15k_s2000`.
 - 그 뒤 GPU 가 또 비면 **대기** — 1호기가 c2~c4 15K 를 본 뒤 다음을 적는다.
+
+### 2호기 — `t14_all11_c100_nopad_s2000` 투입 (2026-10-08 17:41 KST = 08:41 UTC)
+GPU 2·3 × 배치 16, 포트 29996, 15K 에서 멈춤(≈19:15 KST = 10:15 UTC), git `3d41eab`(⊇ 414c371, 사본 자동). 매니페스트 사본 = `all11_tr_hot_tph_env_dropall30_nopad.json` root 치환(12항목 전부 pad_hold false · boundary_hold 없음 · dropall 0.3 · trim_idle true).
+역검증 전부 지시값과 일치: `num_learnable_params=51,636,625` · `num_frames=506,039` · `[trim_idle` 12줄 · `[pad_hold` 0줄 · `boundary_hold f=0.5` 0줄 · `[image_dropout` 12줄 · config `chunk_size 100`·`n_action_steps 100` · seed 2000. 15K 에 `start_chunk_check --anchor first`·`--anchor trim` → public `NAJY_act_all11_c100_nopad_27D_15k_s2000` 를 이 절 아래에 적는다.
