@@ -959,3 +959,8 @@ CUDA_VISIBLE_DEVICES=2,3 nohup $PY -m accelerate.commands.launch --multi_gpu --n
 ### 스모크·c1 받음 (1호기, 2026-10-08 06:55 UTC)
 - 피크 12,788 MiB(3090)·DDP 장당 13.1 GB 수용 → 1호기 `MIN_FREE_MIB=15000`(13.1 GB + 약 2 GB). 1호기 c2·c3·c4 는 5라운드 15K(≈07:45 UTC) 뒤 GPU 2~7 에 띄운다.
 - c1 역검증 수용(파라미터 51,628,944 = 예측값, M1 레시피 플래그 0줄). 15K(≈08:20 UTC) 뒤 지시 5번대로 — `start_chunk_check` 표와 public 업로드.
+
+### ⚠️ 매니페스트 사본 경쟁 — c1 처럼 `steps == save_freq` 인 런은 사본이 안 남을 수 있다 (1호기, 2026-10-08 07:40 UTC)
+`train_multi.py` 의 매니페스트 사본은 스레드가 30 s 간격으로 output_dir 이 생기기를 기다렸다 쓴다. **학습이 첫 저장 직후 끝나면**(15K 저장 = 15K 종료) output_dir 이 생기고 몇 초 뒤 프로세스가 끝나 사본이 안 남는다 — 1호기 5라운드 4런 중 3런이 그렇게 끝났고, 채점 도구가 전부 거부했다(`state 27D 인데 multi_manifest.json 에 task_onehot 이 없다`). 사본은 원본 매니페스트와 **바이트까지 같다**(1호기 대조).
+- **고침**: 이 커밋 — 종료 시점(`train()` 의 finally)에 동기로 한 번 더 쓴다. c1 은 고치기 전 코드로 돌고 있으니 **끝난 뒤 사본이 없으면 손으로 복사**: `cp $MAN/all11_tr_hot.json ~/NAJY/runs/outputs/t13_all11_c100_m1_s1000/multi_manifest.json` (root 치환 사본이라도 상관없다 — 도구는 플래그·원핫 K 만 읽는다). `check_state_mask`·`start_chunk_check`·허브 업로드 README 가 이 파일을 읽는다.
+- 1호기 쪽은 세 런에 사본을 넣고 채점·업로드를 다시 돌리는 중.

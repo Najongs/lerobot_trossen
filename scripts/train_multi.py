@@ -1998,6 +1998,10 @@ def main() -> None:
         holder["dataset"] = dataset
         return dataset
 
+    def _manifest_target() -> tuple[Path | None, str]:
+        out = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--output_dir=")), None)
+        return (Path(out) if out else None), json.dumps(entries, indent=1, ensure_ascii=False)
+
     def _save_manifest_copy() -> None:
         """매니페스트를 ``<output_dir>/multi_manifest.json`` 에 남긴다.
 
@@ -2009,11 +2013,9 @@ def main() -> None:
         「already exists and resume is False」 로 거부한다 (``lerobot_train.py:143``) --
         실제로 그 버그를 냈다.
         """
-        out = next((a.split("=", 1)[1] for a in sys.argv if a.startswith("--output_dir=")), None)
-        if not out:
+        d, payload = _manifest_target()
+        if d is None:
             return
-        d = Path(out)
-        payload = json.dumps(entries, indent=1, ensure_ascii=False)
 
         def _write_when_ready() -> None:
             # lerobot 은 output_dir 을 **첫 체크포인트 저장 때** 만든다. 우리가 미리 만들면
@@ -2078,6 +2080,16 @@ def main() -> None:
     try:
         lerobot_train.train()
     finally:
+        # 학습이 첫 저장 직후 끝나면(``steps == save_freq``) 위 스레드의 30 s 폴링이 output_dir 이
+        # 생긴 뒤 프로세스가 끝나기 전에 못 돈다 -- 5라운드 4런 중 3런이 사본 없이 끝났다(10/08).
+        # 끝날 때 한 번 더, 동기로 쓴다. 사본이 없으면 채점 도구(원핫 K·진행도 플래그)가 전부 거부한다.
+        d, payload = _manifest_target()
+        if d is not None and d.exists() and not (d / "multi_manifest.json").exists():
+            try:
+                (d / "multi_manifest.json").write_text(payload, encoding="utf-8")
+                logging.info(f"매니페스트 사본을 종료 시점에 남겼다: {d / 'multi_manifest.json'}")
+            except OSError as exc:
+                logging.warning(f"매니페스트 사본을 못 남겼다: {exc}")
         dataset = holder.get("dataset")
         if dataset is not None:
             logging.info(dataset.skip_report())
