@@ -30,9 +30,10 @@ RUNS=("v5_bh_nopad:all11_tr_hot_tph_env_dropall30_bh_nopad:1000:30001"
 for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_${tag}_s${seed}
   [ -e /raid/kiro-ai/outputs/act/$d ] && { echo "이미 있음: $d"; exit 1; }
   [ -f configs/datasets/$man.json ] || { echo "매니페스트 없음: $man"; exit 1; }; done
-# GPU 8장이 비었는지 (남은 메모리 기준, 2 GiB 넘게 쓰고 있으면 거부 — codex 10/08)
-for u in "${G[@]}"; do m=$(nvidia-smi --id=$u --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null) \
-  || { echo "GPU $u 를 읽지 못했다"; exit 1; }; [ "${m:-99999}" -lt 2048 ] || { echo "GPU $u 가 ${m} MiB 사용 중"; exit 1; }; done
+# GPU 8장에 자리가 있는지 — 남은 메모리 기준(codex 10/08). 배치 16 피크 11.2~12.6 GB(§ 실측) + 여유 → 16 GiB 미만이면 거부.
+# 3 = ollama(Qwen), 5·6 = reachy-vlm STT·VLM 이 상주한다(공유 서비스, 건드리지 않는다). 4라운드가 이 동거로 끝까지 돌았다.
+for u in "${G[@]}"; do m=$(nvidia-smi --id=$u --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null) \
+  || { echo "GPU $u 를 읽지 못했다"; exit 1; }; [ "${m:-0}" -ge 16384 ] || { echo "GPU $u 남은 메모리 ${m} MiB < 16 GiB"; exit 1; }; done
 SHA=$(git rev-parse --short HEAD)
 i=0
 for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_${tag}_s${seed}
