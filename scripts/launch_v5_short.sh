@@ -12,6 +12,7 @@
 set -e
 cd /home/kiro-ai/NAJY/trossen-ai-simulation
 V4_SEED="${1:-2000}"
+[ "$V4_SEED" = 1000 ] && { echo "V4_SEED=1000 은 v1(bh_nopad s1000)과 출력이 겹친다 (codex 10/08)"; exit 1; }
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \
@@ -29,6 +30,9 @@ RUNS=("v5_bh_nopad:all11_tr_hot_tph_env_dropall30_bh_nopad:1000:30001"
 for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_${tag}_s${seed}
   [ -e /raid/kiro-ai/outputs/act/$d ] && { echo "이미 있음: $d"; exit 1; }
   [ -f configs/datasets/$man.json ] || { echo "매니페스트 없음: $man"; exit 1; }; done
+# GPU 8장이 비었는지 (남은 메모리 기준, 2 GiB 넘게 쓰고 있으면 거부 — codex 10/08)
+for u in "${G[@]}"; do m=$(nvidia-smi --id=$u --query-gpu=memory.used --format=csv,noheader,nounits 2>/dev/null) \
+  || { echo "GPU $u 를 읽지 못했다"; exit 1; }; [ "${m:-99999}" -lt 2048 ] || { echo "GPU $u 가 ${m} MiB 사용 중"; exit 1; }; done
 SHA=$(git rev-parse --short HEAD)
 i=0
 for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_${tag}_s${seed}
@@ -36,6 +40,10 @@ for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_$
   CUDA_VISIBLE_DEVICES=${G[$i]},${G[$((i+1))]} HF_HUB_OFFLINE=1 nohup uv run accelerate launch --multi_gpu --num_processes=2 \
     --main_process_port=$port $COMMON --multi.manifest=configs/datasets/$man.json --seed=$seed \
     --output_dir=/raid/kiro-ai/outputs/act/$d >> /raid/kiro-ai/logs/act/$d.log 2>&1 &
-  echo "$d -> GPU $i,$((i+1)) port $port (pid $!)"
-  i=$((i+2)); sleep 30
+  pid=$!; echo "$d -> GPU $i,$((i+1)) port $port (pid $pid)"
+  # 백그라운드 런이 바로 죽으면 set -e 가 못 잡는다 — 살아 있고 로그에 오류가 없을 때만 다음 런 (codex 10/08)
+  sleep 45
+  kill -0 $pid 2>/dev/null || { echo "!! $d 가 45 s 안에 죽었다 -- 남은 런을 띄우지 않는다"; tail -5 /raid/kiro-ai/logs/act/$d.log; exit 1; }
+  grep -qE "Traceback|SystemExit|Error:" /raid/kiro-ai/logs/act/$d.log && { echo "!! $d 로그에 오류"; tail -5 /raid/kiro-ai/logs/act/$d.log; exit 1; }
+  i=$((i+2))
 done

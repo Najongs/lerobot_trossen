@@ -1333,10 +1333,17 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         # 준다) -- ``_rng`` 와 섞지 않아 드롭아웃 열을 그대로 둔다. 채움값은 그 영상의 채널 평균
         # (검은 테두리가 「멀다」 의 지름길 단서가 되지 않게).
         affine = getattr(self, "image_affine", None)
-        if affine:
+        if affine and not is_hold:
+            # hold 샘플은 건너뛴다(드롭아웃과 같이 — 「같은 영상, 다른 원핫」 이 그 샘플의 전부, codex 10/08).
+            # 난수: DataLoader 워커 시드는 rank 사이에 같을 수 있어(같은 --seed) 전역 RNG 만 쓰면 2-GPU 증강이
+            # rank 간에 복제된다(codex 10/08) → 받은 프레임의 전역 index 와 워커 안 호출 수를 섞은 생성기를 쓴다.
+            # rank 들은 서로 다른 index 를 뽑으므로 열이 갈린다.
+            self._aff_ctr = getattr(self, "_aff_ctr", 0) + 1
+            g = torch.Generator().manual_seed(
+                (torch.initial_seed() * 1000003 + int(item["index"]) * 7919 + self._aff_ctr) % (2**63 - 1))
             for key in affine["keys"]:
-                if key in item and torch.rand(()) < affine["p"]:
-                    item[key] = _random_affine(item[key], affine)
+                if key in item and torch.rand((), generator=g) < affine["p"]:
+                    item[key] = _random_affine(item[key], affine, g)
 
         # ── 3라운드 후보 영상 모달리티 드롭아웃은 **가장 마지막**이다 (§94.10). 리사이즈·
         # perm·scale 이 끝난 뒤 가려야 「0 으로 가렸다」 가 모델이 보는 텐서에 그대로 남는다.
@@ -1521,7 +1528,7 @@ def _check_boundary_hold(entries: list[dict]) -> list[float] | None:
 STATE_MASK_STD = 1e8
 
 
-def _random_affine(img: torch.Tensor, cfg: dict) -> torch.Tensor:
+def _random_affine(img: torch.Tensor, cfg: dict, g: torch.Generator | None = None) -> torch.Tensor:
     """(C,H,W) float 영상 하나에 무작위 기하 변환: 회전 ±degrees, 이동 ±translate(비율), 배율 scale[0]~[1].
 
     배율 < 1 은 「더 멀리서 본 장면」(장면이 작아지고 가장자리가 비는 것), > 1 은 「더 가까이」.
@@ -1529,14 +1536,19 @@ def _random_affine(img: torch.Tensor, cfg: dict) -> torch.Tensor:
     """
     from torchvision.transforms.v2 import functional as TF
 
+    from torchvision.transforms import InterpolationMode
+
     h, w = img.shape[-2:]
-    ang = float((torch.rand(()) * 2 - 1) * cfg["degrees"])
-    tx = int(round(float((torch.rand(()) * 2 - 1) * cfg["translate"][0] * w)))
-    ty = int(round(float((torch.rand(()) * 2 - 1) * cfg["translate"][1] * h)))
+    r = lambda: torch.rand((), generator=g)  # noqa: E731
+    ang = float((r() * 2 - 1) * cfg["degrees"])
+    tx = int(round(float((r() * 2 - 1) * cfg["translate"][0] * w)))
+    ty = int(round(float((r() * 2 - 1) * cfg["translate"][1] * h)))
     lo, hi = cfg["scale"]
-    sc = float(lo + torch.rand(()) * (hi - lo))
+    sc = float(lo + r() * (hi - lo))
     fill = [float(v) for v in img.reshape(img.shape[0], -1).mean(1)]
-    return TF.affine(img, angle=ang, translate=[tx, ty], scale=sc, shear=[0.0, 0.0], fill=fill)
+    # BILINEAR: 기본 NEAREST 는 회전·축소 영상에 계단 무늬라는 별도 단서를 남긴다(codex 10/08).
+    return TF.affine(img, angle=ang, translate=[tx, ty], scale=sc, shear=[0.0, 0.0],
+                     interpolation=InterpolationMode.BILINEAR, fill=fill)
 
 
 def _check_image_affine(entries: list[dict], video_keys: list[str] | None = None) -> dict | None:
