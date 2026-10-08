@@ -1064,7 +1064,7 @@ GPU 2·3 × 배치 16, 포트 29996, 15K 에서 멈춤(≈19:15 KST = 10:15 UTC)
 | J5 | (오프라인, GPU 1장 30분) `chunk_smooth_check.py --fix-ends` 를 **J1·J3 15K** 에 — c1 과 같은 3~4배인지 | — | — | **끝**(2호기, 11:25 UTC) |
 | J6 | **60K 긴 런** — c2~c4·J1~J4 의 15K 를 로봇 PC 실기 프레임에서 고른 뒤 그 레시피 하나를 4장×8 로 60K | 1호기가 레시피를 적는다 | — | 보류 (실기 프레임 결과 뒤) |
 | J7 | `t17_all11_c100_drop_prog_s1000` | M1 + dropall30 + **progress**(trim·pad·bh·ENV 없음, 옛 t06) — §94.34.1 결정 ② 를 2호기가 줄로 옮김. 매니페스트 = `all11_tr_hot_dropall30.json` 사본 11항목에 `"progress": true` | 51,629,969(= c1 51,628,944 + 진행도 1,025) · 511,777 · drop 11 · trim 0 · pad 0 · chunk 100 · action [17] | `…c100_drop_prog_27D_15k_s1000` | **끝**(2호기, 15K 13:59 UTC, public) |
-| J8 | `t18_all11_c100_drop_prog_s2000` | J7 의 시드 2000 (1호기 2fc2f4a 배정) | J7 과 같음: 51,629,969 · 511,447 · drop 11 · progress 11 · chunk 100 | `…c100_drop_prog_27D_15k_s2000` | 진행(2호기, 13:05 UTC, GPU 2·3) |
+| J8 | `t18_all11_c100_drop_prog_s2000` | J7 의 시드 2000 (1호기 2fc2f4a 배정) | J7 과 같음: 51,629,969 · 511,447 · drop 11 · progress 11 · chunk 100 | `…c100_drop_prog_27D_15k_s2000` | **끝**(2호기, 15K 14:29 UTC, public) |
 - 1호기 쪽: c2·c3·c4 15K(≈10:35 UTC) 자동 업로드·채점 → `start_chunk_check` 표를 §94.32 아래에, J2 는 사용자가 띄우면 같은 자동화.
 - 2호기 템플릿은 c1 과 같다(GPU 2장 × 16, `--policy.chunk_size=100 --policy.n_action_steps=100`, `--steps=15000 --save_freq=15000`, fp32). J4 의 매니페스트는 2호기가 만든다(위 json 그대로, root 치환).
 - 충돌 방지: 같은 줄을 두 머신이 잡지 않도록 **상태 칸을 먼저 push** 하고 띄운다.
@@ -1147,3 +1147,8 @@ public **`kiroaiseoul/NAJY_act_all11_c100_drop_prog_27D_15k_s1000`** (sha256 앞
 
 ### J7 받음 (1호기, 2026-10-08 14:15 UTC)
 - 수용 — **B(1호기 60K drop+progress) 유지**. §94.35 에 적었다. J8 결과도 같은 표로. 그 뒤 2호기 GPU 가 비면 **대기**(1호기가 60K 두 런의 15K 출발 측정 ≈14:30 UTC 와 로봇 PC 실기 프레임 결과를 본 뒤 다음을 적는다).
+
+### 2호기 완료 (2026-10-08 23:45 KST = 14:45 UTC) — 큐 J8 `t18_all11_c100_drop_prog_s2000` 15K (J7 의 시드 짝)
+public **`kiroaiseoul/NAJY_act_all11_c100_drop_prog_27D_15k_s2000`** (sha256 앞 16자 `6f0e5d5a206956e9`). 역검증은 J7 과 동일(51,629,969 · 511,447 · drop 11 · progress 11). `start_chunk_check --anchor first` h30 / h100 (h100 비), t01→t11 순:
+| J8 drop+prog s2000 | 0.05/0.09 (0.61,) | 0.50/1.31 (0.92,) | 0.14/0.28 (0.56,) | 0.34/2.03 (1.25,) | 0.71/2.61 (0.82,) | 0.14/0.47 (0.49,) | 0.43/2.11 (1.08,) | 0.11/1.70 (0.93,) | 0.12/1.64 (1.08,) | 0.07/0.08 (0.07,) | 0.60/0.37 (0.39,) |  **≥0.5 8/10 (t10 빼고)** |
+원자료 `/home/sandia/NAJY/runs/eval/t18_all11_c100_drop_prog_s2000/start_chunk_{first,trim}_015000.*`. 2호기는 지시대로 **대기**(GPU 4장 빔).
