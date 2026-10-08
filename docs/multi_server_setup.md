@@ -1059,7 +1059,7 @@ GPU 2·3 × 배치 16, 포트 29996, 15K 에서 멈춤(≈19:15 KST = 10:15 UTC)
 |---|---|---|---|---|---|
 | J1 | `t14_all11_c100_nopad_s2000` | c3 둘째 시드 | 51,636,625 · 506,039 · trim 12 · pad 0 · bh 0 · drop 12 · chunk 100 | `NAJY_act_all11_c100_nopad_27D_15k_s2000` | 진행(2호기, 08:45 UTC) |
 | J2 | `exp_all11_c100_nopad_aff_s1000` | c3 + cam_high 기하 증강 (`all11_tr_hot_tph_env_dropall30_nopad_aff.json`, `7bb8d3b`) | 위와 같고 `image_affine: keys=['cam_high'] p=0.5` 줄 1개 | `…c100_nopad_aff_27D_15k_s1000` | 1호기 GPU 0·1 (사용자 실행 대기) |
-| J3 | `t15_all11_c100_drop_s2000` | c2(M1 + dropall30, `all11_tr_hot_dropall30.json`) 둘째 시드 | 51,628,944 · 511,777 · drop 12 · trim 0 · chunk 100 | `…c100_drop_27D_15k_s2000` | 대기 |
+| J3 | `t15_all11_c100_drop_s2000` | c2(M1 + dropall30, `all11_tr_hot_dropall30.json`) 둘째 시드 | 51,628,944 · 511,777 · drop 12 · trim 0 · chunk 100 | `…c100_drop_27D_15k_s2000` | 진행(2호기, 09:00 UTC, GPU 0·1) |
 | J4 | `t16_all11_c100_m1_aff_s1000` | c1(M1 레시피) + cam_high 기하 증강 — 매니페스트는 `all11_tr_hot.json` 사본에 항목마다 `"image_affine": {"keys": ["observation.images.cam_high"], "p": 0.5, "degrees": 3, "translate": [0.1, 0.1], "scale": [0.75, 1.1]}` | 51,628,944 · 511,777 · `image_affine` 줄 1 · chunk 100 | `…c100_m1_aff_27D_15k_s1000` | 대기 |
 | J5 | (오프라인, GPU 1장 30분) `chunk_smooth_check.py --fix-ends` 를 **J1·J3 15K** 에 — c1 과 같은 3~4배인지 | — | — | 대기 (J1 끝나면) |
 | J6 | **60K 긴 런** — c2~c4·J1~J4 의 15K 를 로봇 PC 실기 프레임에서 고른 뒤 그 레시피 하나를 4장×8 로 60K | 1호기가 레시피를 적는다 | — | 보류 (실기 프레임 결과 뒤) |
