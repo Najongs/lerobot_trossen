@@ -1327,6 +1327,17 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             if f"{ACTION_KEY}_is_pad" in item:
                 item[f"{ACTION_KEY}_is_pad"] = torch.zeros_like(item[f"{ACTION_KEY}_is_pad"])
 
+        # ── 5라운드 후보 기하 증강 (§94.30, 실기 t01·t02 의 「시작 장면이 멀다/어긋났다」).
+        # 드롭아웃 **앞**: 가려질 영상을 미리 비틀어도 결과는 0 이라 순서는 뜻이 없지만, 살아남는
+        # 영상에는 증강이 걸려 있어야 한다. 난수는 torch 전역(DataLoader 가 워커마다 다른 시드를
+        # 준다) -- ``_rng`` 와 섞지 않아 드롭아웃 열을 그대로 둔다. 채움값은 그 영상의 채널 평균
+        # (검은 테두리가 「멀다」 의 지름길 단서가 되지 않게).
+        affine = getattr(self, "image_affine", None)
+        if affine:
+            for key in affine["keys"]:
+                if key in item and torch.rand(()) < affine["p"]:
+                    item[key] = _random_affine(item[key], affine)
+
         # ── 3라운드 후보 영상 모달리티 드롭아웃은 **가장 마지막**이다 (§94.10). 리사이즈·
         # perm·scale 이 끝난 뒤 가려야 「0 으로 가렸다」 가 모델이 보는 텐서에 그대로 남는다.
         # dtype·shape 는 ``zeros_like`` 로 유지한다. **정규화 통계는 손대지 않는다** --
@@ -1508,6 +1519,52 @@ def _check_boundary_hold(entries: list[dict]) -> list[float] | None:
 # (lerobot 0.4.1·0.4.4 모두 STATE=MEAN_STD, 분모 std + 1e-8, 클램프 없음; 로봇 PC 의 record 는 ACT 에서 체크포인트
 # 통계를 그대로 쓴다 -- 원핫 27D state 가 같은 길로 돌고 있다). 1e8 이면 그리퍼 0~0.04 가 ±4e-10 이 된다.
 STATE_MASK_STD = 1e8
+
+
+def _random_affine(img: torch.Tensor, cfg: dict) -> torch.Tensor:
+    """(C,H,W) float 영상 하나에 무작위 기하 변환: 회전 ±degrees, 이동 ±translate(비율), 배율 scale[0]~[1].
+
+    배율 < 1 은 「더 멀리서 본 장면」(장면이 작아지고 가장자리가 비는 것), > 1 은 「더 가까이」.
+    비는 가장자리는 그 영상의 채널 평균으로 채운다. 학습 전용 -- 채점·배포 경로에는 없다.
+    """
+    from torchvision.transforms.v2 import functional as TF
+
+    h, w = img.shape[-2:]
+    ang = float((torch.rand(()) * 2 - 1) * cfg["degrees"])
+    tx = int(round(float((torch.rand(()) * 2 - 1) * cfg["translate"][0] * w)))
+    ty = int(round(float((torch.rand(()) * 2 - 1) * cfg["translate"][1] * h)))
+    lo, hi = cfg["scale"]
+    sc = float(lo + torch.rand(()) * (hi - lo))
+    fill = [float(v) for v in img.reshape(img.shape[0], -1).mean(1)]
+    return TF.affine(img, angle=ang, translate=[tx, ty], scale=sc, shear=[0.0, 0.0], fill=fill)
+
+
+def _check_image_affine(entries: list[dict], video_keys: list[str] | None = None) -> dict | None:
+    """``image_affine`` 을 검사해 정규화한 설정으로 돌려준다 (없으면 None). 다른 플래그처럼 모든 항목에 같은 값.
+
+    형식: ``{"keys": [영상 키…] 또는 "all", "p": 0~1, "degrees": ≥0, "translate": [tx, ty] (0~0.5), "scale": [lo, hi] (0.3~2, lo ≤ hi)}``.
+    """
+    raw = [e.get("image_affine") for e in entries]
+    if all(v is None for v in raw):
+        return None
+    if any(v != raw[0] for v in raw):
+        raise SystemExit("image_affine 은 모든 항목에 같은 값으로 있어야 한다")
+    c = dict(raw[0])
+    try:
+        p = float(c["p"]); deg = float(c.get("degrees", 0.0))
+        tr = [float(x) for x in c.get("translate", [0.0, 0.0])]; sc = [float(x) for x in c.get("scale", [1.0, 1.0])]
+    except (KeyError, TypeError, ValueError) as err:
+        raise SystemExit(f"image_affine = {raw[0]!r} 을 읽지 못했다: {err}")
+    if not (0 <= p <= 1 and deg >= 0 and len(tr) == 2 and all(0 <= x <= 0.5 for x in tr)
+            and len(sc) == 2 and 0.3 <= sc[0] <= sc[1] <= 2.0):
+        raise SystemExit(f"image_affine = {raw[0]!r} -- p∈[0,1], degrees≥0, translate∈[0,0.5]², 0.3≤scale lo≤hi≤2 여야 한다")
+    keys = c.get("keys", "all")
+    if video_keys is not None:
+        keys = list(video_keys) if keys == "all" else list(keys)
+        bad = [k for k in keys if k not in video_keys]
+        if bad:
+            raise SystemExit(f"image_affine keys {bad} 는 영상 키가 아니다 (가능: {video_keys})")
+    return {"keys": keys, "p": p, "degrees": deg, "translate": tr, "scale": sc}
 
 
 def _check_state_mask(entries: list[dict]) -> list[int] | None:
@@ -1706,6 +1763,15 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                                   flags if any_flag else None,
                                   progress_starts if any(progress_starts) else None,
                                   env_stage_token, image_dropout, boundary_hold)
+    # 5라운드 후보 기하 증강 (§94.30). 생성자 인자를 늘리지 않고 속성으로 붙인다 -- DataLoader 워커는
+    # 이 객체가 만들어진 뒤 fork 되므로 그대로 따라간다. 플래그가 없으면 속성이 None 이라 __getitem__ 이
+    # 한 줄도 다르게 돌지 않는다.
+    concat.image_affine = _check_image_affine(entries, list(datasets[0].meta.video_keys))
+    if concat.image_affine:
+        a = concat.image_affine
+        logging.info(f"  image_affine: keys={[k.split('.')[-1] for k in a['keys']]} p={a['p']:g} 회전 ±{a['degrees']:g}° "
+                     f"이동 ±{a['translate'][0]:g}/{a['translate'][1]:g} 배율 {a['scale'][0]:g}~{a['scale'][1]:g} "
+                     f"(채움 = 영상 채널 평균) -- 학습 전용, **채점·배포는 바뀌지 않는다**")
     drop_note = ""
     if image_dropout:
         order = ([IMAGE_DROPOUT_ALL] if IMAGE_DROPOUT_ALL in image_dropout
