@@ -14,6 +14,11 @@ D(`task02_hesitation_check.py`)는 처음 3 s 창이라 시연이 그 안에 그
   5 blank_recall (`--blank-images`) 1 의 같은 프레임에서 **세 카메라를 전부 0(검정)** 으로 바꿨을 때의 개방 재현율 -- recall 보다 떨어지면
                영상이 그리퍼를 정하는 것, 안 떨어지면 다른 관절·원핫·위상으로 외운 것 (codex 교차 검토 요청, multi_server_setup 10-08).
                state 마스크 런(`mask_state_dims`)의 「영상으로 배웠다」 판정용. 0 은 학습의 image_dropout 과 같은 가림 값이다.
+               ⚠️ image_dropout 으로 학습한 모델에겐 「카메라 0」 이 **학습된 입력**이라 분포 밖 시험이 아니다(1호기 10-08) → 6 을 같이 본다.
+  6 imgtime_recall (`--swap-img-time`) 1 의 같은 프레임에서 세 카메라를 **같은 ep 의 t_pre = t_open − PRE(42 틱 = 2 s) 프레임 영상**으로 바꿨을 때
+               -- 「지금 장면이 개방 시점임」 을 영상이 알려 주는지(분포 안 교환). recall 보다 떨어지면 영상이 그리퍼 시점을 정한다.
+  7 armswap_recall (`--swap-arm`) 1 의 같은 프레임에서 **팔 12칸 state(원시 단위, `pre()` 전)** 만 t_pre 프레임 값으로 바꿨을 때
+               -- 그리퍼 state 를 가린 모델이 팔 자세로 지금 그리퍼 상태를 복원하는지(간접 경로). recall 보다 떨어지면 팔 자세가 실어 나른다.
 
 문턱 두 가지 (`--thr`):
   fixed  지시 그대로 -- 개방 = gt ≥ 0.03, 예측도 ≥ 0.03. **t02 만 의미가 있다** -- 단계마다 여는 폭이 달라서(홀드아웃 gt 최대: t02 0.041 ·
@@ -39,10 +44,12 @@ from lerobot.datasets.lerobot_dataset import LeRobotDataset  # noqa: E402
 STAGES = {1: "grasp", 5: "grasp", 7: "grasp", 4: "place", 10: "place"}   # 0-based: t02 t06 t08 / t05 t11
 TI0_ONLY = {5}                                                             # t06: task_index 0 (잡기) 에피소드만
 GRIP = {"L": 6, "R": 13}
+ARM = ssc.ARM                   # 팔 12관절 (그리퍼 6·13 제외) -- --swap-arm 이 바꾸는 칸
 OPEN, CLOSED = 0.03, 0.01
 REL, MIN_OPEN = 0.5, 0.01
 WIN = 21
 SWAP_AFTER = 10
+PRE = 42                        # 틱 -- 「개방 전」 비교 프레임 t_pre = t_open − PRE (2 s @21 Hz)
 N_FP = 50
 
 
@@ -72,6 +79,8 @@ def main():
     ap.add_argument("--seed", type=int, default=0, help="오검출 표본 추출 시드")
     ap.add_argument("--thr", choices=("rel", "fixed"), default="rel")
     ap.add_argument("--blank-images", action="store_true", help="개방 창 프레임마다 세 카메라를 0 으로 바꾼 재현율(blank_recall)도 낸다")
+    ap.add_argument("--swap-img-time", action="store_true", help="세 카메라를 같은 ep 의 t_open−PRE 프레임 영상으로 바꾼 재현율(imgtime_recall)")
+    ap.add_argument("--swap-arm", action="store_true", help="팔 12칸 state 를 t_open−PRE 프레임 값으로 바꾼 재현율(armswap_recall)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -108,7 +117,7 @@ def main():
                 cache[key] = ds[spans[ep][0] + t]
             return cache[key]
 
-        rec, swp, blk, leads, offs, n_noopen, n_arms, rows = [], [], [], [], [], 0, 0, []
+        rec, swp, blk, imt, arw, leads, offs, n_noopen, n_arms, rows = [], [], [], [], [], [], [], 0, 0, []
         fp_pool = []
         arm_max = {arm: [] for arm in GRIP}   # 단계·팔별 여는 ep 의 gt 최대 (rel 오검출 문턱)
         for ep in eps:
@@ -137,7 +146,8 @@ def main():
                     continue
                 t_open = int(hit[0])
                 s_open = S[min(t_open + SWAP_AFTER, len(S) - 1), [6, 13]]
-                r_hits, s_hits, b_hits, first, off = [], [], [], None, []
+                r_hits, s_hits, b_hits, i_hits, a_hits, first, off = [], [], [], [], [], None, []
+                t_pre = max(0, t_open - PRE)
                 for t in range(max(0, t_open - WIN), t_open + 1):
                     it = item_at(ep, t)
                     p = predict(it, k)[:, g]
@@ -153,12 +163,22 @@ def main():
                     if args.blank_images:
                         it3 = {c: (torch.zeros_like(v) if c.startswith("observation.images") else v) for c, v in it.items()}
                         b_hits.append(bool(predict(it3, k)[:, g].max() >= thr))
-                rec += r_hits; swp += s_hits; blk += b_hits
+                    if args.swap_img_time:
+                        ip = item_at(ep, t_pre)
+                        it4 = {c: (ip[c] if c.startswith("observation.images") else v) for c, v in it.items()}
+                        i_hits.append(bool(predict(it4, k)[:, g].max() >= thr))
+                    if args.swap_arm:
+                        st5 = it["observation.state"].clone(); st5[ARM] = torch.as_tensor(S[t_pre, ARM], dtype=st5.dtype)
+                        it5 = dict(it); it5["observation.state"] = st5
+                        a_hits.append(bool(predict(it5, k)[:, g].max() >= thr))
+                rec += r_hits; swp += s_hits; blk += b_hits; imt += i_hits; arw += a_hits
                 leads.append(None if first is None else t_open - first)
                 if off:
                     offs.append(float(np.median(off)))
                 rows.append(dict(ep=ep, arm=arm, t_open=t_open, thr=thr, recall=float(np.mean(r_hits)), swap_recall=float(np.mean(s_hits)),
-                                 blank_recall=float(np.mean(b_hits)) if b_hits else None, lead=leads[-1], gt_open_max=float(A[:, g].max())))
+                                 blank_recall=float(np.mean(b_hits)) if b_hits else None,
+                                 imgtime_recall=float(np.mean(i_hits)) if i_hits else None, armswap_recall=float(np.mean(a_hits)) if a_hits else None,
+                                 t_pre=t_pre, lead=leads[-1], gt_open_max=float(A[:, g].max())))
         pick = rng.choice(len(fp_pool), size=min(N_FP, len(fp_pool)), replace=False) if fp_pool else []
         fp_thr = {arm: (REL * float(np.median(v)) if v else None) if args.thr == "rel" else OPEN for arm, v in arm_max.items()}
         fp = []
@@ -170,7 +190,8 @@ def main():
         got = [x for x in leads if x is not None]
         summ = dict(kind=kind, n_ep=len(eps), n_arms=n_arms, n_noopen=n_noopen, n_open_arms=len(leads), n_frames=len(rec),
                     recall=float(np.mean(rec)) if rec else None, swap_recall=float(np.mean(swp)) if swp else None,
-                    blank_recall=float(np.mean(blk)) if blk else None, lead_median=float(np.median(got)) if got else None, lead_none=int(sum(x is None for x in leads)),
+                    blank_recall=float(np.mean(blk)) if blk else None,
+                    imgtime_recall=float(np.mean(imt)) if imt else None, armswap_recall=float(np.mean(arw)) if arw else None, lead_median=float(np.median(got)) if got else None, lead_none=int(sum(x is None for x in leads)),
                     open_offset_median=float(np.median(offs)) if offs else None,
                     false_pos=float(np.mean(fp)) if fp else None, n_fp=len(fp), fp_thr=fp_thr)
         results[f"t{k + 1:02d}"] = dict(summary=summ, arms=rows)
@@ -178,7 +199,9 @@ def main():
         print(f"t{k + 1:02d} {kind:5s} | ep {len(eps):3d} 팔 {n_arms:3d} (안 엶 {n_noopen:3d}) | recall {f(summ['recall'], '.2f')} (n={len(rec)}) | "
               f"lead {f(summ['lead_median'], '.0f')} 틱 (없음 {summ['lead_none']}/{len(leads)}) | offset {f(summ['open_offset_median'], '+.0f')} | "
               f"FP {f(summ['false_pos'], '.2f')} (n={len(fp)}) | swap recall {f(summ['swap_recall'], '.2f')}"
-              + (f" | blank recall {f(summ['blank_recall'], '.2f')}" if args.blank_images else ""))
+              + (f" | blank recall {f(summ['blank_recall'], '.2f')}" if args.blank_images else "")
+              + (f" | img@t_pre recall {f(summ['imgtime_recall'], '.2f')}" if args.swap_img_time else "")
+              + (f" | arm@t_pre recall {f(summ['armswap_recall'], '.2f')}" if args.swap_arm else ""))
 
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
