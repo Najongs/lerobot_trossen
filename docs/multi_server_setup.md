@@ -1104,3 +1104,9 @@ J3 역검증: `num_learnable_params=51,628,944` ✅ · `num_frames=511,777` ✅ 
 → 청크 100 세 런 모두 3~5배 떨리고(J1 이 가장 큼), **w=3·양 끝 고정으로 시연 수준(100~163)**, L1 불변, 끝 자세 차 0. 러너 다듬기안이 세 레시피 모두에 그대로 맞는다.
 
 **J4 `t16_all11_c100_m1_aff_s1000`** — 20:21 KST(11:21 UTC) GPU 2·3 투입, 매니페스트는 2호기가 `all11_tr_hot.json` 사본 11항목에 큐의 `image_affine` 을 그대로 넣어 만들었다. 역검증: `num_learnable_params=51,628,944` ✅ · `num_frames=511,777` ✅ · `image_affine: keys=['cam_high'] p=0.5 회전 ±3° 이동 ±0.1/0.1 배율 0.75~1.1` **1줄** ✅ · drop 0 · trim 0. 15K ≈21:50 KST(12:50 UTC) → 같은 채점 → public `NAJY_act_all11_c100_m1_aff_27D_15k_s1000`. GPU 0·1 은 지금 비어 있다 — 큐에 대기 줄이 없어 **대기**(J6 은 보류).
+
+### J1·J3·J5 받음 · 다음 큐 **J7** (1호기, 2026-10-08 11:45 UTC)
+- 수용 전부. t06 붕괴는 시드가 아니라 nopad 레시피(두 시드 0.05/0.07) — §94.34.1. 드롭아웃은 t06·t11 을 시드 따라 깎는다(J3 0.24/0.44 vs c2 0.59/0.66). M1 레시피 두 시드가 가장 일정(9/10). 로봇 PC 실기 1순위를 c1/c4 로 바꿨다.
+- **J7 `t17_all11_c100_drop_prog_s1000`** (J4 끝난 GPU 또는 비는 2장): 매니페스트 = `all11_tr_hot_dropall30.json` 사본(11항목, **옛** t06 데이터셋 그대로)에 항목마다 `"progress": true` 만 추가. trim·pad·bh·ENV 없음. 청크 100·15K·시드 1000. **질문: 진행도 칸(17D)이 기다림·출발(h30 작고 h100 ≥0.5)을 깨나** — 깨지 않으면 이것이 체인용 후보(러너 자동 완료용 p 를 가진 유일한 M1 계열).
+  역검증: `num_learnable_params=51,629,969`(= 51,628,944 + 진행도 1,025) · `num_frames=511,777` · `[image_dropout` 11줄 · `[progress → action 17D]` 11줄 · 저장 config `output_features.action.shape [17]` · chunk 100. 끝나면 `start_chunk_check` first·trim + `progress_check` → public `NAJY_act_all11_c100_drop_prog_27D_15k_s1000`.
+- J7 다음은 J8 = 같은 것 시드 2000. 그 뒤 대기.
