@@ -1537,6 +1537,38 @@ def _check_state_mask(entries: list[dict]) -> list[int] | None:
     return dims
 
 
+def _check_state_mask_resume(cfg, state_mask: list[int] | None) -> None:
+    """``--resume``·``--policy.path`` warm start 에서 체크포인트의 마스크와 매니페스트 마스크가 같은지 본다.
+
+    ``lerobot_train.py:219-237`` 은 pretrained_path 경로에서 **매니페스트 쪽 통계로 체크포인트 통계를 덮어쓴다** —
+    마스크 없는 매니페스트로 이어 돌리면 마스크가 조용히 사라지고, 반대도 조용히 생긴다(codex 10/08). 그래서
+    체크포인트 normalizer 의 std ≥ 1e7 칸과 ``mask_state_dims`` 가 다르면 거부한다. 의도한 warm start 면
+    ``ALLOW_STATE_MASK_CHANGE=1``. pretrained_path 가 로컬 폴더가 아니면(허브 id) 대조하지 못했다고 경고만 한다.
+    """
+    pre = getattr(getattr(cfg, "policy", None), "pretrained_path", None)
+    if not pre:
+        return
+    path = Path(str(pre))
+    files = sorted(path.glob("policy_preprocessor_step_*_normalizer_processor.safetensors")) if path.is_dir() else []
+    if not files:
+        logging.warning(f"pretrained_path {pre} 에서 normalizer 통계를 못 찾아 체크포인트 마스크를 대조하지 못했다 "
+                        f"(매니페스트 mask_state_dims={state_mask}) -- 매니페스트 쪽 통계가 이긴다")
+        return
+    from safetensors.torch import load_file
+
+    std = load_file(str(files[0])).get(f"{STATE_KEY}.std")
+    got = [] if std is None else [i for i, v in enumerate(std.tolist()[:16]) if v >= 1e7]
+    want = list(state_mask or [])
+    if got != want:
+        msg = (f"resume/warm start: 체크포인트 {path} 의 마스크 칸 {got} ≠ 매니페스트 mask_state_dims {want} -- "
+               f"lerobot_train 은 이 경로에서 매니페스트 쪽 통계로 체크포인트 통계를 덮어쓰므로 마스크가 조용히 바뀐다")
+        if os.environ.get("ALLOW_STATE_MASK_CHANGE") != "1":
+            raise SystemExit(msg + ". 의도한 warm start 면 ALLOW_STATE_MASK_CHANGE=1")
+        logging.warning(msg + " (ALLOW_STATE_MASK_CHANGE=1 로 허용)")
+    else:
+        logging.info(f"  resume/warm start 마스크 대조: 체크포인트 {got} == 매니페스트 {want}")
+
+
 def _apply_state_mask(meta, dims: list[int]) -> None:
     """``meta.stats[observation.state]["std"]`` 의 ``dims`` 칸을 ``STATE_MASK_STD`` 로 (평균 그대로)."""
     feature = meta.stats[STATE_KEY]
@@ -1558,6 +1590,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
         if mode is None or str(getattr(mode, "value", mode)) != "MEAN_STD":
             raise SystemExit(f"mask_state_dims 는 policy.normalization_mapping['STATE'] == MEAN_STD 에서만 걸린다 "
                              f"(지금 {mode!r}) -- std 트릭이 무효가 된다")
+    # 마스크가 없는 매니페스트라도 마스크된 체크포인트에서 이어 돌리면 마스크가 사라지므로 항상 대조한다.
+    _check_state_mask_resume(cfg, state_mask)
     image_transforms = (
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
