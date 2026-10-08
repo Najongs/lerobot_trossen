@@ -35,6 +35,9 @@ for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_$
 # 3 = ollama(Qwen), 5·6 = reachy-vlm STT·VLM 이 상주한다(공유 서비스, 건드리지 않는다). 4라운드가 이 동거로 끝까지 돌았다.
 for u in "${G[@]}"; do m=$(nvidia-smi --id=$u --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null) \
   || { echo "GPU $u 를 읽지 못했다"; exit 1; }; [ "${m:-0}" -ge "${MIN_FREE_MIB:?스모크로 정한 청크 100 피크+여유를 MIN_FREE_MIB 로 줘라}" ] || { echo "GPU $u 남은 메모리 ${m} MiB < ${MIN_FREE_MIB}"; exit 1; }; done
+# 대상 GPU 에 다른 학습(train_multi.py)이 떠 있으면 거부 — 메모리 조건만으론 5라운드와 겹쳐 띄울 수 있다
+for u in "${G[@]}"; do for p in $(nvidia-smi --query-compute-apps=gpu_uuid,pid --format=csv,noheader | awk -F', ' -v u=$u '$1==u{print $2}'); do
+  tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q train_multi.py && { echo "GPU $u 에 학습 pid $p 가 떠 있다"; exit 1; }; done; done
 SHA=$(git rev-parse --short HEAD)
 i=0
 for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_${tag}_s${seed}
