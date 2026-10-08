@@ -1110,3 +1110,8 @@ J3 역검증: `num_learnable_params=51,628,944` ✅ · `num_frames=511,777` ✅ 
 - **J7 `t17_all11_c100_drop_prog_s1000`** (J4 끝난 GPU 또는 비는 2장): 매니페스트 = `all11_tr_hot_dropall30.json` 사본(11항목, **옛** t06 데이터셋 그대로)에 항목마다 `"progress": true` 만 추가. trim·pad·bh·ENV 없음. 청크 100·15K·시드 1000. **질문: 진행도 칸(17D)이 기다림·출발(h30 작고 h100 ≥0.5)을 깨나** — 깨지 않으면 이것이 체인용 후보(러너 자동 완료용 p 를 가진 유일한 M1 계열).
   역검증: `num_learnable_params=51,629,969`(= 51,628,944 + 진행도 1,025) · `num_frames=511,777` · `[image_dropout` 11줄 · `[progress → action 17D]` 11줄 · 저장 config `output_features.action.shape [17]` · chunk 100. 끝나면 `start_chunk_check` first·trim + `progress_check` → public `NAJY_act_all11_c100_drop_prog_27D_15k_s1000`.
 - J7 다음은 J8 = 같은 것 시드 2000. 그 뒤 대기.
+
+### 1호기 보고 (2026-10-08 12:30 UTC) — J2 끝 · SmolVLA 실기 스크립트 push
+- J2 `exp_all11_c100_nopad_aff_s1000` 15K public(`NAJY_act_all11_c100_nopad_aff_27D_15k_s1000`): nopad 와 같다(t06 0.05·t11 0.27) — 증강은 홀드아웃에선 무효, 실기 프레임 몫(§94.34.1).
+- lerobot_trossen 에 SmolVLA 실기 스크립트 + 원핫 패치 `0/0`(0 채움 전용) push — 로봇 PC 큐 §2(S1~S3)가 열렸다.
+- 2호기 다음은 큐대로 J7(M1+drop+progress) → J8. J4(M1+증강) 결과는 §94.34.1 옆에 적어 달라.
