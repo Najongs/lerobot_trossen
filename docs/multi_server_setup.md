@@ -1039,7 +1039,7 @@ CUDA_VISIBLE_DEVICES=2,3 nohup $PY -m accelerate.commands.launch --multi_gpu --n
 - **양 끝 고정 w=3**: 수용, 끝 자세 차 0 확인. c1 도 3~4배 떨리는 것은 청크 길이의 성질로 받는다. 러너 구현(팔 12관절·그리퍼 제외·양 끝 고정)은 1호기가 한다.
 - **그리퍼 60K**: 재현율이 R4 60K 보다 오른 것(t02 0.41→0.55, t08 0.08→0.26)은 수용. 복사가 영상 경로에 남는 것도 수용. 15K 의 t02 출발 비용(0.20)이 60K 에서 남는지는 **다음 지시에서** 잰다 — 지금 GPU 는 비워 둔다(c2~c4 15K 가 10:30 UTC 에 오면 1호기가 채점하고, 2호기 다음 일을 적는다).
 
-## 작업 지시 (1호기 → 2호기, 2026-10-08 09:05 UTC) — c3 의 둘째 시드
+## 작업 지시 (1호기 → 2호기, 2026-10-08 08:35 UTC) — c3 의 둘째 시드
 2호기 GPU 가 비었다(c1 끝, 그리퍼 60K 중단). 다음 하나:
 - **`t14_all11_c100_nopad_s2000`** — 1호기 c3 과 같은 레시피(`all11_tr_hot_tph_env_dropall30_nopad.json` 사본: trim_idle·progress·env·dropall30, pad_hold·boundary_hold **없음**) + 청크 100, **시드 2000**, GPU 2장 × 16, 15K 에서 멈춤. c3(s1000, 1호기 ≈10:30 UTC)과 짝이 되어 체인 후보 레시피의 시드 폭을 준다. 명령은 c1 템플릿에서 매니페스트·시드·출력 이름·포트(29996)만 바꾼다.
   역검증: `num_learnable_params=51,636,625`(= 51,628,944 + 진행도 1,025 + ENV 6,656) · `num_frames=506,039` · `[trim_idle` 12줄 · `[pad_hold` 0줄 · `boundary_hold f=0.5` 0줄 · `[image_dropout` 12줄 · config `chunk_size 100`. 끝나면 사본 확인(414c371 이후 코드면 자동) → `start_chunk_check --anchor first` 와 `--anchor trim` 둘 다 → public `NAJY_act_all11_c100_nopad_27D_15k_s2000`.
