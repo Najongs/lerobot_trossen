@@ -35,12 +35,12 @@ N_EP = 12
 EPS_D = 1e-4
 
 
-def smooth(P, w):
-    """팔 12관절만 중심 이동 평균. 가장자리는 창을 줄이고 P[0] 은 그대로."""
+def smooth(P, w, fix_end=False):
+    """팔 12관절만 중심 이동 평균. 가장자리는 창을 줄이고 P[0] 은 그대로(``fix_end`` 면 P[-1] 도)."""
     if w <= 1:
         return P.copy()
     Q = P.copy(); h = w // 2; T = len(P)
-    for t in range(1, T):
+    for t in range(1, T - 1 if fix_end else T):
         lo, hi = max(0, t - h), min(T, t + h + 1)
         Q[t, ARM] = P[lo:hi, ARM].mean(0)
     return Q
@@ -65,6 +65,7 @@ def main():
     ap.add_argument("--manifest-dir", default="configs/datasets")
     ap.add_argument("--data-root", default=None)
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--fix-ends", action="store_true", help="P[0] 과 함께 P[-1] 도 고정 (러너 구현안, 1호기 10-08)")
     ap.add_argument("--out", default=None)
     args = ap.parse_args()
 
@@ -79,7 +80,7 @@ def main():
     arrs = ssc.episode_arrays(e["root"])
     ds = LeRobotDataset(e["repo_id"], root=e.get("root"), episodes=e.get("episodes"))
     spans = _eo.episode_spans(ds, e.get("episodes"))
-    print(f"체크포인트 {ckpt}  K={K}  state {sdim}D  chunk {CH}  단계 t{args.stage:02d}  ep {min(N_EP, len(spans))}")
+    print(f"체크포인트 {ckpt}  K={K}  state {sdim}D  chunk {CH}  단계 t{args.stage:02d}  ep {min(N_EP, len(spans))}  양 끝 고정 {args.fix_ends}")
 
     def chunk(item):
         st = item["observation.state"]
@@ -111,7 +112,7 @@ def main():
             G = A[t:t + L]
             demo_dc.append(dirchg(G))
             for w in WINDOWS:
-                Q = smooth(P, w)
+                Q = smooth(P, w, args.fix_ends)
                 rows[w].append(dict(ep=int(ep), t=t, q=q, dirchg=dirchg(Q),
                                     maxdiff=float(np.abs(Q[:, ARM] - P[:, ARM]).max()),
                                     l1_demo=float(np.abs(Q[:L, ARM] - G[:, ARM]).mean()),
@@ -128,7 +129,7 @@ def main():
         print(f"{w} | {s['dirchg']:.0f} | {s['maxdiff']:.4f} / {s['maxdiff_p90']:.4f} | {s['l1_demo']:.4f} | {s['enddiff']:.4f} / {s['enddiff_p90']:.4f}")
     if args.out:
         Path(args.out).parent.mkdir(parents=True, exist_ok=True)
-        Path(args.out).write_text(json.dumps(dict(checkpoint=str(ckpt), stage=args.stage, chunk=int(CH), state_dim=sdim,
+        Path(args.out).write_text(json.dumps(dict(checkpoint=str(ckpt), stage=args.stage, chunk=int(CH), state_dim=sdim, fix_ends=args.fix_ends,
                                                   demo_dirchg_median=float(np.median(demo_dc)), windows=summ,
                                                   rows={str(w): v for w, v in rows.items()}), indent=1))
         print(f"→ {args.out}")
