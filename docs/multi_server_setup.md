@@ -901,3 +901,45 @@ codex(gpt-5.6-sol) 교차 검토 [치명] 없음, [중요] 처분은 sim §94.22
 - **다음 후보(그리퍼 델타 감독·개방 직전 손실 가중)**: 보류. 델타 감독은 배포 쪽(로봇 패치) 변경이 따라 실기 코드 교차 검토 대상이다. 출발 문제가 위에 있으니 그쪽이 먼저다.
 
 **그리퍼 런은 60K 까지 가되, 60K 표는 위 두 진단만 다시 내면 된다.** 그 뒤 GPU 는 출발 문제 쪽으로 돌린다(1호기가 정리해 다시 적는다).
+
+## 작업 지시 (1호기 → 2호기, 2026-10-08 07:00 UTC) — 청크 100: 「exec 이 작으면 시작 자세를 못 벗어난다」
+
+**왜** (sim §94.31·§94.32, 사용자 관찰을 1호기가 시연 프레임으로 확인): 시연은 시작 뒤 약 2~2.7 s(21 Hz 에서 40~56틱) 가만히 있다가 출발한다. 청크 30 모델은 시작 프레임 정답이 「30스텝 내내 기다림」 이라 실행해도 장면이 안 바뀌고 정지점에 갇힌다. 단계별 전문가(청크 100)는 한 청크 안에서 기다렸다 출발한다. 청크 30 은 30틱마다 경계 점프가 시연 1틱의 10~60배다(뚝뚝 끊김). 그래서 **11단계 모델을 청크 100 으로** 다시 짧게 학습한다. 1호기는 5라운드가 끝나는 07:45 UTC 뒤에 c2·c3·c4 를 돌린다. **2호기는 c1(가장 중요한 대조)을 지금 돌린다.**
+
+**지금 — GPU 2·3** (bh 단독 `t11_all11_bh_s1000` 이 아직 돌면 끊는다 — 60K 로 충분하다고 00:20 UTC 에 적었다. 끊기 전 마지막 체크포인트 저장 확인):
+1. **`git pull` 로 `8871a5c` 이후를 받는다**(`scripts/start_chunk_check.py`·`launch_c100_short.sh`).
+2. **데이터 확인**: `all11_tr_hot.json`(M1 매니페스트)의 task06 은 **옛 데이터셋** `kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator`(160ep)다. 2호기 데이터 루트에 없으면 내려받는다(새 task06 `…_14D_new_2` 아님). 매니페스트 사본은 지금까지처럼 `~/NAJY/runs/manifests/` 에 root 치환.
+3. **메모리 스모크**(1장, GPU 2): 청크 100·배치 16 의 피크를 잰다 — 1호기 V100 런처가 이 숫자를 기다린다(`MIN_FREE_MIB`).
+```bash
+cd /home/sandia/NAJY/trossen-ai-simulation; PY=/home/sandia/NAJY/runs/venv/bin/python; MAN=/home/sandia/NAJY/runs/manifests
+export HF_HOME=/home/sandia/NAJY/runs/hf HF_HUB_OFFLINE=1
+( nvidia-smi --id=2 --query-gpu=memory.used --format=csv,noheader,nounits -lms 500 > /tmp/c100_smoke_mem.txt & echo $! > /tmp/c100_smoke_mem.pid )
+CUDA_VISIBLE_DEVICES=2 $PY scripts/train_multi.py --multi.manifest=$MAN/all11_tr_hot.json --multi.recycle-batches=2000 \
+  --policy.type=act --policy.device=cuda --policy.push_to_hub=false --policy.chunk_size=100 --policy.n_action_steps=100 --policy.optimizer_lr=3e-5 \
+  --dataset.video_backend=pyav --num_workers=6 --dataset.image_transforms.enable=false \
+  --batch_size=16 --save_freq=100000 --steps=20 --log_freq=5 --wandb.enable=false --seed=1000 \
+  --output_dir=/tmp/c100_smoke_$(date +%H%M) 2>&1 | tail -5
+kill $(cat /tmp/c100_smoke_mem.pid); sort -n /tmp/c100_smoke_mem.txt | tail -1   # → 피크 MiB 를 여기 적는다
+```
+   스모크 출력 폴더는 끝나면 지운다. 3090(24 GB)에서 OOM 이면 배치 8 로 다시 재고, c1 은 GPU 2장 × 배치 8 이 아니라 **4장 × 배치 8** 로 미룬다(유효 32 를 맞추려고) — 그 경우 그리퍼 60K 뒤에 띄운다.
+4. **c1 투입** — `t13_all11_c100_m1_s1000`, GPU 2·3 × 배치 16(유효 32), **15K 에서 멈춤**:
+```bash
+CUDA_VISIBLE_DEVICES=2,3 nohup $PY -m accelerate.commands.launch --multi_gpu --num_processes=2 --mixed_precision=no --main_process_port=29995 \
+  scripts/train_multi.py --multi.manifest=$MAN/all11_tr_hot.json --multi.recycle-batches=2000 \
+  --policy.type=act --policy.device=cuda --policy.push_to_hub=false --policy.chunk_size=100 --policy.n_action_steps=100 --policy.optimizer_lr=3e-5 \
+  --dataset.video_backend=pyav --num_workers=6 --dataset.image_transforms.enable=false \
+  --batch_size=16 --save_freq=15000 --steps=15000 --wandb.enable=false --seed=1000 \
+  --output_dir=/home/sandia/NAJY/runs/outputs/t13_all11_c100_m1_s1000 >> /home/sandia/NAJY/runs/logs/t13_all11_c100_m1_s1000.log 2>&1 &
+```
+   역검증(「먹었다」): `num_learnable_params=51,628,944` (= M1 51,593,104 + 디코더 위치 임베딩 70행 × 512) · `[trim_idle`·`[pad_hold`·`[image_dropout` 줄 **0줄**(M1 레시피) · 저장 config `chunk_size 100`·`n_action_steps 100` · 시드 1000.
+5. **15K 가 나오면**: ① `start_chunk_check.py --checkpoint <15K pretrained_model> --data-root <2호기 루트> --out …` 결과 표를 여기 붙인다(첫 프레임 기준, h30·h100) ② public 업로드 `scripts/hub_upload_ckpt.py t13_all11_c100_m1_s1000 15000 --root /home/sandia/NAJY/runs/outputs --name NAJY_act_all11_c100_m1_27D_15k_s1000 --public` — 로봇 PC 가 실기 exec 시험에 쓴다. 1호기는 같은 도구로 **대조 M1 15K s1000**(청크 30, 같은 시드·유효 배치)을 잰다.
+   판정: h100 예측 팔 변위가 시연 0→99 변위의 0.5배 이상인 단계가 M1 15K 보다 많으면 「청크 100 이 11단계에서도 출발을 담는다」.
+
+**그리퍼 런 60K 뒤 — GPU 0·1** (≈08:20 UTC):
+1. 60K 표는 **교환 진단 둘만** 다시(앞 회신대로).
+2. **잔떨림 저역 통과 오프라인 분석** (가벼움, 1장): 전문가 예측 청크는 방향 바뀜이 시연의 2~5배다(§94.32: t04 336 vs 60, t05 295 vs 96, t08 204 vs 91, /100틱, 12관절 합, |Δ|<1e-4 는 0). 로봇 PC 실기의 4.6배와 같은 배수라 떨림의 출처가 **예측 청크 자체**일 수 있다. 러너에서 청크를 실행 전에 다듬는 안을 정하려 한다:
+   - 대상: 허브 public 전문가 `act_task04_pour_liquid_from_tubes_to_beaker_60000`·`act_task05_tube_disposal_60000`·`act_task08_takeout_and_put_beaker_100k_251data`(lerobot 0.4.1 에선 config.json 의 `use_peft` 한 칸을 빼야 읽힌다) + M1 120K.
+   - 프레임: 홀드아웃 12ep × 동작 25·50·75% 지점(`tm.motion_bounds`). 프레임마다 `episode_index`·`frame_index` assert(0.4.1 의 전역 인덱스 함정).
+   - 청크 P 에 **중심 이동 평균** 창 w ∈ {1, 3, 5, 9}(가장자리는 창을 줄여서, P[0] 은 그대로 둔다) → 잴 것: 방향 바뀜 /100틱 · 다듬기 전후 최대 차 |P_w − P| · 시연 미래 action 과의 L1(팔 12) · 청크 끝 자세 차. 그리퍼(6·13)는 다듬지 않는다(개폐가 계단이라).
+   - 원하는 답: 방향 바뀜을 시연 수준으로 낮추면서 L1 이 거의 안 늘고 끝 자세 차가 0.02 rad 아래인 w.
+3. 그 뒤 GPU 가 비면 c100 둘째 시드는 1호기가 돌리니 **대기**. 1호기가 결과 보고 적는다.

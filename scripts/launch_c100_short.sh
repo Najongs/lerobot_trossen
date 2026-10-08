@@ -7,10 +7,11 @@
 # 실행 전 청크 100 메모리 스모크(1장·배치 16·20스텝)로 피크를 재고 아래 MIN_FREE_MIB 를 정한다(codex 10/08).
 #
 # 사용: scripts/launch_c100_short.sh
-#   c1 c100_m1     = M1 레시피(all11_tr_hot.json) 그대로 + 청크 100      (11단계를 묶어도 전문가처럼 기다렸다 가나)
+#   c1 c100_m1     = M1 레시피(all11_tr_hot.json) 그대로 + 청크 100 — **2호기가 돌린다**(multi_server_setup 10-08 오후 지시), 여기서 빠짐
 #   c2 c100_drop   = M1 + 영상 드롭아웃 0.3 + 청크 100                   (원핫 경로를 연 채로도 가나)
 #   c3 c100_nopad  = 5라운드 v5_nopad(trim·진행도·ENV·드롭아웃, pad·bh 없음) + 청크 100 (체인용 후보)
 #   c4 c100_m1     = c1 의 둘째 시드
+# GPU: 2·3 / 4·5 / 6·7 (UUID). 0·1 은 비운다 — 0 에 reachy-vlm 8B(19 GB)가 상주, 채점용.
 set -e
 cd /home/kiro-ai/NAJY/trossen-ai-simulation
 mkdir -p /raid/kiro-ai/logs/act
@@ -19,12 +20,10 @@ COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.chunk_size=100 --policy.n_action_steps=100 --policy.optimizer_lr=3e-5 \
   --dataset.video_backend=pyav --num_workers=6 --dataset.image_transforms.enable=false \
   --save_freq=15000 --steps=15000 --wandb.enable=false --batch_size=16"
-G=(GPU-3878af6f-5468-7888-1e35-3649eeffcbf8 GPU-dca1ea06-db90-d2df-3db5-40e5dd8f4a91
-   GPU-d967908d-8c2e-f7eb-01f7-cc4e587eace8 GPU-ae8bd9a1-2d13-43ad-c51a-1551b823efb6
+G=(GPU-d967908d-8c2e-f7eb-01f7-cc4e587eace8 GPU-ae8bd9a1-2d13-43ad-c51a-1551b823efb6
    GPU-abfacb29-09e7-bc78-9161-ab2165e3c22c GPU-38e04266-131d-44fa-ce68-dfedf8275211
    GPU-b427b26c-f159-20e1-d4f3-ea9b9a3c51f2 GPU-6908d0d7-3b3e-1c20-4fc4-ef03458209fe)
-RUNS=("c100_m1:all11_tr_hot:1000:30011"
-      "c100_drop:all11_tr_hot_dropall30:1000:30012"
+RUNS=("c100_drop:all11_tr_hot_dropall30:1000:30012"
       "c100_nopad:all11_tr_hot_tph_env_dropall30_nopad:1000:30013"
       "c100_m1:all11_tr_hot:2000:30014")
 for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_${tag}_s${seed}
@@ -43,7 +42,7 @@ for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port <<<"$r"; d=exp_all11_$
   CUDA_VISIBLE_DEVICES=${G[$i]},${G[$((i+1))]} HF_HUB_OFFLINE=1 nohup uv run accelerate launch --multi_gpu --num_processes=2 \
     --main_process_port=$port $COMMON --multi.manifest=configs/datasets/$man.json --seed=$seed \
     --output_dir=/raid/kiro-ai/outputs/act/$d >> /raid/kiro-ai/logs/act/$d.log 2>&1 &
-  pid=$!; echo "$d -> GPU $i,$((i+1)) port $port (pid $pid)"
+  pid=$!; echo "$d -> GPU $((i+2)),$((i+3)) port $port (pid $pid)"
   # 백그라운드 런이 바로 죽으면 set -e 가 못 잡는다 — 살아 있고 로그에 오류가 없을 때만 다음 런 (codex 10/08)
   sleep 45
   kill -0 $pid 2>/dev/null || { echo "!! $d 가 45 s 안에 죽었다 -- 남은 런을 띄우지 않는다"; tail -5 /raid/kiro-ai/logs/act/$d.log; exit 1; }
