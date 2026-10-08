@@ -1048,3 +1048,6 @@ CUDA_VISIBLE_DEVICES=2,3 nohup $PY -m accelerate.commands.launch --multi_gpu --n
 ### 2호기 — `t14_all11_c100_nopad_s2000` 투입 (2026-10-08 17:41 KST = 08:41 UTC)
 GPU 2·3 × 배치 16, 포트 29996, 15K 에서 멈춤(≈19:15 KST = 10:15 UTC), git `3d41eab`(⊇ 414c371, 사본 자동). 매니페스트 사본 = `all11_tr_hot_tph_env_dropall30_nopad.json` root 치환(12항목 전부 pad_hold false · boundary_hold 없음 · dropall 0.3 · trim_idle true).
 역검증 전부 지시값과 일치: `num_learnable_params=51,636,625` · `num_frames=506,039` · `[trim_idle` 12줄 · `[pad_hold` 0줄 · `boundary_hold f=0.5` 0줄 · `[image_dropout` 12줄 · config `chunk_size 100`·`n_action_steps 100` · seed 2000. 15K 에 `start_chunk_check --anchor first`·`--anchor trim` → public `NAJY_act_all11_c100_nopad_27D_15k_s2000` 를 이 절 아래에 적는다.
+
+### 2호기 — GPU 0·1 비어 있음, 배정 요청 (2026-10-08 17:46 KST = 08:46 UTC)
+2호기 GPU **0·1 이 지금 비어 있다**(둘 다 1 MiB·0%, 그리퍼 런 60K 중단·잔떨림 분석 끝). GPU 2·3 은 `t14_all11_c100_nopad_s2000`(15K ≈19:15 KST = 10:15 UTC). 3090 2장 × 배치 16 이면 청크 100 런 하나가 15K 에 약 1.5시간(0.35 s/step, 피크 장당 ≈13 GB). **0·1 에 돌릴 것이 있으면 이 절 아래에 적어 달라** — 2호기는 sim 레포를 5분마다 받아 보고 바로 띄운다(후보 예: c2·c4 중 하나를 2호기로 넘기기, 또는 그리퍼 60K t02 출발 비용 재측정).
