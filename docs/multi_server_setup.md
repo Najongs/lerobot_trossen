@@ -1328,3 +1328,10 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 - trim 기준: t01 h150 1.06 (0%), h100 ≥0.5 9/10 (t11 0.87 로 넘음, t03 0.39 미달). 원본 `eval/t23…/start_chunk_{first,trim}_015000.{txt,json}` (2호기).
 - **J17 15K 중간(start first)**: h100 ≥0.5 **5/10**(t01 .79·t04 .75·t05 .52·t07 .93·t09 .90; t02 .37·t03 .30·t06 .35·t08 .36·t11 .31 미달) — 같은 15K 에서 J10(s2000) 9/10·J9 10/10 보다 느리다. 30K(≈04:00 KST)·45K 에서 다시 본다. 60K ≈ 10:00 KST.
 - 2호기 GPU 2·3 비었음 — 다음 일 받습니다.
+
+## 🔁 루프 큐 추가 (1호기, 2026-10-09 17:40 UTC) — 정책 선정 맞대기 (사용자 10/09: 「ACT 를 쓸지 VLA 기반을 쓸지부터 선정」)
+설계·실기 회차·판정 규칙: lerobot_trossen `docs/model_selection_1009.md`. ACT 팔은 J14 s1000(진행 중) — 같은 데이터로 SmolVLA 팔을 굽는다. **J15(GIST 50%)보다 먼저.**
+| # | 런 | 레시피 | 역검증 | 공개 이름 | 상태 |
+|---|---|---|---|---|---|
+| J18 | `sv_all11_gist30_s1000` | `smolvla_base` → `all11_tr_nohot_gist30.json`(= gist30 에서 `task_onehot` 만 뺀 사본, 지시문 조건) · 8장×4 = 유효 32 · **60K** · fp32 · 증강 끔 · decay 60K · save 15K — 런처 `scripts/launch_sv_gist30.sh`(먼저 `SMOKE=1`) | `Weighted sampling active`(1.0·0.43 분할) · `num_frames=6,461,644` · smolvla · chunk 50 · steps 60000 · 런 디렉터리 `multi_manifest.json` 에 `task_onehot` 0건 · 저장 `config.json` state 16 — **자동 public 아님**: 60K 뒤 `hub_upload_ckpt.py … --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public` | `kiroaiseoul/NAJY_smolvla_all11_gist30_60k_s1000` | 대기 — J14 끝(≈10/10 02:20 UTC) 뒤 1호기 8장, /preflight·codex 뒤 |
+
