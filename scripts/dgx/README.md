@@ -1,4 +1,4 @@
-# scripts/dgx — 1호기(DGX_1) 세션 자동화 (2026-10-09 레포로 옮김)
+# scripts/dgx — 1호기(DGX1) 세션 자동화 (2호기 = sandia 는 자기 체크아웃에서 돈다) (2026-10-09 레포로 옮김)
 
 10/08~09 세션이 scratchpad 에 두고 쓰던 것을 그대로 옮겼다. **새 세션은 이 스크립트를 scratchpad 로 복사하거나 여기서 바로 쓴다.**
 루프의 정본 설명은 `docs/multi_server_setup.md` 「GPU 송수신 루프」, 현재 위치는 lerobot_trossen `docs/HANDOFF_najy_1009.md`.
