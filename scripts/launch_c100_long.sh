@@ -38,3 +38,6 @@ for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_al
   kill -0 $pid 2>/dev/null || { echo "!! $d 가 45 s 안에 죽었다"; tail -5 /raid/kiro-ai/logs/act/$d.log; exit 1; }
   grep -qE "Traceback|SystemExit|Error:" /raid/kiro-ai/logs/act/$d.log && { echo "!! $d 로그에 오류"; tail -5 /raid/kiro-ai/logs/act/$d.log; exit 1; }
 done
+
+# 마지막 grep 이 「오류 없음」(=1) 으로 끝나면 스크립트 종료 코드도 1 이 된다 — 띄운 뒤에는 0 으로 끝낸다
+exit 0
