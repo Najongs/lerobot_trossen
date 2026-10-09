@@ -5,7 +5,7 @@
 「청크 내내 기다림」 이고, 실행해도 장면이 안 바뀌어 정지점에 갇힌다. 그래서 출발 판정은 첫 30스텝이 아니라
 **청크 끝까지** 본다. 홀드아웃 에피소드의 **첫 프레임**(시연이 아직 서 있는 프레임) 하나씩:
 
-  예측 팔 변위   |pred[h-1, 팔12] - s0|          (h = 30, 그리고 청크가 100 이상이면 100)
+  예측 팔 변위   |pred[h-1, 팔12] - s0|          (h = 30, 청크가 100 이상이면 100, 150 이상이면 150)
   시연 팔 변위   |S[h-1, 팔12] - S[0, 팔12]|     (시연이 실제로 프레임 0 에서 h 프레임 동안 간 거리 — 기다림 포함)
   베이스         예측 x·θ 명령 평균(청크 앞 h) vs 시연 action 평균(프레임 0..h-1)
 
@@ -47,7 +47,7 @@ def main():
         raise SystemExit("언어 조건 모델은 이 도구가 다루지 않는다 (stage_start_check 를 써라)")
     env_k = tm.policy_has_env_token(cfg); CH = int(cfg.chunk_size)
     sd = int(cfg.input_features["observation.state"].shape[0])
-    hs = [30] + ([100] if CH >= 100 else [])
+    hs = [30] + ([100] if CH >= 100 else []) + ([150] if CH >= 150 else [])
     want = None if a.stages is None else {int(s) - 1 for s in a.stages.split(",")}
     entries = {}
     for p in sorted(Path(a.manifest_dir).glob("all11_task*_ho_hot.json")):
