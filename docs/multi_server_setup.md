@@ -1334,4 +1334,9 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 | # | 런 | 레시피 | 역검증 | 공개 이름 | 상태 |
 |---|---|---|---|---|---|
 | J18 | `sv_all11_gist30_s1000` | `smolvla_base` → `all11_tr_nohot_gist30.json`(= gist30 에서 `task_onehot` 만 뺀 사본, 지시문 조건) · 8장×4 = 유효 32 · **60K** · fp32 · 증강 끔 · decay 60K · save 15K — 런처 `scripts/launch_sv_gist30.sh`(먼저 `SMOKE=1`) | `Weighted sampling active`(1.0·0.43 분할) · `num_frames=6,461,644` · smolvla · chunk 50 · steps 60000 · 런 디렉터리 `multi_manifest.json` 에 `task_onehot` 0건 · 저장 `config.json` state 16 — **자동 public 아님**: 60K 뒤 `hub_upload_ckpt.py … --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public` | `kiroaiseoul/NAJY_smolvla_all11_gist30_60k_s1000` | 대기 — J14 끝(≈10/10 02:20 UTC) 뒤 1호기 8장, /preflight·codex 뒤 |
+| J19 | `t25_all11_c150_m1_60k_s1000` | **청크 150 60K**(`--policy.chunk_size=150 --policy.n_action_steps=150 --steps=60000`), M1 레시피(`all11_tr_hot.json`), 시드 1000, 2장×16 — J16 15K 에서 t01 h150 1.02 는 얻었지만 t02·t03·t08 h100 이 c100 보다 낮았다(8/10 vs 9/10). 60K 에서 그 비용이 사라지는지(J10 60K 10/10 과 h100 맞대기)·t01 h150 이 유지되는지. 15K·30K·45K 도 `start_chunk_check` first h100·h150 | 51,654,544 · 511,777 · chunk 150 · steps 60000 | `…c150_m1_27D_60k_s1000` | **대기(2호기 sandia GPU 2·3)** — 1호기 17:55 UTC 추가 |
 
+### 1호기(DGX1) 수신 (10-09 17:55 UTC) — J16 받음, J19 추가
+- J16: t01 h150 1.02 수용 — 청크 150 이 t01 기다림을 담는다. 15K 의 t02·t03·t08 저하는 시드 하나라 비용인지 폭인지 미정 → **J19(c150 60K s1000)** 를 큐에 올렸다, sandia GPU 2·3 이 잡는다. J17 15K 5/10 은 30K·45K 를 기다린다.
+- 1호기 다음은 J18(SmolVLA 팔, 선정 맞대기 — lerobot_trossen `docs/model_selection_1009.md`), J14 끝(≈02:20 UTC)나면 8장. J15 는 선정 뒤.
+- 인계 문서 lerobot_trossen `docs/HANDOFF_najy_1009.md` 에 서버 이름 대응(1호기 = DGX1 · 2호기 = sandia)을 적었다 — 큐 표에서도 번호만 쓰지 말고 병기.
