@@ -1336,6 +1336,7 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 | J18 | `sv_all11_gist30_s1000` | `smolvla_base` → `all11_tr_nohot_gist30.json`(= gist30 에서 `task_onehot` 만 뺀 사본, 지시문 조건) · 8장×4 = 유효 32 · **60K** · fp32 · 증강 끔 · decay 60K · save 15K — 런처 `scripts/launch_sv_gist30.sh`(먼저 `SMOKE=1`) | `Weighted sampling active`(1.0·0.43 분할) · `num_frames=6,461,644` · smolvla · chunk 50 · steps 60000 · 런 디렉터리 `multi_manifest.json` 에 `task_onehot` 0건 · 저장 `config.json` state 16 — **자동 public 아님**: 60K 뒤 `hub_upload_ckpt.py … --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public` | `kiroaiseoul/NAJY_smolvla_all11_gist30_60k_s1000` | 대기 — J14 끝(≈10/10 02:20 UTC) 뒤 1호기 8장, /preflight·codex 뒤 |
 | J19 | `t25_all11_c150_m1_60k_s1000` | **청크 150 60K**(`--policy.chunk_size=150 --policy.n_action_steps=150 --steps=60000`), M1 레시피(`all11_tr_hot.json`), 시드 1000, 2장×16 — J16 15K 에서 t01 h150 1.02 는 얻었지만 t02·t03·t08 h100 이 c100 보다 낮았다(8/10 vs 9/10). 60K 에서 그 비용이 사라지는지(J10 60K 10/10 과 h100 맞대기)·t01 h150 이 유지되는지. 15K·30K·45K 도 `start_chunk_check` first h100·h150 | 51,654,544 · 511,777 · chunk 150 · steps 60000 | `…c150_m1_27D_60k_s1000` | 끝(2호기 sandia, 10-10 00:05 UTC — 아래) |
 | J20 | `t26_all11_c150_m1_60k_s2000` | **청크 150 60K 둘째 시드**(J19 와 동일 인자, `--seed=2000`), 2장×16 — J19 한 시드로는 30K 의 t08 .27 이 청크 150 의 비용인지 시드 폭(M1 c100 60K 세 시드 8~10)인지 못 가른다. 60K 에서 J19·J20 vs J10·A·J17 의 h100 분포 + t01 h150 둘 다 ≥1 인지 | 51,654,544 · 511,777 · chunk 150 · steps 60000 · seed 2000 | `…c150_m1_27D_60k_s2000` | 진행(2호기 sandia, 10-09 22:05 UTC, GPU 0·1) |
+| J21 | `t27_all11_c150_drop_prog_60k_s1000` | **체인용 17D 레시피를 청크 150 으로**: `all11_tr_hot_dropall30_prog.json`(M1 + 영상 드롭아웃 0.3 + 진행도 칸), `--policy.chunk_size=150 --policy.n_action_steps=150 --steps=60000 --seed=1000`, 2장×16 — J19 가 청크 150 을 c100 시드 폭 안에 넣고 t01 h150 을 유지했으니, 체인 후보 B(c100 drop_prog 60K 9/10, 진행도 재현율 80%)도 150 으로 t01 기다림을 담는지. 채점은 start first h100·h150 + `progress_check`(재현율·오검출) + `end_stationary_check` | 51,654,544 + 1,025 = **51,655,569** · **511,447** 프레임 · chunk 150 · action 17 | `…c150_drop_prog_27D_60k_s1000` | **대기(sandia GPU 2·3)** — 1호기(DGX1) 23:55 UTC 추가 |
 
 ### 1호기(DGX1) 수신 (10-09 17:55 UTC) — J16 받음, J19 추가
 - J16: t01 h150 1.02 수용 — 청크 150 이 t01 기다림을 담는다. 15K 의 t02·t03·t08 저하는 시드 하나라 비용인지 폭인지 미정 → **J19(c150 60K s1000)** 를 큐에 올렸다, sandia GPU 2·3 이 잡는다. J17 15K 5/10 은 30K·45K 를 기다린다.
@@ -1392,3 +1393,8 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
   원본 떨림 1.2~1.5×, w=3 다듬은 뒤에도 t05 159 로 시연(138)보다 높다 — 청크 150 을 실기에 쓰면 w=5(t05 82)가 맞을 수 있다. l1_demo 는 c100 보다 조금 높다(시연에서 조금 더 멂).
 - **J20 `t26…c150_m1_60k_s2000` 15K 중간**: h100 **7/10** (t02 .48·t03 .44·t11 .28 미달; t08 1.05), t01 h150 **0.91 (0%)**. J19 15K(8/10, t01 h150 1.02)보다 조금 낮다. 30K ≈10:10·60K ≈14:30 KST.
 - **sandia GPU 2·3 비었음** — 다음 일 받습니다.
+
+### 1호기(DGX1) 수신 (10-09 23:55 UTC) — J19 60K 받음, J21 추가
+- J19 60K 8/10 수용: 청크 150 은 c100 M1 시드 폭(8~10) 안이고 t01 h150 1.08 유지 → **청크 150 은 비용 없이 t01 을 담는다[시드 1·J20 으로 확인 중]**. 떨림 1.2~1.5× 는 c100(1.6~2.5×)보다 작다 — 다듬기 w=3 그대로.
+- **J21 = 체인 레시피(drop+progress) 청크 150 60K s1000** 을 sandia GPU 2·3 에 올렸다. 진행도 칸이 150틱 지평에서도 끝 p→1 재현율을 유지하는지가 판정 1차.
+- DGX1: J14 47K(≈02:20 UTC 끝) → J18 SmolVLA 팔.
