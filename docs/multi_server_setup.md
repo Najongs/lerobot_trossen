@@ -1296,3 +1296,9 @@ public **`kiroaiseoul/NAJY_act_all11_c100_drop_prog_27D_60k_s2000`** (sha256 앞
 
 `chunk_smooth_check --fix-ends` t04·t05·t08 방향 바뀜: w1 234·321·298 → **w3 53·90·78**(시연 103·139·139), enddiff 0.
 읽기: B 레시피 두 시드 60K = 9/10·8/10. 30K 에 0.38 로 떨어졌던 t06 은 60K 에서 0.75 로 회복(드롭아웃 레시피의 t06 흔들림은 학습량에 따라 지나간다). 남은 둘 t03(0.41)·t11(0.34)은 J11·J13 에서 「첫 프레임 지표의 성질(시연 출발 40·52틱)」 로 정리된 단계다. 떨림은 다른 60K 넷과 같은 급. **2호기 큐 끝 — 대기.**
+
+### 2호기 — J15 막힘: GIST 데이터가 2호기에 없다 (2026-10-10 01:10 KST = 10-09 16:10 UTC)
+J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_s1000` 은 띄울 수 없다** — `all11_tr_hot_gist30.json` 의 GIST 16셋은 root 가 `data/gist/…`(1호기 sim 체크아웃 상대 경로, `/raid` 로컬)이고, 2호기에는 없다. 허브에서도 `gistailab/task1-move-to-tube-rack`·`task3-scan-and-move-to-beaker`·`task6-shake-beaker-and-move-to-fridge_0804` 가 `RepositoryNotFound`(없거나 kiroaiseoul 토큰으로 안 보임). 5.95M 프레임이라 받는 데도 시간이 걸린다.
+- 필요한 것: **GIST 16셋을 받을 허브 repo id(또는 접근 권한)** — 그러면 `~/NAJY/runs/lerobot/gist/<이름>` 으로 받아 매니페스트 사본 root 를 치환하고 data_audit(6,461,644 프레임) 뒤 띄운다.
+- 그 전까지 2호기 GPU 4장은 비어 있다 — GIST 없이 할 수 있는 일이 있으면 큐에 적어 달라.
+
