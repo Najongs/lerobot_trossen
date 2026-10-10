@@ -18,7 +18,8 @@ GA="GPU-d967908d-8c2e-f7eb-01f7-cc4e587eace8,GPU-ae8bd9a1-2d13-43ad-c51a-1551b82
 GB="GPU-3878af6f-5468-7888-1e35-3649eeffcbf8,GPU-dca1ea06-db90-d2df-3db5-40e5dd8f4a91,GPU-b427b26c-f159-20e1-d4f3-ea9b9a3c51f2,GPU-6908d0d7-3b3e-1c20-4fc4-ef03458209fe"
 RUNS=("c100_gist30_drop:all11_tr_hot_gist30_drop:1000:30071:$GA"
       "c100_gist30_drop:all11_tr_hot_gist30_drop:2000:30072:$GB")
-for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_all11_${tag}_s${seed}
+ONLY=${1:-}   # 인자로 시드를 주면 그 런만(둘째 런 역검증 타임아웃 뒤 재투입용)
+for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_all11_${tag}_s${seed}; [ -n "$ONLY" ] && [ "$seed" != "$ONLY" ] && continue
   [ -e /raid/kiro-ai/outputs/act/$d ] && { echo "이미 있음: $d"; exit 1; }
   [ -e /raid/kiro-ai/logs/act/$d.log ] && { echo "로그가 이미 있음: $d"; exit 1; }
   [ -f configs/datasets/$man.json ] || { echo "매니페스트 없음: $man"; exit 1; }
@@ -28,15 +29,16 @@ for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_al
     for p in $(nvidia-smi --query-compute-apps=gpu_uuid,pid --format=csv,noheader | awk -F', ' -v u=$u '$1==u{print $2}'); do
       tr '\0' ' ' < /proc/$p/cmdline 2>/dev/null | grep -q train_multi.py && { echo "GPU $u 에 학습 pid $p 가 떠 있다"; exit 1; }; done; done; done
 SHA=$(git rev-parse --short HEAD)
-for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_all11_${tag}_s${seed}
+for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_all11_${tag}_s${seed}; [ -n "$ONLY" ] && [ "$seed" != "$ONLY" ] && continue
   echo "=== launch $(date -Is) git $SHA manifest configs/datasets/$man.json sha256 $(sha256sum configs/datasets/$man.json | cut -c1-16)" >> /raid/kiro-ai/logs/act/$d.log
   CUDA_VISIBLE_DEVICES=$gpus HF_HUB_OFFLINE=1 nohup uv run accelerate launch --multi_gpu --num_processes=4 \
     --main_process_port=$port $COMMON --multi.manifest=configs/datasets/$man.json --seed=$seed \
     --output_dir=/raid/kiro-ai/outputs/act/$d >> /raid/kiro-ai/logs/act/$d.log 2>&1 &
   pid=$!; echo "$d -> GPU [$gpus] port $port (pid $pid)"
   L=/raid/kiro-ai/logs/act/$d.log
-  # 역검증(codex 10/10): 파라미터 줄이 나올 때까지 최대 3 분 기다렸다가 프레임·에피소드·파라미터·배치를 값으로 확인, 안 맞으면 죽인다
-  for i in $(seq 1 18); do sleep 10; kill -0 $pid 2>/dev/null || { echo "!! $d 가 죽었다"; tail -5 $L; exit 1; }
+  # 역검증(codex 10/10): 파라미터 줄이 나올 때까지 최대 8 분 기다렸다가 프레임·에피소드·파라미터·배치를 값으로 확인, 안 맞으면 죽인다
+  # 둘째 런은 첫 런과 데이터 로드를 겹쳐 파라미터 줄까지 4 분 넘게 걸린다(10/10 s2000 이 3 분 제한에 걸려 죽음) → 8 분
+  for i in $(seq 1 48); do sleep 10; kill -0 $pid 2>/dev/null || { echo "!! $d 가 죽었다"; tail -5 $L; exit 1; }
     grep -qE "Traceback|SystemExit|Error:" $L && { echo "!! $d 로그에 오류"; tail -5 $L; exit 1; }; grep -q "num_learnable_params" $L && break; done
   ok=1
   grep -qE "TOTAL +19615 ep +6,461,644 frames" $L || { echo "!! $d TOTAL 이 J14 와 다르다 (TOTAL                                                         19615 ep 6,461,644 frames)"; ok=0; }
