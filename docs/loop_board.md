@@ -23,7 +23,7 @@
 | B | DGX1 | `c100_drop_prog_27D_60k_s1000` | M1 + 영상 드롭아웃 .3 + 진행도(17D) | 1000 | 8 (J7) | — | — | **9** | — | **80% / 0%** | — | **체인용 후보** (러너 EXEC=60) |
 | J12 | sandia | `c100_drop_prog_27D_60k_s2000` | 〃 | 2000 | 9 | — | — | **8** | — | — | — | 체인용 둘째 시드 |
 | c3·c4 | DGX1 | `c100_nopad{,_aff}_27D_15k_*` | TPH+env+drop, trim_idle | 1000·2000 | t06·t11 붕괴 | — | — | — | — | — | — | **보류** — 기다림을 안 배우는 레시피 성질(§94.34.1) |
-| J14 | DGX1 | `c100_gist30_27D_60k_s{1000,2000}` | M1 c100 + **GIST 30%**(가중치 고정) | 1000·2000 | 9·8 (GIST ho **7·8**) | — | — | **60K 끝(01:58 UTC)** — s2000 public, 채점 중(우리 ho + GIST ho) | — | — | — | 다른 현장 출발 ↑(A 3/10 → 7~8). s1000 = 선정 맞대기 ACT 팔 |
+| J14 | DGX1 | `c100_gist30_27D_60k_s{1000,2000}` | M1 c100 + **GIST 30%**(가중치 고정) | 1000·2000 | 9·8 (GIST ho 7·8 /8) | — | — | **조작 8: 8/8 · 7/8** (M1 세 시드 7·8·7 과 같음) · **GIST ho 8/8 · 8/8** (ours-only A 3/8·J10 7/8·B 7/8) | — | — | — | public. 혼합은 다른 현장 출발을 시드 복권에서 떼어 안정화(§94.38.2). s1000 = 선정 맞대기 ACT 팔 → 실기 O6·선정 |
 | J16 | sandia | `c150_m1_27D_15k_s1000` | M1 **c150** | 1000 | 8 (t03·t11) | — | — | — | **1.02** | — | — | 청크 150 이 t01 기다림을 담는다 |
 | J19 | sandia | `c150_m1_27D_60k_s1000` | M1 c150 | 1000 | 8 | 8 | 8 | **8** (t03 .41·t11 .39) | **1.08** (15~60K 1.02~1.11) | — | **498 / 159** (c100 의 1.2~1.5×) | 시드 폭 안 + t01 해결. 떨림 커서 실기는 **w=5**(t05 82) 후보 |
 | J20 | sandia | `c150_m1_27D_60k_s2000` | M1 c150 | 2000 | 7 | 8 (t03·t11) | ≈02:40 UTC | ≈04:10 UTC | 0.91 → 0.99 | — | — | 청크 150 둘째 시드 — 비용 vs 폭 판정 |
@@ -59,8 +59,8 @@
 ## 할 일 — 정책 선정 맞대기 (lerobot_trossen `docs/model_selection_1009.md` §10 을 큐로 옮김, 10/10 01:55 UTC)
 | # | 머신·주체 | 할 일 | 끝났다는 증거 | 상태 |
 |---|---|---|---|---|
-| S1 | DGX1 waiter | J14 60K 끝 → public `…c100_gist30_27D_60k_s{1000,2000}` + 우리/GIST 홀드아웃 출발 표 | `/raid/kiro-ai/eval/c100_gist_long_status.txt` 에 `DONE`, 허브에 두 레포 | 진행(59K) |
-| S2 | DGX1 Claude | 60K 표를 sim §94.38.1 아래에 적고 이 표 J14 행·실기 큐 O6 갱신 | §94.38.2 커밋·push | 대기 |
+| S1 | DGX1 waiter | J14 60K 끝 → public `…c100_gist30_27D_60k_s{1000,2000}` + 우리/GIST 홀드아웃 출발 표 | `/raid/kiro-ai/eval/c100_gist_long_status.txt` 에 `ALLDONE`, 허브에 두 레포 | **끝(02:02 UTC)** |
+| S2 | DGX1 Claude | 60K 표를 sim §94.38.1 아래에 적고 이 표 J14 행·실기 큐 O6 갱신 | §94.38.2 커밋·push | **끝(02:40 UTC)** |
 | S3 | DGX1 Claude | **J18 preflight** — `/preflight`(volt precedents·config diff vs J14·GPU·디스크) + codex 검토(새 레시피·60K, host.md ④). 띄우기 전 확인: `all11_tr_nohot_gist30.json` 이 gist30 과 분할·가중치 동일하고 `task_onehot` 0건 | 점검표 + codex 처리표를 `multi_server_setup.md` J18 아래 | 대기(J14 와 병행 가능) |
 | S4 | DGX1 Claude | `SMOKE=1 MIN_FREE_MIB=15000 scripts/launch_sv_gist30.sh` 20스텝 → 로그 4줄(`step:`·`num_learnable_params`·`num_frames=6,461,644`·`Weighted sampling active`) + GPU 피크·step 시간 기록 → `_smoke` 산출물 삭제. **주의**: 허용 규칙은 `MIN_FREE_MIB=15000 scripts/launch_…` 접두만 열려 있어 `SMOKE=1` 이 앞에 오면 분류기에 걸릴 수 있다 — 그러면 사용자가 `!` 로 띄운다 | 스모크 수치 한 줄 | 대기 |
 | S5 | DGX1 Claude | 본런 `MIN_FREE_MIB=15000 scripts/launch_sv_gist30.sh` → 역검증: policy type smolvla · chunk 50 · steps 60000 · `scheduler_decay_steps=60000` · `num_frames=6,461,644`(J14 와 같음) · `Weighted sampling active` · 런 디렉터리 `multi_manifest.json` 에 `task_onehot` 0건 · 저장 `config.json` state shape 16 | 역검증 줄을 `multi_server_setup.md` J18 상태 칸에 | 대기 |
