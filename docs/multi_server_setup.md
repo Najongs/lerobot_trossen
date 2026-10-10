@@ -1429,3 +1429,21 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 - ② E1~E5 를 종합 표 실기 이관 표에서 확인. 청크 150 은 w=5·t01 먼저 — 동의.
 - J14 60K 둘 끝(01:58 UTC) — waiter 가 public(s2000 완료)·우리/GIST 홀드아웃 채점 중. 끝나면 §94.38.2 + 종합 표. 그 뒤 J18 스모크(codex 검토 결과 처리 뒤).
 
+### J18 preflight — codex 교차 검토 처리표 (10-10 03:05 UTC, gpt-5.6-sol plan 모드, 중개자 CPU 측정 포함)
+점검: 매니페스트 nohot == gist30 − task_onehot(27항목 동일) ✓ · smolvla_base 캐시(오프라인) ✓ · `/raid` 4.5T ✓ · 볼트 선례(policy.path 통째 로드 6D 함정은 type+pretrained_path 로 회피, single_task 문자열 일치) ✓ · GPU 0·1 에 reachy-vlm whisper 2 GB·Qwen3-VL 11 GB 상주(15 GB 게이트 통과, 피크는 스모크가 잰다).
+| 지적 | 처리 | 반영 |
+|---|---|---|
+| **[중요] 학습되는 expert 96.6M 이 bf16 가중치**(lerobot 기본 `from_config` torch_dtype), fp32 는 3.3M — 「정밀도 fp32 같음」 은 틀림. codex 본문은 반대로(「fp32 승격」) 말했고 중개자가 CPU 측정으로 반증 | **수용** | model_selection §1 정밀도 행 정정(「다름」), 런처 헤더. (a) 기본 레시피로 두고 차이로 명시 / (b) `policy.float()` — **사용자 결정 대기, 결정 전 (a)** |
+| [중요] 60 s 생존 검사가 약함 | 수용 | 런처: 첫 `step:` 줄까지 최대 15 분 대기, 그 전 사망·오류 줄 → 실패 |
+| [중요] 스모크가 피크·값을 안 봄 | 수용 | 런처 `smoke`: nvidia-smi 2 s 샘플링 피크, 값 검사(learnable 99,880,992 · Effective batch 4 x 8 = 32 · num_frames 6,461,644 · Weighted sampling · recycle 줄 · Missing/Unexpected key 0 · falling back 0 · 260 체크포인트 존재·config state/action shape) |
+| [중요] strict=False 로딩 | 수용(현재 missing/unexpected 0) | 로그 grep 추가 |
+| [중요] MIN_FREE_MIB 15000 근거 없음 | 수용 | 스모크 피크로 문턱 재설정(아래 스모크 결과 뒤) |
+| [중요] resume 경로 없음 | 수용 | 런처 `resume` 모드(train_foundation 과 같은 `--config_path … --resume=true`) |
+| [참고] 스모크가 recycle·저장을 대표 못 함 | 수용 | 스모크 260 스텝(recycle ≈250 + 저장 1회) |
+| [참고] multi_manifest 쓰기 스레드 4 h 상한 | 수용 | 15K 전에 사본 존재 확인을 S6 에 추가 |
+| [참고] skipped 카운터·stats fallback 경고·주석 불일치·set -e 조회·0.43 표현·감독 action 수 차이·refs/main snapshot | 수용(문구·검사 추가) / 변경 없음 | 헤더 문구 수정, falling back grep |
+| [참고] 로그 smpl/epch 가 4~8배 부풀려짐(MetricsTracker) · 모든 rank 같은 시드 | 기록 | 런 간 epoch 비교에 쓰지 않는다; 시드는 foundation 레시피와 같아 유지 |
+| 기각: 「체크포인트 값이 fp32 로 승격돼 가중치가 fp32」 | **기각** | 중개자 측정 — expert·VLM text 는 bf16 그대로 |
+| 기각: 정규화 stats 가 raw frame 합산이라 30% 를 안 따름 | 기각(공정성 무관) | ACT·SmolVLA 에 같은 stats, 코드 변경 없음 |
+보류: 32 GB 적합·step 시간(스모크) · worker 48개 RAM · bf16 expert 가 최종 성능에 미치는 영향(측정 안 함).
+
