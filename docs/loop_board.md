@@ -39,7 +39,7 @@
 | J14 | DGX1 0~7 | gist30 c100 60K ×2 | GIST 혼합이 60K 에서도 우리 홀드아웃 유지 + GIST ho ↑ 인지 | 진행 58K | 10/10 02:20 UTC | waiter → public + 우리/GIST 홀드아웃 표 → `/raid/kiro-ai/eval/c100_gist_long_status.txt` |
 | J18 | DGX1 0~7 | `sv_all11_gist30_s1000` SmolVLA 팔 (smolvla_base → `all11_tr_nohot_gist30.json`, 8장×4·60K·fp32·증강 끔·decay 60K) — 런처 `scripts/launch_sv_gist30.sh` | **정책 선정 맞대기**(ACT J14 s1000 vs SmolVLA) — lerobot_trossen `docs/model_selection_1009.md` | **진행** (02:20 UTC 투입, 0.544 s/step, 장당 ≈3.8 GB) | **≈11:30 UTC (20:30 KST)** | **자동 public 아님** — 60K 뒤 수동 `hub_upload_ckpt.py sv_all11_gist30_s1000 60000 --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public`, 스냅샷에 `multi_manifest.json` 확인 |
 | J21 | sandia 2·3 | c150 drop_prog 60K s1000 | 체인 레시피도 150 으로 t01 담나, 진행도 유지되나 | 진행 15K | 06:00 UTC | sandia 채점·push |
-| J23 | sandia 2·3 | c100 **drop 만**(진행도 없음) 60K s1000 | 진행도 칸의 비용/이득 분리(B vs M1 사이), 27D 단일 태스크용 원핫 경로 후보 | **대기** | — | sandia 채점·push |
+| J23 | sandia 2·3 | c100 **drop 만**(진행도 없음) 60K s1000 | 진행도 칸의 비용/이득 분리(B vs M1 사이), 27D 단일 태스크용 원핫 경로 후보 | 진행 | — | sandia 채점·push |
 | J15 | DGX1 | GIST 50% (`all11_tr_hot_gist50` — 매니페스트 미작성) | 혼합 비율 레버 | **보류** — 선정(J14 vs J18 실기) 뒤 | — | GIST 데이터가 DGX1 에만 있어 sandia 불가(사용자 결정 대기: 허브 private 업로드 or 복사) |
 
 **다음 빈 GPU 에 올릴 후보** (순서대로, 큐에 옮겨 적은 뒤 띄운다): ① sandia — J20·J21 결과 뒤 c150 drop_prog **둘째 시드**(s2000) 또는 c150 60K 의 w=5 다듬기 오프라인 확인(학습 아님) · ② DGX1 — J18 끝나면 J15 또는 선정 결과에 따라 승자 레시피 GIST 60K 둘째 시드.
