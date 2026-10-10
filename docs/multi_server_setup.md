@@ -1447,3 +1447,9 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 | 기각: 정규화 stats 가 raw frame 합산이라 30% 를 안 따름 | 기각(공정성 무관) | ACT·SmolVLA 에 같은 stats, 코드 변경 없음 |
 보류: 32 GB 적합·step 시간(스모크) · worker 48개 RAM · bf16 expert 가 최종 성능에 미치는 영향(측정 안 함).
 
+### J18 투입 (1호기 DGX1, 10-10 02:20 UTC, Claude 직접 — host.md 규칙) — 스모크 OK → 본런
+- 스모크(260 스텝, `launch_sv_gist30.sh smoke`): 역검증 전부 통과, **GPU 피크 14.7 GB**(Qwen3-VL 11 GB 가 있는 GPU 1 기준; SmolVLA 자체는 장당 ≈3.8 GB), step 0.50~0.53 s, 첫 step 까지 3 분 40 초, 260 체크포인트 config = smolvla · chunk 50 · state/action 16. 로그 `logs/smolvla/sv_all11_gist30_s1000_smoke.log.smoke-0219`.
+- 본런 `sv_all11_gist30_s1000` pid 2574048, git `33fd2ae`, 매니페스트 sha256 88546…. **역검증(로그)**: `dataset.num_frames=6461644`(J14 와 같음) · `Effective batch size: 4 x 8 = 32` · `num_learnable_params=99880992` · `Weighted sampling active` · chunk_size 50 · scheduler_decay_steps 60000 · Missing/Unexpected key 0. step 200 @02:25, 0.544 s/step → **60K ≈ 11:30 UTC(20:30 KST)**.
+- 후처리 waiter `scripts/dgx/sv_gist30_after.sh`(떼어 둠): 끝나면 `multi_manifest.json` 사본 확인(없으면 git 매니페스트로 복원·기록) → public `kiroaiseoul/NAJY_smolvla_all11_gist30_60k_s1000` → `/raid/kiro-ai/eval/sv_gist30_status.txt` 에 `ALLDONE`.
+- 정밀도 (a)(expert bf16, lerobot 기본) 로 진행 중 — 사용자가 (b) 를 고르면 이 런은 버리고 `policy.float()` 변경 뒤 재스모크.
+
