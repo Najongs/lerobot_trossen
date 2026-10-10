@@ -1553,4 +1553,5 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 ### J18 끝 · J24 투입 (1호기 DGX1, 10-10 11:35 UTC)
 - J18 `sv_all11_gist30_s1000` 60K 끝(11:29 UTC, 0.51 s/step, loss 1.22→0.029). waiter 가 public `kiroaiseoul/NAJY_smolvla_all11_gist30_60k_s1000` 업로드(스냅샷에 config·train_config·multi_manifest 27항목·task_onehot 0). 선정 맞대기 두 팔 준비 완료 → 로봇 PC(lerobot_trossen 1008 결과 §9).
 - J24 `exp_all11_c100_m1_dq_s{1000,2000}` 8장 투입(런처가 값 역검증) — 결과는 아래 투입 기록.
+- **J24 투입 기록(11:33 UTC)**: `exp_all11_c100_m1_dq_s1000`(GPU 2·3·4·5, port 30061) · `_s2000`(GPU 0·1·6·7, port 30062), 각 4×8. 런처 역검증 OK 둘 다: `TOTAL 1373 ep 505,056 frames`(−6,721 = t05 2,464 + t08 4,257) · `num_learnable_params=51628944` · `Effective batch size: 8 x 4 = 32` · stats 폴백 없음. ≈0.64 s/step → 60K ≈ 22:10 UTC. 후처리 `scripts/dgx/c100_dq_after.sh` → public `…c100_m1dq_27D_60k_s{1000,2000}` + 우리 홀드아웃 start_chunk → `/raid/kiro-ai/eval/c100_dq_status.txt`.
 
