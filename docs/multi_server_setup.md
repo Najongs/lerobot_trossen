@@ -1550,3 +1550,7 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 - sandia GPU 0·1 → **J25 = 드롭아웃만 s2000**(J23 시드 짝). J23 30K 8/8 이 레시피 효과면 실기 1순위 후보가 바뀔 수 있다 — 실기 목록 #21 에 두 시드로.
 - DGX1: J18 54K(≈11:30 UTC 끝) → J24(DQ 필터, 8장) 투입.
 
+### J18 끝 · J24 투입 (1호기 DGX1, 10-10 11:35 UTC)
+- J18 `sv_all11_gist30_s1000` 60K 끝(11:29 UTC, 0.51 s/step, loss 1.22→0.029). waiter 가 public `kiroaiseoul/NAJY_smolvla_all11_gist30_60k_s1000` 업로드(스냅샷에 config·train_config·multi_manifest 27항목·task_onehot 0). 선정 맞대기 두 팔 준비 완료 → 로봇 PC(lerobot_trossen 1008 결과 §9).
+- J24 `exp_all11_c100_m1_dq_s{1000,2000}` 8장 투입(런처가 값 역검증) — 결과는 아래 투입 기록.
+
