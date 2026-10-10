@@ -40,7 +40,7 @@
 | J18 | DGX1 0~7 | `sv_all11_gist30_s1000` SmolVLA 팔 (smolvla_base → `all11_tr_nohot_gist30.json`, 8장×4·60K·fp32·증강 끔·decay 60K) — 런처 `scripts/launch_sv_gist30.sh` | **정책 선정 맞대기**(ACT J14 s1000 vs SmolVLA) — lerobot_trossen `docs/model_selection_1009.md` | **진행** (02:20 UTC 투입, 0.544 s/step, 장당 ≈3.8 GB) | **≈11:30 UTC (20:30 KST)** | **자동 public 아님** — 60K 뒤 수동 `hub_upload_ckpt.py sv_all11_gist30_s1000 60000 --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public`, 스냅샷에 `multi_manifest.json` 확인 |
 | J21 | sandia 2·3 | c150 drop_prog 60K s1000 | 체인 레시피도 150 으로 t01 담나, 진행도 유지되나 | 진행 15K | 06:00 UTC | sandia 채점·push |
 | J23 | sandia 2·3 | c100 **drop 만**(진행도 없음) 60K s1000 | 진행도 칸의 비용/이득 분리(B vs M1 사이), 27D 단일 태스크용 원핫 경로 후보 | 진행 | — | sandia 채점·push |
-| J24 | DGX1 또는 sandia | M1 c100 60K **두 시드**, 데이터 품질 필터 매니페스트(감사 플래그 하위 ~10% 제외) | 저품질 에피소드가 실기 성능을 깎나 — 실기 목록 #19 로, #1·#2 와 짝 비교 | **대기** — 감사(D1~D3) 뒤 매니페스트 | — | 역검증: 프레임 수가 감사 표의 제외량만큼 줄어야 한다(lerobot episodes 필터 noop 함정, 볼트 CLM-20260914) |
+| J24 | DGX1 0~7 | M1 c100 60K **두 시드**, `all11_tr_hot_dq.json`(**t05·t08 만** flag≥2 train 제외: 7+12 ep, −6,721 프레임) | 저품질 에피소드가 실기 성공률을 깎나 — 실기 t05·t08 에서 A(s1000)·J10(s2000)과 짝 비교(실기 목록 #19) | **대기 — J18 끝나면 투입**(런처 `launch_c100_dq.sh`, 사용자 10/10 「태스크 한두개만」) | J18 뒤 +≈10.5 h | 역검증: 프레임 수가 감사 표의 제외량만큼 줄어야 한다(lerobot episodes 필터 noop 함정, 볼트 CLM-20260914) |
 | J15 | DGX1 | GIST 50% (`all11_tr_hot_gist50` — 매니페스트 미작성) | 혼합 비율 레버 | **보류** — 선정(J14 vs J18 실기) 뒤 | — | GIST 데이터가 DGX1 에만 있어 sandia 불가(사용자 결정 대기: 허브 private 업로드 or 복사) |
 
 **다음 빈 GPU 에 올릴 후보** (순서대로, 큐에 옮겨 적은 뒤 띄운다): ① sandia — J20·J21 결과 뒤 c150 drop_prog **둘째 시드**(s2000) 또는 c150 60K 의 w=5 다듬기 오프라인 확인(학습 아님) · ② DGX1 — J18 끝나면 J15 또는 선정 결과에 따라 승자 레시피 GIST 60K 둘째 시드.
@@ -77,8 +77,8 @@
 | # | 주체 | 할 일 | 증거 | 상태 |
 |---|---|---|---|---|
 | D1 | DGX1 Claude(coder) | `scripts/data_quality_audit.py` — 에피소드 통계(길이·실제 Hz·시작/끝 정지·중간 정지·경로 길이·속도/저크 튐·그리퍼 사이클·베이스 적분·시작/끝 자세 거리·무동작) + 궤적 DTW 메도이드 거리 → 태스크별 플래그, 콘택트시트 | `/raid/kiro-ai/eval/DQ/DQ_summary.md`·`DQ_all.csv`·`sheets/` | **끝(06:55 UTC)** — sim §94.39. 무동작 6, flag≥3 24, t03 시작 점프 62/117(그룹 전체), t06 14D 전 ep 중간 정지 |
-| D2 | 사용자 | 콘택트시트 `/raid/kiro-ai/eval/DQ/sheets/`(flag≥2 전부, 121장) 눈으로 확인 — 실패 뒤 재시도·물체 놓침·가림. 1차 제외 후보: 무동작 6 + flag≥3 24(§94.39-4 목록) | 제외 목록 확정 | **대기(사용자)** |
-| D3 | DGX1 Claude | 제외 매니페스트 `all11_tr_hot_dq.json`(episodes 에서 제외, 역검증 프레임 수) + (선택) 3층 k-fold 에피소드별 MAE 로 지표 검증 | 매니페스트·프레임 수 | D2 뒤 |
+| D2 | 사용자 | 콘택트시트 `/raid/kiro-ai/eval/DQ/sheets/`(flag≥2 전부, 121장) 눈으로 확인 — 실패 뒤 재시도·물체 놓침·가림. 1차 제외 후보: 무동작 6 + flag≥3 24(§94.39-4 목록) | 제외 목록 확정 | **1차 결정(10/10)**: t05·t08 두 태스크만, flag≥2 train 제외(무동작 포함) → J24. 나머지 태스크·flag≥3 목록 검토는 결과 뒤 |
+| D3 | DGX1 Claude | 제외 매니페스트 `all11_tr_hot_dq.json`(episodes 에서 제외, 역검증 프레임 수) + (선택) 3층 k-fold 에피소드별 MAE 로 지표 검증 | 매니페스트·프레임 수 | **매니페스트 끝(07:40 UTC)** — 505,056 프레임 기대, 런 로그로 역검증 |
 | D4 | 빈 GPU | **J24** 두 시드 → public → 실기 목록 #19 | 실기 결과 | D3 뒤 |
 볼트 선례: 「데이터 품질은 정책 성능 향상으로만 입증한다」(P03) · 「상태 다양성 지표가 성능과 상관 있다」는 반증 → 지표는 후보 선별용, 판정은 실기.
 
