@@ -3,7 +3,8 @@
 # 매니페스트 all11_tr_hot_gist30_drop.json = all11_tr_hot_gist30.json(우리 11 + GIST 16, 가중치 고정 30%) 의 27항목 전부에 image_dropout {all: .3}.
 #   근거: GIST 혼합은 다른 현장 출발을 시드 복권에서 떼어 안정화(§94.38.2), 드롭아웃은 원핫 경로를 연다(§94.17, J23 cond_diag 8/10) — 둘을 합친 27D 단일 태스크 후보.
 #   짝: gist30 60K 두 시드(J14, 같은 머신·배치) — 차이는 드롭아웃뿐(초기화 시드 동일, 샘플러 스트림은 갈라짐 → 두 시드 방향 일치로 읽는다).
-# 각 4장×8(유효 32), 60K, 15K 마다 저장. 포트 30071/30072. GPU s1000 = 2·3·4·5, s2000 = 0·1·6·7.
+# 각 4장×8(유효 32), 60K, 15K 마다 저장(J14 실측 0.64 s/step → ≈10.2 h). 포트 30071/30072. GPU s1000 = 2·3·4·5, s2000 = 0·1·6·7.
+# GIST 항목도 같은 확률로 가려진다(_check_image_dropout 이 항목 간 다른 값을 거부) — J14→J28 차이에 GIST 샘플 가림이 섞인다. 해석은 J28↔J14 만(J23/J25 는 sandia 2×16 이라 직접 비교 안 함).
 # 사용: MIN_FREE_MIB=15000 scripts/launch_c100_gist_drop.sh
 set -e
 cd /home/kiro-ai/NAJY/trossen-ai-simulation
@@ -42,6 +43,8 @@ for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_al
   grep -q "num_learnable_params=51628944" $L || { echo "!! $d 파라미터가 51,628,944 가 아니다"; ok=0; }
   grep -q "Effective batch size: 8 x 4 = 32" $L && grep -q "Weighted sampling active" $L || { echo "!! $d 유효 배치가 8 x 4 = 32 가 아니다"; ok=0; }
   grep -qE "falling back|aggregation failed" $L && { echo "!! $d 정규화 stats 폴백"; ok=0; }
+  [ "$(grep -c '\[image_dropout all p=0.3\]' $L)" = 27 ] || { echo "!! $d image_dropout 항목 줄이 27 이 아니다 (드롭아웃이 안 먹었다)"; ok=0; }
+  grep -q "image_dropout: all (세 카메라 한 번의 동전)" $L || { echo "!! $d image_dropout 요약 줄이 없다"; ok=0; }
   [ $ok = 1 ] || { echo "!! 역검증 실패 — $d 를 죽인다 (pid $pid)"; pkill -f "output_dir=/raid/kiro-ai/outputs/act/$d" || true; exit 1; }
   echo "$d 역검증 OK: $(grep -oE 'TOTAL +[0-9]+ ep +[0-9,]+ frames' $L) · $(grep -o 'num_learnable_params=[0-9]*' $L)"
 done
