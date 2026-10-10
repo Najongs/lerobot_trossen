@@ -26,8 +26,9 @@
 | J14 | DGX1 | `c100_gist30_27D_60k_s{1000,2000}` | M1 c100 + **GIST 30%**(가중치 고정) | 1000·2000 | 9·8 (GIST ho 7·8 /8) | — | — | **조작 8: 8/8 · 7/8** (M1 세 시드 7·8·7 과 같음) · **GIST ho 8/8 · 8/8** (ours-only A 3/8·J10 7/8·B 7/8) | — | — | — | public. 혼합은 다른 현장 출발을 시드 복권에서 떼어 안정화(§94.38.2). s1000 = 선정 맞대기 ACT 팔 → 실기 O6·선정 |
 | J16 | sandia | `c150_m1_27D_15k_s1000` | M1 **c150** | 1000 | 8 (t03·t11) | — | — | — | **1.02** | — | — | 청크 150 이 t01 기다림을 담는다 |
 | J19 | sandia | `c150_m1_27D_60k_s1000` | M1 c150 | 1000 | 8 | 8 | 8 | **8** /10 = 조작 **7/8**(t11 .39) + 이동 t03 .41 | **1.08** (15~60K 1.02~1.11) | — | **498 / 159** (c100 의 1.2~1.5×) | 시드 폭 안 + t01 해결. 떨림 커서 실기는 **w=5**(t05 82) 후보 |
-| J20 | sandia | `c150_m1_27D_60k_s2000` | M1 c150 | 2000 | 7 | 8 (t03·t11) | 조작 6/8 | ≈04:10 UTC | 0.91 → 0.99 | — | — | 청크 150 둘째 시드 — 비용 vs 폭 판정 |
+| J20 | sandia | `c150_m1_27D_60k_s2000` | M1 c150 | 2000 | 7 | 8 (t03·t11) | 조작 6/8 | **조작 6/8** (t08 .27·t11 .41) · 이동 h150 θ t01 +.22/+.20 · t03 −.15/−.19 · t10 −.13/−.19 | 0.91 → **0.90** (ep 12/20) | — | **471 / 166** | 청크 150 두 시드 조작 7·6 vs c100 세 시드 7·8·7 — 비용 작게 있음 [n=2]. t08 은 시드 의존(J19 .86) |
 | J21 | sandia | `c150_drop_prog_27D_60k_s1000` | drop+progress **c150** (17D) | 1000 | 8 (t03·t06) | ≈03:00 UTC | — | ≈06:00 UTC | 0.97 | 15K **50% / 0.8%** | — | 체인 후보를 150 으로 — 60K 에서 B(80%)와 맞댐 |
+| J22 | sandia | `c150_drop_prog_27D_60k_s2000` | drop+progress c150 (17D) | 2000 | 진행 | — | — | ≈10/10 11:00 UTC | — | — | — | J21 의 시드 짝 — t06 .07 이 레시피냐 시드냐 |
 | SV | DGX1 | `NAJY_smolvla_all11_30000` | SmolVLA 11단계 언어 조건, c50, 16D | — | — | 30K 끝 | — | — | — | — | — | 실기 S1~S3 (`eval_smolvla.sh <단계> rec`) |
 
 청크 30 세대(M1/M2/M3·r3~r5·tph 120K)는 출발 문제로 실기 보류 — 표에서 뺐다(`eval_queue_1008.md` §10 백로그).
@@ -37,7 +38,6 @@
 |---|---|---|---|---|---|---|
 | J14 | DGX1 0~7 | gist30 c100 60K ×2 | GIST 혼합이 60K 에서도 우리 홀드아웃 유지 + GIST ho ↑ 인지 | 진행 58K | 10/10 02:20 UTC | waiter → public + 우리/GIST 홀드아웃 표 → `/raid/kiro-ai/eval/c100_gist_long_status.txt` |
 | J18 | DGX1 0~7 | `sv_all11_gist30_s1000` SmolVLA 팔 (smolvla_base → `all11_tr_nohot_gist30.json`, 8장×4·60K·fp32·증강 끔·decay 60K) — 런처 `scripts/launch_sv_gist30.sh` | **정책 선정 맞대기**(ACT J14 s1000 vs SmolVLA) — lerobot_trossen `docs/model_selection_1009.md` | **진행** (02:20 UTC 투입, 0.544 s/step, 장당 ≈3.8 GB) | **≈11:30 UTC (20:30 KST)** | **자동 public 아님** — 60K 뒤 수동 `hub_upload_ckpt.py sv_all11_gist30_s1000 60000 --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public`, 스냅샷에 `multi_manifest.json` 확인 |
-| J20 | sandia 0·1 | c150 M1 60K s2000 | 청크 150 비용 vs 시드 폭 | 진행 30K | 04:10 UTC | sandia 채점·push |
 | J21 | sandia 2·3 | c150 drop_prog 60K s1000 | 체인 레시피도 150 으로 t01 담나, 진행도 유지되나 | 진행 15K | 06:00 UTC | sandia 채점·push |
 | J15 | DGX1 | GIST 50% (`all11_tr_hot_gist50` — 매니페스트 미작성) | 혼합 비율 레버 | **보류** — 선정(J14 vs J18 실기) 뒤 | — | GIST 데이터가 DGX1 에만 있어 sandia 불가(사용자 결정 대기: 허브 private 업로드 or 복사) |
 
