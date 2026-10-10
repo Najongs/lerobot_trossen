@@ -11,3 +11,6 @@
 | `gist_ho_baseline.sh` | 우리 데이터만 본 모델을 GIST 홀드아웃(`configs/datasets/gist_ho`)에 넣는 기준선 | — |
 
 규칙(host.md): 학습 런처 `scripts/launch_*.sh` 는 Claude 가 직접 띄운다 — 큐 문서에 먼저 적고, 띄운 뒤 로그 역검증(파라미터·프레임·플래그·시드)을 같은 세션에 남긴다.
+
+데이터 품질 감사(10/10): `CUDA_VISIBLE_DEVICES="" HF_HUB_OFFLINE=1 uv run --no-sync python scripts/data_quality_audit.py --workers 16` → `/raid/kiro-ai/eval/DQ/`(태스크별 CSV·`DQ_summary.md`·`sheets/` 콘택트시트). 에피소드 통계 + DTW 메도이드 거리 + 태스크별 백분위 플래그. 백분위 규칙은 정해진 비율로 걸리니 **flag_n≥2 와 그룹 전체 신호**를 본다. timestamp 는 합성(frame_index/30)이라 실제 Hz 는 못 잰다 — 초 환산은 HZ=21.
+
