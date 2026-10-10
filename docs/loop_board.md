@@ -40,7 +40,7 @@
 | J18 | DGX1 0~7 | `sv_all11_gist30_s1000` SmolVLA 팔 (smolvla_base → `all11_tr_nohot_gist30.json`, 8장×4·60K·fp32·증강 끔·decay 60K) — 런처 `scripts/launch_sv_gist30.sh` | **정책 선정 맞대기**(ACT J14 s1000 vs SmolVLA) — lerobot_trossen `docs/model_selection_1009.md` | **끝 11:29 UTC** — public `NAJY_smolvla_all11_gist30_60k_s1000`(manifest 사본 포함), loss 1.22→0.029 | — | **자동 public 아님** — 60K 뒤 수동 `hub_upload_ckpt.py sv_all11_gist30_s1000 60000 --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public`, 스냅샷에 `multi_manifest.json` 확인 |
 | J21 | sandia 2·3 | c150 drop_prog 60K s1000 | 체인 레시피도 150 으로 t01 담나, 진행도 유지되나 | 진행 15K | 06:00 UTC | sandia 채점·push |
 | J23 | sandia | `c100_drop_27D_60k_s1000` | M1 c100 + 영상 드롭아웃 .3 (진행도 없음, 16D) | 1000 | 조작 7/8 (t06 .48) | 조작 8/8 | 조작 8/8 | **조작 8/8** (t08 .54 경계·t11 .85) · 원핫/영상 ≥1 8/10 경계 | — | — | 449 / 122 (w=5 76) | 원핫 경로 열림 + t11 강함. J25(s2000)가 시드 짝 |
-| J24 | DGX1 0~7 | M1 c100 60K **두 시드**, `all11_tr_hot_dq.json`(**t05·t08 만** flag≥2 train 제외: 7+12 ep, −6,721 프레임) | 저품질 에피소드가 실기 성공률을 깎나 — 실기 t05·t08 에서 A(s1000)·J10(s2000)과 짝 비교(실기 목록 #19) | **투입 중(11:35 UTC)** — 런처 `launch_c100_dq.sh`(값 역검증), waiter `scripts/dgx/c100_dq_after.sh` → public `…c100_m1dq_27D_60k_s*` + 홀드아웃 채점 → `/raid/kiro-ai/eval/c100_dq_status.txt` | ≈10/10 22:10 UTC | 역검증: 프레임 수가 감사 표의 제외량만큼 줄어야 한다(lerobot episodes 필터 noop 함정, 볼트 CLM-20260914) |
+| J24 | DGX1 0~7 | M1 c100 60K **두 시드**, `all11_tr_hot_dq.json`(**t05·t08 만** flag≥2 train 제외: 7+12 ep, −6,721 프레임) | 저품질 에피소드가 실기 성공률을 깎나 — 실기 t05·t08 에서 A(s1000)·J10(s2000)과 짝 비교(실기 목록 #19) | **끝 18:03 UTC** — public `…c100_m1dq_27D_60k_s{1000,2000}`, 오프라인 조작 7/8·8/8(A·J10 과 같은 자리, t05 .94·1.01 / t08 .63·.72) — §94.40. **실기 #19 로** | — | 역검증: 프레임 수가 감사 표의 제외량만큼 줄어야 한다(lerobot episodes 필터 noop 함정, 볼트 CLM-20260914) |
 | J25 | sandia | `c100_drop_27D_60k_s2000` | M1 c100 + 영상 드롭아웃 .3 (16D) | 2000 | 조작 7/8 (t11 .46) | 조작 7/8 (t11 .37) | 조작 7/8 (t11 .36) | **조작 6/8** (t08 .37·t11 .35) · 원핫/영상 ≥1 7/10 | — | — | 283 / 80 (w=5 50) | J23 의 8/8 은 시드 운 쪽 — 드롭아웃만 ≈ M1 폭 |
 | J26 | sandia 2·3 | c100 **drop 만** 60K s3000 (셋째 시드) | 드롭아웃 레시피의 시드 폭을 M1 과 같은 n=3 으로 | 진행 | — | sandia 채점·push |
 | J27 | sandia 0·1 | c100 **drop+prog**(체인 B) 60K s3000 | 체인 레시피의 시드 폭을 n=3 으로(B 9·J12 8·?) + 진행도 재현율 | 진행 | — | sandia 채점·push |
@@ -82,6 +82,6 @@
 | D1 | DGX1 Claude(coder) | `scripts/data_quality_audit.py` — 에피소드 통계(길이·실제 Hz·시작/끝 정지·중간 정지·경로 길이·속도/저크 튐·그리퍼 사이클·베이스 적분·시작/끝 자세 거리·무동작) + 궤적 DTW 메도이드 거리 → 태스크별 플래그, 콘택트시트 | `/raid/kiro-ai/eval/DQ/DQ_summary.md`·`DQ_all.csv`·`sheets/` | **끝(06:55 UTC)** — sim §94.39. 무동작 6, flag≥3 24, t03 시작 점프 62/117(그룹 전체), t06 14D 전 ep 중간 정지 |
 | D2 | 사용자 | 콘택트시트 `/raid/kiro-ai/eval/DQ/sheets/`(flag≥2 전부, 121장) 눈으로 확인 — 실패 뒤 재시도·물체 놓침·가림. 1차 제외 후보: 무동작 6 + flag≥3 24(§94.39-4 목록) | 제외 목록 확정 | **1차 결정(10/10)**: t05·t08 두 태스크만, flag≥2 train 제외(무동작 포함) → J24. 나머지 태스크·flag≥3 목록 검토는 결과 뒤 |
 | D3 | DGX1 Claude | 제외 매니페스트 `all11_tr_hot_dq.json`(episodes 에서 제외, 역검증 프레임 수) + (선택) 3층 k-fold 에피소드별 MAE 로 지표 검증 | 매니페스트·프레임 수 | **매니페스트 끝(07:40 UTC)** — 505,056 프레임 기대, 런 로그로 역검증 |
-| D4 | 빈 GPU | **J24** 두 시드 → public → 실기 목록 #19 | 실기 결과 | D3 뒤 |
+| D4 | DGX1 | **J24** 두 시드 → public → 실기 목록 #19 | 실기 결과 | **학습 끝(18:03 UTC), 실기 대기** |
 볼트 선례: 「데이터 품질은 정책 성능 향상으로만 입증한다」(P03) · 「상태 다양성 지표가 성능과 상관 있다」는 반증 → 지표는 후보 선별용, 판정은 실기.
 
