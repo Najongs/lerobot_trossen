@@ -1452,4 +1452,5 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 - 본런 `sv_all11_gist30_s1000` pid 2574048, git `33fd2ae`, 매니페스트 sha256 88546…. **역검증(로그)**: `dataset.num_frames=6461644`(J14 와 같음) · `Effective batch size: 4 x 8 = 32` · `num_learnable_params=99880992` · `Weighted sampling active` · chunk_size 50 · scheduler_decay_steps 60000 · Missing/Unexpected key 0. step 200 @02:25, 0.544 s/step → **60K ≈ 11:30 UTC(20:30 KST)**.
 - 후처리 waiter `scripts/dgx/sv_gist30_after.sh`(떼어 둠): 끝나면 `multi_manifest.json` 사본 확인(없으면 git 매니페스트로 복원·기록) → public `kiroaiseoul/NAJY_smolvla_all11_gist30_60k_s1000` → `/raid/kiro-ai/eval/sv_gist30_status.txt` 에 `ALLDONE`.
 - 정밀도 (a)(expert bf16, lerobot 기본) 로 진행 중 — 사용자가 (b) 를 고르면 이 런은 버리고 `policy.float()` 변경 뒤 재스모크.
+- **정밀도 결정(사용자 10/10 03:40 UTC)**: 「V100 에서 bf16 학습이 어려워 fp32 로 간 것뿐, 가능하면 bf16 으로 맞추고 어차피 성능 차이는 거의 없으니 상관없는 변수」 → (a) 확정, J18 은 그대로 간다. train_multi 변경 없음.
 
