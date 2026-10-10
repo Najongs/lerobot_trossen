@@ -43,7 +43,7 @@
 
 **다음 빈 GPU 에 올릴 후보** (순서대로, 큐에 옮겨 적은 뒤 띄운다): ① sandia — J20·J21 결과 뒤 c150 drop_prog **둘째 시드**(s2000) 또는 c150 60K 의 w=5 다듬기 오프라인 확인(학습 아님) · ② DGX1 — J18 끝나면 J15 또는 선정 결과에 따라 승자 레시피 GIST 60K 둘째 시드.
 
-## 실기(로봇 PC)로 넘어간 것 — 회신 대기 (10/08 11:43 KST 이후 없음) · E1~E5 는 lerobot_trossen `docs/eval_queue_1008.md` §11 (10/10 sandia 추가)
+## 실기(로봇 PC)로 넘어간 것 — 회신 대기 · **모델별 전체 목록은 lerobot_trossen `docs/eval_real_list.md`(10/10, 학습한 것 전부·오프라인은 참고만)** (10/08 11:43 KST 이후 없음) · E1~E5 는 lerobot_trossen `docs/eval_queue_1008.md` §11 (10/10 sandia 추가)
 | 실기 큐 | 모델 | 무엇을 닫나 |
 |---|---|---|
 | O3·A5 | J10 (exec 30/60/100 A/B) | 청크 100 + exec 60 이 출발 실패를 닫는가 |
