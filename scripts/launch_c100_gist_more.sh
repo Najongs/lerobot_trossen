@@ -29,7 +29,7 @@ SRC=/raid/kiro-ai/outputs/act/exp_all11_c100_gist30_long_s1000
 case $MODE in
   s3000)  d=exp_all11_c100_gist30_long_s3000;       gpus=$GA; port=30043; STEPS=60000 ;;
   resume) d=exp_all11_c100_gist30_long_s1000_120k;  gpus=$GB; port=30044; STEPS=120000 ;;
-  smoke)  d=exp_all11_c100_gist30_long_s1000_120k_smoke; gpus=$GB; port=30045; STEPS=60020 ;;
+  smoke)  d=exp_all11_c100_gist30_long_s1000_120k_smoke; gpus=$GB; port=30045; STEPS=60020; COMMON="$COMMON --log_freq=5" ;;
   *) echo "인자는 s3000|resume|smoke"; exit 1 ;;
 esac
 OUT=/raid/kiro-ai/outputs/act/$d; LOG=/raid/kiro-ai/logs/act/$d.log
@@ -60,7 +60,8 @@ if [ $MODE = smoke ]; then
   CUDA_VISIBLE_DEVICES=$gpus HF_HUB_OFFLINE=1 $RUN >> $LOG 2>&1 || { echo "!! 스모크 실패"; tail -20 $LOG; exit 1; }
   echo "--- 스모크 요약"; grep -E "step:|num_learnable_params|num_frames|Weighted sampling|Effective batch|esum" $LOG | tail -8 | cut -c1-150
   fail=0
-  grep -m1 "step:" $LOG | grep -qE "step:60(\.0)?K" || { echo "!! 첫 step 줄이 60K 대가 아니다"; fail=1; }
+  grep -m1 "step:" $LOG | grep -qE "step:60(\.0)?K" || { echo "!! 첫 step 줄이 60K 대가 아니다(log_freq 5)"; fail=1; }
+  grep -q "Checkpoint policy after step 60020" $LOG || { echo "!! 60020 체크포인트 저장 줄이 없다"; fail=1; }
   grep -qE "num_frames=6,?461,?644" $LOG || { echo "!! num_frames 불일치"; fail=1; }
   grep -q "num_learnable_params=51628944" $LOG || { echo "!! 파라미터 불일치"; fail=1; }
   [ "$(python3 -c "import json;print(json.load(open('$OUT/checkpoints/last/training_state/training_step.json'))['step'])" 2>/dev/null)" = 60020 ] || { echo "!! last training_step ≠ 60020"; fail=1; }
