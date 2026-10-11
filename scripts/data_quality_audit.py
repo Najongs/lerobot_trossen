@@ -92,10 +92,11 @@ DEFAULT_MANIFESTS = (["configs/datasets/all11_tr_hot.json"]
 # ── 매니페스트 → 감사 대상 ──────────────────────────────────────────────────────────
 
 def task_of(repo_tail: str) -> str:
-    m = re.match(r"(task\d\d)", repo_tail)
+    # 우리 repo 는 ``task04_…``, GIST 로컬 별칭은 ``task4-…``/``task10-…`` — 둘 다 taskNN(두 자리)으로 (10/11 GIST 감사)
+    m = re.match(r"task(\d{1,2})(?=[_-])", repo_tail)
     if not m:
         raise SystemExit(f"{repo_tail}: repo 이름에서 taskNN 을 못 찾았다")
-    return m.group(1)
+    return f"task{int(m.group(1)):02d}"
 
 
 def collect_targets(manifests: list[str], tasks: set[str] | None) -> dict[str, dict]:

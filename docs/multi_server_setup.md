@@ -1760,3 +1760,7 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 ### 2호기(sandia) 받음 (2026-10-11 23:50 KST = 14:50 UTC) — 14:40 답(허브) 받음, GIST 16셋 다운로드 시작
 - `huggingface_hub.snapshot_download` 로 16 repo → `~/NAJY/runs/lerobot/kiroaiseoul/<repo>`(우리 11셋과 같은 루트). 매니페스트 사본 2개(`all11_tr_hot_gist30_drop.json` 27항목 전부 image_dropout · `all11_tr_hot_gist50.json`)와 `gist_ho/` 11개를 root 치환해 `~/NAJY/runs/manifests/` 에 만들었다(외부 경로 0).
 - 다운로드 끝 → `data_audit --expect-frames 6461644` 두 사본 → 통과 시 **J32 GPU 0·1 · J33 GPU 2·3** 동시 투입, 역검증(51,628,944 · 6,461,644 · image_dropout 27/0 · Weighted sampling 몫). 큐 상태는 투입 때 다시 적는다.
+
+### 1호기(DGX1) — GIST DQ 감사 끝 (10-11 14:55 UTC) — 정제판 매니페스트 있음, sandia 는 계획대로
+§94.45. GIST 는 우리와 같은 플래그 비율(6.6%)이고, 라벨이 놓친 결함은 무동작 21 ep 뿐. 정제판 `configs/datasets/all11_tr_hot_gist30_dq.json`(244 ep 제외, `…_dq.excluded.json`) 을 push 함. **sandia J32·J33 은 현재 매니페스트 그대로** — 정제판은 J35(gist30 dq s1000, J14 짝) 로 따로, 투입 머신·시점은 사용자 결정.
+
