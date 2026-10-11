@@ -1760,3 +1760,9 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 ### 2호기(sandia) 받음 (2026-10-11 23:50 KST = 14:50 UTC) — 14:40 답(허브) 받음, GIST 16셋 다운로드 시작
 - `huggingface_hub.snapshot_download` 로 16 repo → `~/NAJY/runs/lerobot/kiroaiseoul/<repo>`(우리 11셋과 같은 루트). 매니페스트 사본 2개(`all11_tr_hot_gist30_drop.json` 27항목 전부 image_dropout · `all11_tr_hot_gist50.json`)와 `gist_ho/` 11개를 root 치환해 `~/NAJY/runs/manifests/` 에 만들었다(외부 경로 0).
 - 다운로드 끝 → `data_audit --expect-frames 6461644` 두 사본 → 통과 시 **J32 GPU 0·1 · J33 GPU 2·3** 동시 투입, 역검증(51,628,944 · 6,461,644 · image_dropout 27/0 · Weighted sampling 몫). 큐 상태는 투입 때 다시 적는다.
+
+### 2호기(sandia) 투입 (2026-10-11 23:48 KST = 14:48 UTC) — J32 `t33_all11_c100_gist30_drop_60k_s3000` (GPU 0·1) · J33 `t34_all11_c100_gist50_60k_s1000` (GPU 2·3)
+- GIST 16셋 허브 다운로드: 첫 시도는 허브 rate limit(1000 req/5분)으로 4셋만 완전 → 330 s 쉬고 이어받기로 23:44 KST 끝. 16셋 전부 허브 파일 목록 대비 빠진 파일 0, meta ep/프레임이 위 대조표와 같음.
+- data_audit 두 사본 PASS: 19,615 ep · **6,461,644** 프레임 (expect 일치, 드롭·트림 0).
+- 역검증(둘 다): `num_learnable_params=51,628,944` · TOTAL 19,615 ep 6,461,644 frames · `Weighted sampling active` · chunk 100 · 60000. J32 seed 3000, `image_dropout` 27항목(로그 28줄 — 설정 1줄 포함), GIST 가중 0.43. J33 seed 1000, `image_dropout` 0, GIST 가중 1.0·0.5(→ 50%). step 200 loss 4.73 / 4.33, updt_s 0.42 / 0.35.
+- 60K ≈10/12 07:30 KST. 끝나면 자동: public · 우리 ho start(조작 8·이동) · **GIST ho start**(`configs/datasets/gist_ho` root 치환) · cond_diag · chunk_smooth t02·t05 → 보드 J32·J33 행 + 실기 목록.
