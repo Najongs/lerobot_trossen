@@ -1710,11 +1710,33 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 
 **취소**: 05:50 지시의 ① far-start 채점(§94.42 — 변별력 없음) · ② J10→120K(J10 이 실기 t01·t02 둘 다 ✗, 가치 낮음). **이미 시작했으면 끝까지만** 두고 새로 시작하지 않는다.
 
-**① GIST 데이터 받기 (먼저, 17 GB)** — DGX1 에서 scp (연구실 내부망; 전에 sandia 가 DGX1 체크포인트를 같은 방식으로 받았다 — 이 문서 「scp -r kiro-ai@172.16.201.166:…」):
+**① GIST 데이터 받기 (먼저, 허브에서 — 사용자 10/11 「데이터는 허깅페이스에 있잖아, 받아서 쓰도록」)** — 16셋 전부 `kiroaiseoul/…_gist[_0804]` **public** 데이터셋이다(「허브엔 없다」던 10/10 서술은 틀렸다). DGX1 로컬 사본과 에피소드·프레임 수가 1:1 로 같음(10/11 14:20 UTC 대조). 받는 곳은 우리 데이터와 같은 루트 아래 `kiroaiseoul/<repo>`:
+| 매니페스트 `root` (`data/gist/…`) | 허브 repo | ep / 프레임 |
+|---|---|---|
+| task1-move-to-tube-rack | `kiroaiseoul/task01_move_to_tube_rack_gist` | 2635 / 664,247 |
+| task2-pick-two-tubes-from-rack | `kiroaiseoul/task02_pickup_tubes_gist` | 2019 / 933,799 |
+| task3-scan-and-move-to-beaker | `kiroaiseoul/task03_turn_to_face_beaker_gist` | 2228 / 334,996 |
+| task4-pour-tubes-into-leftmost-beaker | `kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker_gist` | 2040 / 763,573 |
+| task5-dispose-empty-tubes-in-tray | `kiroaiseoul/task05_tube_disposal_gist` | 2001 / 580,038 |
+| task6-shake-beaker-and-move-to-fridge | `kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator_gist` | 779 / 520,743 |
+| task6-shake-beaker-and-move-to-fridge_0804 | `kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator_gist_0804` | 1565 / 956,620 |
+| task7-open-fridge-door | `kiroaiseoul/task07_open_refrigerator_gist` | 1000 / 215,930 |
+| task7-open-fridge-door_0804 | `kiroaiseoul/task07_open_refrigerator_gist_0804` | 1010 / 159,490 |
+| task8-swap-beakers-in-fridge | `kiroaiseoul/task08_takeout_and_put_beaker_gist` | 168 / 146,939 |
+| task8-swap-beakers-in-fridge_0804 | `kiroaiseoul/task08_takeout_and_put_beaker_gist_0804` | 1831 / 889,058 |
+| task9-close-fridge-door_0804 | `kiroaiseoul/task09_close_refrigerator_gist_0804` | 1049 / 306,210 |
+| task10-move-to-beaker-storage-shelf | `kiroaiseoul/task10_move_to_beaker_shelf_gist` | 1993 / 476,825 |
+| task10-move-to-beaker-storage-shelf_0804 | `kiroaiseoul/task10_move_to_beaker_shelf_gist_0804` | 1205 / 264,390 |
+| task11-place-beaker-on-storage-shelf | `kiroaiseoul/task11_place_beaker_on_the_shelf_gist` | 1161 / 273,074 |
+| task11-place-beaker-on-storage-shelf_0804 | `kiroaiseoul/task11_place_beaker_on_the_shelf_gist_0804` | 921 / 257,344 |
+(`task09_close_refrigerator_gist`(1897 ep, 플레인) 는 매니페스트에 **없다** — 받지 않아도 됨.)
 ```
-mkdir -p ~/NAJY/runs/lerobot/gist && scp -r kiro-ai@172.16.201.166:/home/kiro-ai/NAJY/trossen-ai-simulation/data/gist/task* ~/NAJY/runs/lerobot/gist/
+for r in task01_move_to_tube_rack_gist task02_pickup_tubes_gist task03_turn_to_face_beaker_gist task04_pour_liquid_from_tubes_to_beaker_gist task05_tube_disposal_gist task06_pickup_beaker_and_move_to_refrigerator_gist task06_pickup_beaker_and_move_to_refrigerator_gist_0804 task07_open_refrigerator_gist task07_open_refrigerator_gist_0804 task08_takeout_and_put_beaker_gist task08_takeout_and_put_beaker_gist_0804 task09_close_refrigerator_gist_0804 task10_move_to_beaker_shelf_gist task10_move_to_beaker_shelf_gist_0804 task11_place_beaker_on_the_shelf_gist task11_place_beaker_on_the_shelf_gist_0804; do
+  uv run huggingface-cli download kiroaiseoul/$r --repo-type dataset --local-dir <루트>/kiroaiseoul/$r; done
 ```
-16 디렉터리(`task1-move-to-tube-rack` … `task11-place-beaker-on-storage-shelf_0804`, `*_labels.csv` 는 받아도 안 써도 됨). 매니페스트 사본은 레포 밖(`~/NAJY/runs/manifests/`)에 두고 `"root": "data/gist/<이름>"` → `~/NAJY/runs/lerobot/gist/<이름>`, 우리 11셋 root 도 sandia 루트로 치환(sed). **받은 뒤 `data_audit.py --manifest <사본> --chunk 100 --expect-frames 6461644`** — DGX1 과 같은 숫자(우리 511,777 + GIST 5,949,867 = **6,461,644**)가 나와야 학습을 띄운다.
+매니페스트 사본(레포 밖 `~/NAJY/runs/manifests/`): GIST 항목의 `root` 를 위 표대로 `<루트>/kiroaiseoul/<repo>` 로, 우리 11셋 root 도 sandia 루트로 치환. `episodes` 목록은 **그대로**(train 부분집합; 홀드아웃 `configs/datasets/gist_ho` 와 겹치면 안 된다). **받은 뒤 `data_audit.py --manifest <사본> --chunk 100 --expect-frames 6461644`** — DGX1 과 같은 숫자(우리 511,777 + GIST 5,949,867 = **6,461,644**)가 나와야 학습을 띄운다. 받는 중 다른 사용자 디스크를 넘보지 않도록 17 GB 여유 확인.
+
+**①-b 정제 상태 (사용자 10/11 「수정사항이 있을 수 있음 — 전처리 느낌으로 정제 추가 필요할지도」)**: GIST 17셋에는 `*_labels.csv`(episode_id · task_scenario · success · data_issue)가 있고, 매니페스트의 `episodes` 는 **success≠1 과 data_issue(전부 `mobile_base_not_captured` — 베이스 미캡처) 에피소드를 이미 전부 제외**한 목록이다(10/11 대조: 16셋 모두 train 안 불량 0/0; `task9-close-fridge-door` 플레인은 1897 중 1896 이 베이스 미캡처라 통째로 뺀 상태). 즉 라벨 기준 정제는 끝나 있고, 허브 사본은 로컬과 같다. **남은 것** = 우리 데이터에 했던 동작 기준 품질 감사(`data_quality_audit.py`: 무동작·정지·시작 자세 이상치·DTW; §94.39)를 GIST 에도 — DGX1 이 10/11 14:30 UTC 부터 CPU 로 돌리는 중(`/raid/kiro-ai/eval/DQ_gist`). 결과에 따라 `all11_tr_hot_gist30_dq.json` 이 나올 수 있다 — **sandia 는 기다리지 말고 현재 매니페스트로 ②③ 을 띄운다**(정제판은 다음 시드에서 짝 비교).
 
 **② J32 — `c100_gist30_drop_60k_s3000`** (GPU 2장×16, 60K, seed 3000): 매니페스트 = `configs/datasets/all11_tr_hot_gist30_drop.json` 의 root 치환 사본(27항목 전부 `image_dropout {"all": 0.3}`). 명령은 J26(드롭아웃만)과 같고 매니페스트·시드·출력 이름만 다르다. 역검증: `num_learnable_params=51628944` · `num_frames=6,461,644` · 로그에 `image_dropout` 줄 27개 · `Weighted sampling active`. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_drop_27D_60k_s3000` + 채점(우리 ho start_chunk · GIST ho `configs/datasets/gist_ho` · cond_diag · chunk_smooth t02·t05) → 보드 J32 행·실기 목록.
 
