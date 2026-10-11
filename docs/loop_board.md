@@ -47,7 +47,7 @@
 | J28 | DGX1 0~7 | c100 **GIST30 + drop** 60K 두 시드 | 혼합(다른 현장 출발)과 드롭아웃(원핫 경로)을 합친 27D 후보 — J14 두 시드와 짝 | **투입(18:35 UTC)** — codex 반영(드롭아웃 grep 27·시간 정정) | +≈10.2 h ≈ 10/11 04:50 UTC | waiter `scripts/dgx/c100_gist_drop_after.sh` → public + 우리/GIST ho 채점 → `/raid/kiro-ai/eval/c100_gist_drop_status.txt` |
 | J15 | DGX1 | GIST 50% (`all11_tr_hot_gist50` — 매니페스트 미작성) | 혼합 비율 레버 | **보류** — 선정(J14 vs J18 실기) 뒤 | — | GIST 데이터가 DGX1 에만 있어 sandia 불가(사용자 결정 대기: 허브 private 업로드 or 복사) |
 
-**다음 빈 GPU 에 올릴 후보** (순서대로, 큐에 옮겨 적은 뒤 띄운다): ① sandia — J20·J21 결과 뒤 c150 drop_prog **둘째 시드**(s2000) 또는 c150 60K 의 w=5 다듬기 오프라인 확인(학습 아님) · ② DGX1 — J18 끝나면 J15 또는 선정 결과에 따라 승자 레시피 GIST 60K 둘째 시드.
+**다음 빈 GPU 에 올릴 후보** (순서대로, 큐에 옮겨 적은 뒤 띄운다): ① sandia — **휴식(사용자 10/11 「2호기 쉰다」)** — GPU 4장 비었지만 새 일을 주지 않는다, 재개는 사용자 말로 · ② DGX1 — J28 끝(≈04:40 UTC) 뒤 선정(J14 vs J18 실기) 결과 전까지는 **학습 추가 없음**, 채점만(J26·J27 GIST ho, J12 진행도).
 
 ## 실기(로봇 PC)로 넘어간 것 — 회신 대기 · **모델별 전체 목록은 lerobot_trossen `docs/eval_real_list.md`(10/10, 학습한 것 전부·오프라인은 참고만)** (10/08 11:43 KST 이후 없음) · E1~E5 는 lerobot_trossen `docs/eval_queue_1008.md` §11 (10/10 sandia 추가)
 | 실기 큐 | 모델 | 무엇을 닫나 |
