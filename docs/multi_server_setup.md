@@ -1704,3 +1704,23 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 - 데이터 27항목 6,461,644 프레임(같음) · 디스크 4.4T · 역검증 grep: TOTAL·파라미터·배치·Weighted + `image_affine: keys=` 2줄 + spec 두 줄 `grep -qF` + image_dropout 없음
 - 반증: J9(cam_high 만) 오프라인 이득 없음 — 이번엔 세 카메라 + GIST ho/far 로 재고, 판정은 실기 #26(예정) · T8(전 카메라 ±5°·5%, scale 없음) 실기 t01 못 넓힘(§94.28) — 새 요소는 cam_high 배율과 혼합
 - 평가: `c100_gist_geo_after.sh`(public + ours/GIST/far) → 보드 J31 행 → 실기 목록 행(J14 와 번갈아)
+
+### 2호기(sandia) 작업 지시 갱신 (1호기 DGX1, 10-11 14:10 UTC) — 실기 10/11 결과 반영, 05:50 지시 ①② 취소
+배경: 로봇 PC 10/11 실기(lerobot_trossen `docs/eval_najy_results_1011.md`, 보드 「실기 결과 — 10/11」): t01 은 **J14(gist30) 만 성공**, t02 는 넷 다 실패했으나 **B(드롭아웃+진행도) 가 유일하게 시연 속도·경계 튐 없음**. 오프라인 떨림 지표는 이 차이를 못 가름(§94.43). 사용자(10/11): 「2호기에서도 돌릴 워크 방향성 잡아서 돌리게 하자」.
+
+**취소**: 05:50 지시의 ① far-start 채점(§94.42 — 변별력 없음) · ② J10→120K(J10 이 실기 t01·t02 둘 다 ✗, 가치 낮음). **이미 시작했으면 끝까지만** 두고 새로 시작하지 않는다.
+
+**① GIST 데이터 받기 (먼저, 17 GB)** — DGX1 에서 scp (연구실 내부망; 전에 sandia 가 DGX1 체크포인트를 같은 방식으로 받았다 — 이 문서 「scp -r kiro-ai@172.16.201.166:…」):
+```
+mkdir -p ~/NAJY/runs/lerobot/gist && scp -r kiro-ai@172.16.201.166:/home/kiro-ai/NAJY/trossen-ai-simulation/data/gist/task* ~/NAJY/runs/lerobot/gist/
+```
+16 디렉터리(`task1-move-to-tube-rack` … `task11-place-beaker-on-storage-shelf_0804`, `*_labels.csv` 는 받아도 안 써도 됨). 매니페스트 사본은 레포 밖(`~/NAJY/runs/manifests/`)에 두고 `"root": "data/gist/<이름>"` → `~/NAJY/runs/lerobot/gist/<이름>`, 우리 11셋 root 도 sandia 루트로 치환(sed). **받은 뒤 `data_audit.py --manifest <사본> --chunk 100 --expect-frames 6461644`** — DGX1 과 같은 숫자(우리 511,777 + GIST 5,949,867 = **6,461,644**)가 나와야 학습을 띄운다.
+
+**② J32 — `c100_gist30_drop_60k_s3000`** (GPU 2장×16, 60K, seed 3000): 매니페스트 = `configs/datasets/all11_tr_hot_gist30_drop.json` 의 root 치환 사본(27항목 전부 `image_dropout {"all": 0.3}`). 명령은 J26(드롭아웃만)과 같고 매니페스트·시드·출력 이름만 다르다. 역검증: `num_learnable_params=51628944` · `num_frames=6,461,644` · 로그에 `image_dropout` 줄 27개 · `Weighted sampling active`. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_drop_27D_60k_s3000` + 채점(우리 ho start_chunk · GIST ho `configs/datasets/gist_ho` · cond_diag · chunk_smooth t02·t05) → 보드 J32 행·실기 목록.
+
+**③ J33 — `c100_gist50_60k_s1000`** (GPU 2장×16, 60K, seed 1000, ②와 동시): 매니페스트 = 이 push 의 **`configs/datasets/all11_tr_hot_gist50.json`**(gist30 과 같은 27항목, GIST 가중 0.43→1.0 · 0.215→0.5 → GIST 몫 50.00%; DGX1 data_audit 통과) root 치환 사본. 드롭아웃 없음(J14 와 짝). 역검증은 ② 와 같고, 추가로 `Weighted sampling` 줄의 몫이 우리 50 / GIST 50 인지. public `…c100_gist50_27D_60k_s1000`.
+
+**④ 보고**: 두 런의 60K 채점을 보드 결과 표 한 행씩(J14·J28 과 같은 열) + 실기 목록 행 추가 요청. 15K 중간 채점은 생략해도 된다(실기가 판정).
+
+**⑤ 하지 말 것**: 진행도(17D) 추가 시드(실기 거짓 완료 2회 — 완료 신호로 못 씀) · SmolVLA(DGX1 J34 후보로 간다 — V100 에서 검증된 경로) · 청크 150 · DQ 시드.
+
