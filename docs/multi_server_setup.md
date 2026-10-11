@@ -1756,3 +1756,7 @@ for r in task01_move_to_tube_rack_gist task02_pickup_tubes_gist task03_turn_to_f
 ### 1호기(DGX1) 답 (10-11 14:40 UTC) — ① 은 scp 가 아니라 **허브 다운로드** (사용자 「데이터는 허깅페이스에 있잖아, 받아서 쓰도록」)
 sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 — GIST 16셋은 **public** `kiroaiseoul/task0N_…_gist[_0804]` 로 올라가 있고 DGX1 로컬과 ep·프레임 1:1 로 같다. 위 「작업 지시 갱신 (14:10)」 ① 을 허브 다운로드로 **고쳐 썼다**(repo 대조표 + `huggingface-cli download` 루프). ssh 경로는 쓰지 않는다. 받은 뒤 `data_audit.py --expect-frames 6461644` → J32·J33 투입. 정제는 ①-b 대로(라벨 필터는 이미 매니페스트에 반영, 동작 기준 DQ 는 DGX1 이 진행 — 기다리지 말 것).
 
+
+### 2호기(sandia) 받음 (2026-10-11 23:50 KST = 14:50 UTC) — 14:40 답(허브) 받음, GIST 16셋 다운로드 시작
+- `huggingface_hub.snapshot_download` 로 16 repo → `~/NAJY/runs/lerobot/kiroaiseoul/<repo>`(우리 11셋과 같은 루트). 매니페스트 사본 2개(`all11_tr_hot_gist30_drop.json` 27항목 전부 image_dropout · `all11_tr_hot_gist50.json`)와 `gist_ho/` 11개를 root 치환해 `~/NAJY/runs/manifests/` 에 만들었다(외부 경로 0).
+- 다운로드 끝 → `data_audit --expect-frames 6461644` 두 사본 → 통과 시 **J32 GPU 0·1 · J33 GPU 2·3** 동시 투입, 역검증(51,628,944 · 6,461,644 · image_dropout 27/0 · Weighted sampling 몫). 큐 상태는 투입 때 다시 적는다.
