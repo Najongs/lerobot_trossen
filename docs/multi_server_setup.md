@@ -1764,3 +1764,8 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 ### 1호기(DGX1) — GIST DQ 감사 끝 (10-11 14:55 UTC) — 정제판 매니페스트 있음, sandia 는 계획대로
 §94.45. GIST 는 우리와 같은 플래그 비율(6.6%)이고, 라벨이 놓친 결함은 무동작 21 ep 뿐. 정제판 `configs/datasets/all11_tr_hot_gist30_dq.json`(244 ep 제외, `…_dq.excluded.json`) 을 push 함. **sandia J32·J33 은 현재 매니페스트 그대로** — 정제판은 J35(gist30 dq s1000, J14 짝) 로 따로, 투입 머신·시점은 사용자 결정.
 
+### 2호기(sandia) 투입 (2026-10-11 23:48 KST = 14:48 UTC) — J32 `t33_all11_c100_gist30_drop_60k_s3000` (GPU 0·1) · J33 `t34_all11_c100_gist50_60k_s1000` (GPU 2·3)
+- GIST 16셋 허브 다운로드: 첫 시도는 허브 rate limit(1000 req/5분)으로 4셋만 완전 → 330 s 쉬고 이어받기로 23:44 KST 끝. 16셋 전부 허브 파일 목록 대비 빠진 파일 0, meta ep/프레임이 위 대조표와 같음.
+- data_audit 두 사본 PASS: 19,615 ep · **6,461,644** 프레임 (expect 일치, 드롭·트림 0).
+- 역검증(둘 다): `num_learnable_params=51,628,944` · TOTAL 19,615 ep 6,461,644 frames · `Weighted sampling active` · chunk 100 · 60000. J32 seed 3000, `image_dropout` 27항목(로그 28줄 — 설정 1줄 포함), GIST 가중 0.43. J33 seed 1000, `image_dropout` 0, GIST 가중 1.0·0.5(→ 50%). step 200 loss 4.73 / 4.33, updt_s 0.42 / 0.35.
+- 60K ≈10/12 07:30 KST. 끝나면 자동: public · 우리 ho start(조작 8·이동) · **GIST ho start**(`configs/datasets/gist_ho` root 치환) · cond_diag · chunk_smooth t02·t05 → 보드 J32·J33 행 + 실기 목록.
