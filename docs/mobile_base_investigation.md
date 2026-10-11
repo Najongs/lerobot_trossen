@@ -7145,3 +7145,11 @@ GIST 의 t03(「scan」)·t10 은 시연 팔 변위 ≤0.1 이라 비를 안 센
 3. l1_demo(시연 대비 팔 L1)는 gist30 계열이 가장 낮고(0.091~0.093) J10 이 가장 높다(0.116) — 정확도 순서도 실기와 안 맞는다(J14·J10 모두 실패). 오프라인 출발 비율(h100)·정확도·떨림 셋 다 t02 실기를 못 거른다 — [[real-eval-all-trained]] 가 맞다.
 4. 참고: J28 s1000 (497) 은 §94.41 에서 t05 (521) 로 본 것과 같이 **시드 특이**로 높다. s2000 (289) 은 정상.
 5. B 가 실기에서 좋았던 이유는 이 지표로는 못 가른다. 남은 가설은 ① 드롭아웃이 **관측 변화에 둔감**해 재추론 간 일관성을 준다(오프라인은 재추론 일관성 지표가 있어야 보임) ② 러너가 시연 시작 자세로 옮긴 효과. 둘은 로봇 PC 가 t02 를 다시 할 때 J23/J28 을 같은 명령으로 + J10/J14 를 러너로 돌려 가른다. **B 는 pad_hold 가 아니다**(매니페스트: `progress` + `image_dropout all 0.3` 만) — 즉 실기한 c100 모델 넷 중 「끝 머물기 감독」을 받은 것은 없다. J14 가 t01 에서 선 것은 GIST 혼합 효과다.
+
+### 94.44 J34(SmolVLA + pad_hold) preflight — NO-GO: lerobot 0.4.1 SmolVLA 는 패딩 마스크를 애초에 쓰지 않는다 (10/11 14:20 UTC)
+사용자(10/11) 「R1 끝나면 J34 SmolVLA pad_hold preflight 해봐」. 레시피 설계 단계에서 `pad_hold` 가 SmolVLA 손실에 닿는지부터 봤다.
+- `train_multi.py:1282` 는 `item["action_is_pad"]` 를 all-False 로 바꾼다(ACT 는 `modeling_act.py:144·433` 이 그 키로 색인 → 효과 있음, 1라운드 tph·B 로 확인).
+- **`.venv/.../lerobot/policies/smolvla/modeling_smolvla.py:324`**: `actions_is_pad = batch.get("actions_id_pad")` — 키가 **`actions_id_pad`(오타)** 다. 배치의 실제 키는 `action_is_pad`(`processor/converters.py:169` 는 `_is_pad` 키를 그대로 넘김). 따라서 `actions_is_pad` 는 항상 None 이고 `:329` 분기가 실행되지 않는다 → **에피소드 끝을 넘는 청크 스텝(마지막 action 복제, `lerobot_dataset.py:916`)이 손실에 전부 들어간다.**
+- 결론: J18(`sv_all11_gist30_s1000`)은 이미 「끝에서 머물러라」 를 감독받은 모델이다. J34 는 데이터·손실이 J18 과 같아 **재현 런**이 된다 → 띄우지 않는다. 실기 10/11 에서 SmolVLA 가 t01 도달 뒤 계속 가고 t02 에서 떨린 것(1.26/s)은 **끝 무감독(P4) 때문이 아니다.** 남은 설명 후보: 추론 측 `rec` 설정(flow-matching 샘플링 noise 1.0 · K=4 앙상블 · commit 30/fade 5, `record_ensemble.py`) 또는 모델 자체 — 학습 레버는 없고, 로봇 PC 에서 noise 를 낮춘 1회 비교(`eval_smolvla.sh` variant) 가 마지막 확인이다.
+- 부수: 이 오타는 ACT 와 SmolVLA 의 「끝 장면 감독」 조건이 처음부터 달랐다는 뜻 — §94.x 에서 둘을 「같은 데이터·같은 조건」 으로 비교한 서술은 손실 마스크 한 줄이 다르다는 각주가 필요하다. 로봇 PC(0.4.4)는 학습을 안 하므로 영향 없음. 볼트 노드로 남김(0.4.1 고정 레포 함정).
+
