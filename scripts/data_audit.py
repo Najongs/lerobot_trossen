@@ -30,6 +30,12 @@
      ``action_is_pad`` 전부 False · 영상 ``max > 0``(안 가려짐)이고 **플래그 없이 같은 행을
      직접 읽은 영상과 바이트 동일** · action 팔 12관절이 state 와 ``--hold-arm-tol`` 안
      (플래그가 꺼져 있으면 ⑩ 을 건너뛴다)
+  ⑪ ``image_affine`` 이 켜졌으면 (§94.30, R3 카메라별 spec): 코어 프레임에서 고정 시드 샘플
+     ``--affine-samples`` 개(기본 200)를 증강 켠 채로 읽고, **같은 데이터셋에서 증강만 끄고**
+     (``_rng`` 상태를 되돌려 드롭아웃 동전까지 같게) 같은 index 를 다시 읽어 비교한다 -- spec 의
+     카메라마다 바뀐 비율이 ``p ± --affine-tol``(가려진 샘플은 분모에서 뺀다)이고 바뀐 영상의
+     max|차| > 0 · spec 밖 카메라는 **바이트 동일** · 영상이 아닌 키(state·action·원핫…)는 전부
+     동일 · shape/dtype 유지 (플래그가 꺼져 있으면 ⑪ 을 건너뛴다고 표시한다)
 
 **출력만 하는 것(사람이 대조)**: 데이터셋별 트림 전/후 프레임·드롭 에피소드 목록·총 프레임·
 원 state/action 차원·항목별 ``progress_start``·p[0] 히스토그램. 총 프레임은 데이터셋이 바뀌면
@@ -106,6 +112,10 @@ def main() -> None:
     ap.add_argument("--hold-arm-tol", type=float, default=0.06,
                     help="⑩ hold action 팔 12관절과 state 의 허용 L2 (rad). 정지 구간이므로 "
                          "MOVE_THR 0.05 보다 조금 큰 값이면 충분하다")
+    ap.add_argument("--affine-samples", type=int, default=200,
+                    help="⑪ image_affine 적용 비율을 역검증할 샘플 수 (영상을 두 번 디코딩한다)")
+    ap.add_argument("--affine-tol", type=float, default=0.1,
+                    help="⑪ 바뀐 비율 허용 오차 (기본 ±0.1 -- n=200, p=0.5 이면 약 2.8σ)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -482,6 +492,80 @@ def main() -> None:
               f"중앙 {np.median(g):.4f} 최대 {g.max():.4f} rad")
         print(f"    action[0] 팔12 vs state L2 (rad): 중앙 {np.median(g):.4f}  "
               f"최대 {g.max():.4f}  (정지 중 기록된 명령이라 state 와 거의 같다)")
+
+    # ── ⑪ image_affine 역검증 (§94.30, R3 카메라별 spec) ────────────────────────────
+    affine = getattr(ds, "image_affine", None)
+    if not affine:
+        print("\n⑪ image_affine 없음 -- 건너뜀")
+    else:
+        # 코어 프레임에서만 뽑는다 -- hold 샘플은 설계상 증강을 건너뛴다(⑨ 와 같은 이유).
+        pool = np.concatenate([np.arange(int(ds.offsets[i]), int(ds.offsets[i]) + core_len[i])
+                               for i in range(len(entries))])
+        n_a = min(int(args.affine_samples), len(pool))
+        print(f"\n⑪ image_affine 역검증 ({n_a} 샘플, 코어 고정 시드 -- 증강 켬/끔 두 번 디코딩)")
+        for a in affine:
+            print(f"    spec keys={[k.split('.')[-1] for k in a['keys']]} p={a['p']:g} 회전 ±{a['degrees']:g}° "
+                  f"이동 ±{a['translate'][0]:g}/{a['translate'][1]:g} 배율 {a['scale'][0]:g}~{a['scale'][1]:g}")
+        want_p = {k: float(a["p"]) for a in affine for k in a["keys"]}
+        keys = list(ds.image_keys)
+        changed = {k: 0 for k in keys}        # 증강 켬 ≠ 끔
+        live = {k: 0 for k in keys}           # 분모: 드롭아웃으로 가려지지 않은 샘플
+        mx = {k: [] for k in keys}            # 바뀐 영상의 max|차|
+        bad_other, bad_shape, bad_keys = [], [], []
+        for j in np.random.default_rng(3).choice(pool, size=n_a, replace=False):
+            j = int(j)
+            st = ds._rng.getstate()
+            it = ds[j]
+            ds.image_affine = None
+            ds._rng.setstate(st)              # 드롭아웃·task 동전을 같게 -- 차이는 증강뿐
+            try:
+                base = ds[j]
+            finally:
+                ds.image_affine = affine
+            if set(it) != set(base):
+                bad_keys.append((j, sorted(set(it) ^ set(base))))
+            for k in base:
+                if k in keys:
+                    continue
+                v, w = it.get(k), base[k]
+                same = (torch.equal(v, w) if torch.is_tensor(w) and torch.is_tensor(v) else v == w)
+                if not same:
+                    bad_other.append((j, k))
+            for k in keys:
+                t, b = it[k], base[k]
+                if t.shape != b.shape or t.dtype != b.dtype:
+                    bad_shape.append((j, k.split(".")[-1]))
+                    continue
+                if torch.count_nonzero(b).item() == 0:
+                    continue                  # 가려진 샘플 -- 증강 여부를 볼 수 없다
+                live[k] += 1
+                if not torch.equal(t, b):
+                    changed[k] += 1
+                    mx[k].append(float((t.float() - b.float()).abs().max()))
+        print(f"    {'카메라':<22} {'기대 p':>7} {'실측':>7} {'바뀜/분모':>12} {'max|차| 최소/중앙':>18}")
+        off, untouched, flat = [], [], []
+        for k in keys:
+            got = changed[k] / max(live[k], 1)
+            name = k.split(".")[-1]
+            m = np.array(mx[k]) if mx[k] else np.zeros(1)
+            print(f"    {name:<22} {want_p.get(k, 0.0):>7.3f} {got:>7.3f} "
+                  f"{f'{changed[k]}/{live[k]}':>12} {f'{m.min():.4f}/{np.median(m):.4f}':>18}")
+            if k in want_p:
+                if abs(got - want_p[k]) > args.affine_tol:
+                    off.append((name, want_p[k], round(got, 4)))
+                if changed[k] and float(m.min()) <= 0.0:
+                    flat.append(name)
+            elif changed[k]:
+                untouched.append((name, changed[k]))
+        check(not off, f"⑪ spec 카메라별 바뀐 비율이 p ± {args.affine_tol}", f"어긋남 {off}" if off else "")
+        check(not flat, "⑪ 바뀐 영상의 max|차| > 0", f"{flat}" if flat else "")
+        check(not untouched, "⑪ spec 밖 카메라는 바이트 동일",
+              f"바뀐 것 {untouched}" if untouched else
+              f"({[k.split('.')[-1] for k in keys if k not in want_p] or '없음 -- 전부 spec 안'})")
+        check(not bad_other, "⑪ 영상이 아닌 키(state·action·원핫…)는 증강 끈 것과 동일",
+              f"어긋남 {bad_other[:5]}" if bad_other else "")
+        check(not bad_shape and not bad_keys, "⑪ 키 집합·영상 shape/dtype 유지",
+              f"{bad_shape[:5]} {bad_keys[:5]}" if bad_shape or bad_keys else "")
 
     print("\n" + ("=" * 70))
     if FAILS:

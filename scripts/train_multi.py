@@ -1341,9 +1341,11 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             self._aff_ctr = getattr(self, "_aff_ctr", 0) + 1
             g = torch.Generator().manual_seed(
                 (torch.initial_seed() * 1000003 + int(item["index"]) * 7919 + self._aff_ctr) % (2**63 - 1))
-            for key in affine["keys"]:
-                if key in item and torch.rand((), generator=g) < affine["p"]:
-                    item[key] = _random_affine(item[key], affine, g)
+            # spec 순서 → 키 순서로 같은 생성기에서 뽑는다 -- spec 1개(옛 dict 플래그)면 난수 소비가 예전과 바이트 동일.
+            for spec in affine:
+                for key in spec["keys"]:
+                    if key in item and torch.rand((), generator=g) < spec["p"]:
+                        item[key] = _random_affine(item[key], spec, g)
 
         # ── 3라운드 후보 영상 모달리티 드롭아웃은 **가장 마지막**이다 (§94.10). 리사이즈·
         # perm·scale 이 끝난 뒤 가려야 「0 으로 가렸다」 가 모델이 보는 텐서에 그대로 남는다.
@@ -1551,32 +1553,52 @@ def _random_affine(img: torch.Tensor, cfg: dict, g: torch.Generator | None = Non
                      interpolation=InterpolationMode.BILINEAR, fill=fill)
 
 
-def _check_image_affine(entries: list[dict], video_keys: list[str] | None = None) -> dict | None:
-    """``image_affine`` 을 검사해 정규화한 설정으로 돌려준다 (없으면 None). 다른 플래그처럼 모든 항목에 같은 값.
+_AFFINE_FIELDS = ("keys", "p", "degrees", "translate", "scale")
 
-    형식: ``{"keys": [영상 키…] 또는 "all", "p": 0~1, "degrees": ≥0, "translate": [tx, ty] (0~0.5), "scale": [lo, hi] (0.3~2, lo ≤ hi)}``.
+
+def _check_image_affine(entries: list[dict], video_keys: list[str] | None = None) -> list[dict] | None:
+    """``image_affine`` 을 검사해 정규화한 **spec 리스트**로 돌려준다 (없으면 None). 다른 플래그처럼 모든 항목에 같은 값.
+
+    형식: spec 하나 ``{"keys": [영상 키…] 또는 "all", "p": 0~1, "degrees": ≥0, "translate": [tx, ty] (0~0.5),
+    "scale": [lo, hi] (0.3~2, lo ≤ hi)}`` 또는 그 리스트 (카메라마다 다른 범위, R3). dict 하나는 spec 1개짜리 리스트와 같다.
+    모르는 필드·spec 사이에 겹친 카메라 키는 거부한다. ``"all"`` 은 spec 이 하나일 때만.
     """
     raw = [e.get("image_affine") for e in entries]
     if all(v is None for v in raw):
         return None
     if any(v != raw[0] for v in raw):
         raise SystemExit("image_affine 은 모든 항목에 같은 값으로 있어야 한다")
-    c = dict(raw[0])
-    try:
-        p = float(c["p"]); deg = float(c.get("degrees", 0.0))
-        tr = [float(x) for x in c.get("translate", [0.0, 0.0])]; sc = [float(x) for x in c.get("scale", [1.0, 1.0])]
-    except (KeyError, TypeError, ValueError) as err:
-        raise SystemExit(f"image_affine = {raw[0]!r} 을 읽지 못했다: {err}")
-    if not (0 <= p <= 1 and deg >= 0 and len(tr) == 2 and all(0 <= x <= 0.5 for x in tr)
-            and len(sc) == 2 and 0.3 <= sc[0] <= sc[1] <= 2.0):
-        raise SystemExit(f"image_affine = {raw[0]!r} -- p∈[0,1], degrees≥0, translate∈[0,0.5]², 0.3≤scale lo≤hi≤2 여야 한다")
-    keys = c.get("keys", "all")
-    if video_keys is not None:
-        keys = list(video_keys) if keys == "all" else list(keys)
-        bad = [k for k in keys if k not in video_keys]
-        if bad:
-            raise SystemExit(f"image_affine keys {bad} 는 영상 키가 아니다 (가능: {video_keys})")
-    return {"keys": keys, "p": p, "degrees": deg, "translate": tr, "scale": sc}
+    specs_raw = raw[0] if isinstance(raw[0], list) else [raw[0]]
+    if not specs_raw or not all(isinstance(c, dict) for c in specs_raw):
+        raise SystemExit(f"image_affine = {raw[0]!r} -- dict 하나 또는 dict 의 비지 않은 리스트여야 한다")
+    specs, seen = [], []
+    for c in specs_raw:
+        unknown = sorted(set(c) - set(_AFFINE_FIELDS))
+        if unknown:
+            raise SystemExit(f"image_affine spec {c!r} 의 모르는 필드 {unknown} (가능: {list(_AFFINE_FIELDS)})")
+        try:
+            p = float(c["p"]); deg = float(c.get("degrees", 0.0))
+            tr = [float(x) for x in c.get("translate", [0.0, 0.0])]; sc = [float(x) for x in c.get("scale", [1.0, 1.0])]
+        except (KeyError, TypeError, ValueError) as err:
+            raise SystemExit(f"image_affine = {c!r} 을 읽지 못했다: {err}")
+        if not (0 <= p <= 1 and deg >= 0 and len(tr) == 2 and all(0 <= x <= 0.5 for x in tr)
+                and len(sc) == 2 and 0.3 <= sc[0] <= sc[1] <= 2.0):
+            raise SystemExit(f"image_affine = {c!r} -- p∈[0,1], degrees≥0, translate∈[0,0.5]², 0.3≤scale lo≤hi≤2 여야 한다")
+        keys = c.get("keys", "all")
+        if keys == "all" and len(specs_raw) > 1:
+            raise SystemExit(f"image_affine keys \"all\" 은 spec 이 하나일 때만 쓸 수 있다 ({len(specs_raw)}개)")
+        if video_keys is not None:
+            keys = list(video_keys) if keys == "all" else list(keys)
+            bad = [k for k in keys if k not in video_keys]
+            if bad:
+                raise SystemExit(f"image_affine keys {bad} 는 영상 키가 아니다 (가능: {video_keys})")
+        if keys != "all":
+            dup = [k for k in keys if k in seen or list(keys).count(k) > 1]
+            if dup:
+                raise SystemExit(f"image_affine keys {sorted(set(dup))} 가 두 번 이상 나온다 (spec 사이 겹침 금지)")
+            seen += list(keys)
+        specs.append({"keys": keys, "p": p, "degrees": deg, "translate": tr, "scale": sc})
+    return specs
 
 
 def _check_state_mask(entries: list[dict]) -> list[int] | None:
@@ -1779,8 +1801,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     # 이 객체가 만들어진 뒤 fork 되므로 그대로 따라간다. 플래그가 없으면 속성이 None 이라 __getitem__ 이
     # 한 줄도 다르게 돌지 않는다.
     concat.image_affine = _check_image_affine(entries, list(datasets[0].meta.video_keys))
-    if concat.image_affine:
-        a = concat.image_affine
+    # spec 마다 한 줄 -- spec 1개면 예전 줄과 같은 글자(런처·문서의 역검증 grep 이 그대로 맞는다).
+    for a in concat.image_affine or []:
         logging.info(f"  image_affine: keys={[k.split('.')[-1] for k in a['keys']]} p={a['p']:g} 회전 ±{a['degrees']:g}° "
                      f"이동 ±{a['translate'][0]:g}/{a['translate'][1]:g} 배율 {a['scale'][0]:g}~{a['scale'][1]:g} "
                      f"(채움 = 영상 채널 평균) -- 학습 전용, **채점·배포는 바뀌지 않는다**")
