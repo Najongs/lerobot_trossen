@@ -1641,11 +1641,39 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 
 **② R2' — J10 `c100_m1_27D_60k_s2000` 을 120K 로 이어받기(GPU 2장×16, 사용자 승인된 방향 R2 의 sandia 짝)**
 - 질문: 청크 100 세대가 전부 60K 인데 **덜 구운 것인가**. DGX1 은 gist30 s1000 →120K(R2). sandia 는 M1 J10 →120K → 두 레시피에서 60K→120K 변화를 본다.
-- 방법(DGX1 런처 `scripts/launch_c100_gist_more.sh resume` 와 같은 패턴): 60K 체크포인트 디렉터리(`checkpoints/060000` — `training_state/` 포함)를 **새 런 디렉터리로 복사**(원본 보존), `last → 060000` 링크, 그 뒤
-  `accelerate launch … scripts/train_multi.py --multi.manifest=<M1 매니페스트 사본> --config_path=<새>/checkpoints/last/pretrained_model/train_config.json --resume=true --steps=120000 --output_dir=<새>` (+ 기존 공통 인자). `--multi.manifest` 는 resume 에도 **반드시** 다시 준다(draccus 전에 떼어 내므로). ACT 는 scheduler None·lr 상수라 이어받기가 깨끗. 저장 75K·90K·105K·120K.
-- 역검증: 로그 첫 `step:` 이 60K 대, `num_learnable_params=51628944`, 프레임 수가 J10 과 같음, batch 2×16=32. 먼저 `--steps=60020` 스모크(복사본 하나 더) 로 resume 이 되는지 확인 뒤 본런.
+- 방법(DGX1 런처 `scripts/launch_c100_gist_more.sh resume` 와 같은 패턴 — codex 10/11 지적 반영): 60K 체크포인트 디렉터리(`checkpoints/060000` — `pretrained_model/{train_config,config}.json·model.safetensors` + `training_state/{optimizer_state,rng_state}.safetensors·optimizer_param_groups.json·training_step.json` 전부 있는지 먼저 확인)를 **새 런 디렉터리로 복사**(원본 보존), `last → 060000` 링크, 그 뒤 **(인자를 그대로 쓰라 — 「기존 공통 인자」 를 DGX1 것으로 베끼면 2장×8=16 이 되어 유효 배치가 반이 된다)**
+  `accelerate launch --multi_gpu --num_processes=2 --main_process_port=<빈 포트> scripts/train_multi.py --multi.manifest=<J10 런 디렉터리의 multi_manifest.json 그대로> --multi.recycle-batches=2000 --policy.type=act --policy.device=cuda --policy.push_to_hub=false --policy.chunk_size=100 --policy.n_action_steps=100 --policy.optimizer_lr=3e-5 --dataset.video_backend=pyav --num_workers=6 --dataset.image_transforms.enable=false --save_freq=15000 --wandb.enable=false --batch_size=16 --config_path=<새>/checkpoints/last/pretrained_model/train_config.json --resume=true --steps=120000 --output_dir=<새>`
+  `--multi.manifest` 는 resume 에도 **반드시** 다시 준다(draccus 전에 떼어 내므로). 매니페스트는 「M1 사본」 이 아니라 **J10 런의 `multi_manifest.json`** 을 입력으로(DGX1 은 현재 매니페스트와 바이트 동일을 확인했지만 sandia 는 확인한 적 없음). 저장된 optimizer 는 두 param group(3e-5·backbone 1e-5)이고 그대로 복원된다, scheduler None. 저장 75K·90K·105K·120K.
+- 역검증: 스모크는 **`--steps=60020 --log_freq=5`** 로(log_freq 200 이면 step 줄이 안 나와 반드시 「실패」 로 보인다 — DGX1 1차 스모크 함정) 복사본 하나 더에서: 첫 `step:` 이 60K 대 · `Checkpoint policy after step 60020` · 첫 loss < 0.5(가중치 복원; 새 초기화면 ≈4.6) · `num_learnable_params=51628944` · 프레임 수가 J10 과 같음 · `Effective batch size: 16 x 2 = 32`. 로그의 smpl/epch 는 lerobot 버그로 4배 부풀려 있다(60K = 실제 0.30 에폭) — 비교에 쓰지 마라. 본런은 실패 경로에서 학습 프로세스를 **반드시 kill** 하도록 런처를 짜라(DGX1 런처 `die()` 참고).
 - 끝나면 120K 를 public(`…c100_m1_27D_120k_s2000`)으로, 60K 와 같은 채점(우리 ho·far·cond_diag·떨림) → 보드 행.
 
 **③ P2 결과(DGX1 가 이미 확인, 참고)**: t11 첫 프레임 약함(.26~.49)은 **늦은 출발 라벨 문제가 아니다** — t11 출발까지 정지 중앙 2.38 s(p90 2.67) 는 t08 2.33·t09 2.10·t06 2.05 와 같은 범위. t11 은 시연 자체가 첫 100틱 팔 변위가 작은(1.02 rad vs 다른 조작 1.3~2.7) 정밀 동작이라 비 0.5 문턱이 가혹할 수 있다. → R7(t11 가중 ↑) 은 **보류**, 판정은 실기 N4(t11).
 
 **④ 하지 말 것**: GIST 관련 런(데이터 없음), 청크 150·드롭아웃·DQ 추가 시드(보드 「더 안 띄운다」).
+
+### R1·R2 preflight — codex 교차 검토 처리표 (10-11 06:10 UTC, `scripts/launch_c100_gist_more.sh`)
+| 지적 | 처리 | 반영 |
+|---|---|---|
+| [치명] 스모크에 `step:` 줄이 안 나온다(log_freq 200) | 수용 — 이미 고침(`--log_freq=5` + 60020 저장 줄 grep), 2차 스모크 통과 | 커밋 |
+| [중요] 실패 경로(`Error:`·8 분 파라미터 미출력)가 학습을 안 죽인다 | 수용 — `die()`(런처 pid kill + `pkill -f "output_dir=$OUT( \|$)"`)로 모든 실패 분기 통일 | 런처 |
+| [중요] 스모크 학습 명령 실패 시 `$OUT`·`$LOG` 가 남아 다음 실행이 막힌다 | 수용 — `cleanup()` 을 실패 분기에도 | 런처 |
+| [중요] 중간 사망 뒤 이어받는 모드 없음(GPU 0·2 공유) | 수용 — `continue` 모드(기존 디렉터리 `checkpoints/last`, port 30046) | 런처 |
+| [중요] sandia 지시 ② 가 실행 가능한 명령이 아니다 → DGX1 COMMON(`--batch_size=8`) 베끼면 2×8=16 | 수용 — 전체 명령 명시(`--num_processes=2 --batch_size=16`), 입력 매니페스트는 J10 런의 `multi_manifest.json`, `--log_freq=5` 스모크 | 지시 ② |
+| [참고] preflight 가 train_config·optimizer_state 만 봄 | 수용 — 7개 파일 전부 확인 | 런처 |
+| [참고] 「lr 3e-5 상수」 부정확(두 param group, backbone 1e-5) · 「Resuming」 로그 없음 | 수용 — 헤더 정정, 증거는 config 덤프 `'resume': True`·첫 step 60K·첫 loss<0.5 | 런처 |
+| [참고] `pkill -f "output_dir=$OUT"` 가 `_smoke` 와 접두 겹침 | 수용 — 패턴 끝 `( \|$)` | 런처 |
+| [참고] 로그 smpl/epch 4배 부풀림(lerobot MetricsTracker) — 60K = 실제 0.30 에폭 | 기록 — 「덜 구움」 판단에 실제 에폭 0.30→0.60 을 쓴다 | 문서 |
+| [보류] GPU 0·2 공존 10 h 안정성 — 깨끗한 GPU 6장뿐, R2 를 R1 뒤로 미루면 피할 수 있다 | **공존으로 간다**(사용자 선택 R1·R2 동시; 메모리 21 GB 여유, 스모크 updt_s 0.29~0.41 = J14 범위). 투입 뒤 `updt_s` 를 J14(0.37~0.45)와 비교, 1.3× 넘으면 중단·R1 뒤로 | 투입 기록 |
+| [기각] 매니페스트 사본 ≠ 현재 매니페스트 | 기각 — `load_manifest` 덤프가 J14 `multi_manifest.json` 과 168,502 바이트 동일, sha256 8929a4d63ce012db 같음 | — |
+| [기각] resume 이 현재 통계로 normalizer 를 덮어써 데이터 드리프트 | 해소 — 27 root 의 `meta/` mtime 전부 J14 시작 이전, 프레임 수 같음 | — |
+| [기각] 샘플러 generator 미저장 → 순서 불연속 | 중요도 기각 — `replacement=True` i.i.d. 라 원 런과 같은 성질 | — |
+
+**Preflight — R1 `exp_all11_c100_gist30_long_s3000` · R2 `exp_all11_c100_gist30_long_s1000_120k` @ DGX1(kiro-dgx1) 런처 커밋 뒤 SHA**
+판정: **GO**(R1) · **조건부 GO**(R2 — GPU 0·2 공존, updt_s 감시)
+- 코드: sim HEAD(아래 커밋), 로그 헤더에 SHA·매니페스트 sha256 기록 · config 차이: R1 = J14 와 seed 만(3000, 포트 30043, GPU 1·3·4·5) · R2 = J14 s1000 60K 복사본에서 `--resume=true --steps=120000`(저장 optimizer 두 group 복원)
+- 하이퍼: lr 3e-5(backbone 1e-5) · batch 8×4=32 · 60K / 60K→120K · seed 3000 / 1000 · fp32 · scheduler None
+- 데이터: `all11_tr_hot_gist30.json` 27항목 6,461,644 프레임(J14 와 동일, meta 변경 없음)
+- GPU: 1·3·4·5 비어 있음(0 MiB) · 6·7 비어 있음, 0 에 STT 2.2 GB · 2 에 Qwen3VL 11 GB 상주(다른 프로젝트, 건드리지 않음) · 디스크 `/raid` 4.4T 여유(런당 ~2.4 G·R2 체크포인트 4개 2.4 G) · loadavg 2.5
+- 출력: 새 디렉터리 둘, 원본 J14 디렉터리 불변(실측 `-newermt` 0건) · 로깅 wandb off, `/raid/kiro-ai/logs/act/<run>.log`
+- 반증 목록: 「같은 레시피도 시드 복권」 → R1 이 바로 그 n=3 확보 · 60K→120K 는 선례 없음(청크 30 M1 은 120K 였음)
+- 평가: 60K 와 같은 채점(우리 ho·GIST ho·far·cond_diag·떨림) → 보드 행, public 업로드는 수동(`hub_upload_ckpt.py … --name NAJY_act_all11_c100_gist30_27D_60k_s3000` / `…_120k_s1000`)
