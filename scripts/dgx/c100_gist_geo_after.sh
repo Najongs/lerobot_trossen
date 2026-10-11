@@ -6,9 +6,9 @@ RUNS=(exp_all11_c100_gist30_geo_s1000 exp_all11_c100_gist30_geo_s2000); NAMES=(N
 G=(GPU-dca1ea06-db90-d2df-3db5-40e5dd8f4a91 GPU-b427b26c-f159-20e1-d4f3-ea9b9a3c51f2)
 ST=/raid/kiro-ai/eval/c100_gist_geo_status.txt
 one(){ i=$1; r=${RUNS[$i]}; L=/raid/kiro-ai/logs/act/$r.log; O=/raid/kiro-ai/outputs/act/$r; C=$O/checkpoints/060000/pretrained_model; T=c100_gist30_geo_s${r##*_s}
-  w=0; until [ -f $L ] && grep -q "=== launch" $L; do sleep 60; w=$((w+1)); [ $w -gt 120 ] && { echo "$(date -Is) NOLAUNCH $r" >> $ST; return 1; }; done
+  w=0; until [ -f $L ] && grep -q "=== launch" $L; do sleep 60; w=$((w+1)); [ $w -gt 1440 ] && { echo "$(date -Is) NOLAUNCH $r" >> $ST; return 1; }; done
   echo "$(date -Is) LAUNCHED $r" >> $ST
-  until grep -q "End of training" $L && [ -f $C/model.safetensors ]; do sleep 120; if grep -qE "Traceback|out of memory|loss:nan" $L && ! pgrep -f "output_dir=$O" >/dev/null; then echo "$(date -Is) FAILED $r" >> $ST; return 1; fi; done
+  until grep -q "End of training" $L && [ -f $C/model.safetensors ]; do sleep 120; if ! pgrep -f "output_dir=$O( |$)" >/dev/null; then sleep 90; pgrep -f "output_dir=$O( |$)" >/dev/null || grep -q "End of training" $L || { echo "$(date -Is) FAILED $r (프로세스 없음: $(grep -cE "Traceback|out of memory|loss:nan" $L) 오류 줄)" >> $ST; return 1; }; fi; done
   sleep 30
   [ -f $O/multi_manifest.json ] || { cp configs/datasets/all11_tr_hot_gist30_geo.json $O/multi_manifest.json; echo "$(date -Is) MANIFEST 사본 복원 $r" >> $ST; }
   out=$(HF_HUB_OFFLINE=0 timeout 1500 uv run --no-sync python scripts/hub_upload_ckpt.py $r 60000 --name ${NAMES[$i]} --public 2>&1 | grep -E "^OK|^!!|Error|https://" | tail -2 | tr '\n' ' ')

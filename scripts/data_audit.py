@@ -553,7 +553,7 @@ def main() -> None:
             if k in want_p:
                 if abs(got - want_p[k]) > args.affine_tol:
                     off.append((name, want_p[k], round(got, 4)))
-                if changed[k] and float(m.min()) <= 0.0:
+                if changed[k] and not (float(m.min()) > 0.0 and bool(np.isfinite(m).all())):
                     flat.append(name)
             elif changed[k]:
                 untouched.append((name, changed[k]))

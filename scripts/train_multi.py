@@ -1581,13 +1581,15 @@ def _check_image_affine(entries: list[dict], video_keys: list[str] | None = None
             tr = [float(x) for x in c.get("translate", [0.0, 0.0])]; sc = [float(x) for x in c.get("scale", [1.0, 1.0])]
         except (KeyError, TypeError, ValueError) as err:
             raise SystemExit(f"image_affine = {c!r} 을 읽지 못했다: {err}")
-        if not (0 <= p <= 1 and deg >= 0 and len(tr) == 2 and all(0 <= x <= 0.5 for x in tr)
+        if not (0 <= p <= 1 and 0 <= deg < 180 and len(tr) == 2 and all(0 <= x <= 0.5 for x in tr)
                 and len(sc) == 2 and 0.3 <= sc[0] <= sc[1] <= 2.0):
             raise SystemExit(f"image_affine = {c!r} -- p∈[0,1], degrees≥0, translate∈[0,0.5]², 0.3≤scale lo≤hi≤2 여야 한다")
         keys = c.get("keys", "all")
         if keys == "all" and len(specs_raw) > 1:
             raise SystemExit(f"image_affine keys \"all\" 은 spec 이 하나일 때만 쓸 수 있다 ({len(specs_raw)}개)")
         if video_keys is not None:
+            if keys != "all" and (not isinstance(keys, list) or not keys or not all(isinstance(k, str) for k in keys)):
+                raise SystemExit(f"image_affine keys 는 문자열 리스트(비지 않음) 또는 \"all\" 이어야 한다: {keys!r}")
             keys = list(video_keys) if keys == "all" else list(keys)
             bad = [k for k in keys if k not in video_keys]
             if bad:

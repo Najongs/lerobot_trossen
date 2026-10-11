@@ -1683,3 +1683,24 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 - **R2 = 큐 J30** `exp_all11_c100_gist30_long_s1000_120k`(GPU 6·7·0·2, port 30044): 60K 복사본에서 resume — config 덤프 `'resume': True` · seed 1000 유지 · 첫 step 줄 **60K** · **첫 loss 0.086**(J14 60K 직전 0.085~0.090 = 가중치·optimizer 복원) · 프레임·배치·파라미터 J14 와 동일 · 원본 J14 디렉터리 불변. updt_s 0.45~0.58(중앙 ≈0.52) = J14 의 **1.2×** — 문턱 1.3× 안이라 공존 유지(GPU 0 STT·GPU 2 Qwen3VL 상주). 끝 예상 R1 ≈16:30 · R2 ≈17:00 UTC.
 - 감시: 두 런 오류·사망·종료 1회 알림(백그라운드). 끝나면 수동 public(`hub_upload_ckpt.py exp_all11_c100_gist30_long_s3000 60000 --name NAJY_act_all11_c100_gist30_27D_60k_s3000 --public` / `… s1000_120k 120000 --name NAJY_act_all11_c100_gist30_27D_120k_s1000 --public`) → 60K 와 같은 채점 5종 + far → 보드 행·실기 목록.
 - 중간 사망 시: R2 는 `MIN_FREE_MIB=15000 scripts/launch_c100_gist_more.sh continue`(기존 디렉터리 last 에서, port 30046).
+
+### R3(J31) preflight — codex 교차 검토 처리표 (10-11 06:40 UTC, 커밋 4358620 diff)
+| 지적 | 처리 | 반영 |
+|---|---|---|
+| [중요] 런처 오류 감지 경로(`Error:` grep·8 분)가 학습을 안 죽인다 | 수용 — `die()`(pid kill + 앵커 pkill) 도입, 역검증 실패 분기도 `die` | `launch_c100_gist_geo.sh` |
+| [중요] after 스크립트: 오류 문자열 없이 죽으면(런처 pkill 등) 무한 대기 · `=== launch` 2 h 창 | 수용 — 프로세스 부재(90 s 재확인)를 독립 FAILED 조건으로, 대기 24 h(R1·R2 뒤 투입) | `c100_gist_geo_after.sh` |
+| [참고] data_audit ⑪ max\|차\| NaN 통과 | 수용 — `isfinite` 추가 | `data_audit.py` |
+| [참고] `_check_image_affine` 빈틈(`degrees=inf`·빈 keys·숫자 keys) | 수용 — `0≤deg<180`, keys 비지 않은 문자열 리스트 강제(실제 거부 확인) | `train_multi.py` |
+| [참고] after 의 매니페스트 사본 복원이 작업 트리 가변 파일 복사 | 기록 — train_multi 가 시작·종료 시 사본을 남겨 거의 안 쓰임 | — |
+| [참고] 카메라별 독립 동전 — SE(2) 정합 모델링 안 함 · 평균색 채움 경계 | 기록 — 설계 의도(손목은 베이스 변위에 다르게 반응), J9 와 같은 채움 | — |
+| [보류] 라벨 불변 가정(영상만 이동, action 고정 — t01 류 베이스 단계에 비일관 쌍) | **감수** — 이 레시피의 가설 자체, J9 선례(무너지지 않음·효과 미입증), 판정은 실기 | 결과 해석에 명시 |
+| [보류] 범위 ↔ ±15 cm·±15° 대응 미측정 | 기록 — 효과 없을 때 다음 수는 범위 확대가 아니라 실기 판정(Plan 10/11) | — |
+| [기각] 시드 충돌(rank·dataset 번호 없음) | 기각 — 시드 `initial_seed·1000003 + index·7919 + ctr`, rank 별 index 다르고 ctr 워커별 증가, spec 1개면 소비 순서 동일(정적 확인 + coder 20샘플 바이트 동일) | — |
+| [기각] 손목 spec 제거 권고 | 기각 — p=.5 독립 동전이라 절반은 미증강, 그리퍼 이동은 라벨 무관 잡음; 「J14 와 한 레버만 다름」 유지 | — |
+| [기각] 런처가 data_audit 를 안 돌림 | 기각 — 투입 전 ⑪ PASS 로그(스크래치 `audit_geo.log`) 있음, 런처 강제는 개선 아이디어 | — |
+
+**Preflight — J31 `exp_all11_c100_gist30_geo_s{1000,2000}` @ DGX1** 판정: **조건부 GO — R1·R2(J29·J30) 가 끝나 GPU 8장이 빈 뒤 투입**(런처의 GPU 검사가 그 전엔 막는다; GPU 2 는 Qwen3VL 11 GB 상주라 `MIN_FREE_MIB=15000` 은 통과)
+- 코드 HEAD(아래 커밋) · config 차이 = J14 + `image_affine` 2 spec(cam_high J9 값 / 손목 ±2°·5%·.95~1.05) — 그 외 바이트 동일 · 하이퍼 J14 와 같음(lr 3e-5, 8×4=32, 60K, seed 1000·2000, fp32)
+- 데이터 27항목 6,461,644 프레임(같음) · 디스크 4.4T · 역검증 grep: TOTAL·파라미터·배치·Weighted + `image_affine: keys=` 2줄 + spec 두 줄 `grep -qF` + image_dropout 없음
+- 반증: J9(cam_high 만) 오프라인 이득 없음 — 이번엔 세 카메라 + GIST ho/far 로 재고, 판정은 실기 #26(예정) · T8(전 카메라 ±5°·5%, scale 없음) 실기 t01 못 넓힘(§94.28) — 새 요소는 cam_high 배율과 혼합
+- 평가: `c100_gist_geo_after.sh`(public + ours/GIST/far) → 보드 J31 행 → 실기 목록 행(J14 와 번갈아)

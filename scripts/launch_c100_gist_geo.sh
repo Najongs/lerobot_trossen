@@ -42,10 +42,12 @@ for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_al
     --output_dir=/raid/kiro-ai/outputs/act/$d >> /raid/kiro-ai/logs/act/$d.log 2>&1 &
   pid=$!; echo "$d -> GPU [$gpus] port $port (pid $pid)"
   L=/raid/kiro-ai/logs/act/$d.log
+  die(){ kill $pid 2>/dev/null; sleep 2; pkill -f "output_dir=/raid/kiro-ai/outputs/act/$d( |$)" 2>/dev/null; exit 1; }  # 실패 시 학습을 반드시 죽인다(codex 10/11)
   # 역검증(codex 10/10): 파라미터 줄이 나올 때까지 최대 8 분 기다렸다가 프레임·에피소드·파라미터·배치를 값으로 확인, 안 맞으면 죽인다
   # 둘째 런은 첫 런과 데이터 로드를 겹쳐 파라미터 줄까지 4 분 넘게 걸린다(10/10 s2000 이 3 분 제한에 걸려 죽음) → 8 분
   for i in $(seq 1 48); do sleep 10; kill -0 $pid 2>/dev/null || { echo "!! $d 가 죽었다"; tail -5 $L; exit 1; }
-    grep -qE "Traceback|SystemExit|Error:" $L && { echo "!! $d 로그에 오류"; tail -5 $L; exit 1; }; grep -q "num_learnable_params" $L && break; done
+    grep -qE "Traceback|SystemExit|Error:" $L && { echo "!! $d 로그에 오류 — kill"; tail -5 $L; die; }; grep -q "num_learnable_params" $L && break; done
+  grep -q "num_learnable_params" $L || { echo "!! $d 8 분 안에 파라미터 줄이 없다 — kill"; die; }
   ok=1
   grep -qE "TOTAL +19615 ep +6,461,644 frames" $L || { echo "!! $d TOTAL 이 J14 와 다르다 (TOTAL                                                         19615 ep 6,461,644 frames)"; ok=0; }
   grep -q "num_learnable_params=51628944" $L || { echo "!! $d 파라미터가 51,628,944 가 아니다"; ok=0; }
@@ -55,7 +57,7 @@ for r in "${RUNS[@]}"; do IFS=: read -r tag man seed port gpus <<<"$r"; d=exp_al
   grep -qF "image_affine: keys=['cam_high'] p=0.5 회전 ±3° 이동 ±0.1/0.1 배율 0.75~1.1" $L || { echo "!! $d cam_high spec 줄이 다르다"; ok=0; }
   grep -qF "image_affine: keys=['cam_left_wrist', 'cam_right_wrist'] p=0.5 회전 ±2° 이동 ±0.05/0.05 배율 0.95~1.05" $L || { echo "!! $d 손목 spec 줄이 다르다"; ok=0; }
   grep -q "image_dropout" $L && { echo "!! $d image_dropout 이 켜졌다 (이 레시피엔 없어야 한다)"; ok=0; }
-  [ $ok = 1 ] || { echo "!! 역검증 실패 — $d 를 죽인다 (pid $pid)"; pkill -f "output_dir=/raid/kiro-ai/outputs/act/$d" || true; exit 1; }
+  [ $ok = 1 ] || { echo "!! 역검증 실패 — $d 를 죽인다 (pid $pid)"; die; }
   echo "$d 역검증 OK: $(grep -oE 'TOTAL +[0-9]+ ep +[0-9,]+ frames' $L) · $(grep -o 'num_learnable_params=[0-9]*' $L)"
 done
 
