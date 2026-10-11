@@ -1629,3 +1629,23 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 - **J12 `c100_drop_prog_27D_60k_s2000` 진행도**(허브 사본, `progress_check`): 재현율 중앙 **52%**(최소 t05 10%, t04 29%, t10 31%, t02 37%) · 오검출 중앙 0%(최대 t09 8%) · 단조 85% · MAE 중앙 0.115. → **체인 B 세 시드 진행도 80(B)·52(J12)·54(J27)** — B 의 80% 가 위쪽 끝. 체인 러너는 p 단독으로 단계를 끝내지 않는다(계획 §3.1 「p ∧ 정지 ∧ p10 경과」 + `→` 수동 완료) — 이 수치가 그 설계의 근거가 된다. 보드 J27 행 갱신.
 - **GIST 홀드아웃 start_chunk_check**(sandia 에 없는 데이터): J26 조작 **6/8**(t07 .40·t09 .21), J27 **7/8**(t09 .24). ours-only 다섯 개 3·7·7·6·7 vs 혼합 8·8. 이동 단계에서 ours-only 는 GIST 현장 t03·t10 베이스 θ 를 **0 으로 예측**(혼합은 시연 방향으로 돈다) — §94.38.2 표·읽기에 추가.
 - 우리 홀드아웃은 DGX1 채점이 sandia 값과 같다(J26 t06 .28 · J27 t11 .43) — 서버 차이 없음, 나머지 항목(cond_diag·떨림·진행도)은 sandia 값을 정본으로 둔다.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-11 05:50 UTC) — 사용자 「2호기에도 시켜두렴」 → 휴식 해제
+전제·배경은 sim `docs/loop_board.md` 「탐색 지도 · 다음 학습 계획 (10/11)」. GIST 데이터가 sandia 에 없으니 **GIST 없이 되는 일**만. 순서대로.
+
+**① P1 — far-start 홀드아웃 채점(sandia 가 학습한 60K 전부, GPU 1장, 모델당 ~5 분)**
+- 받을 것: 이 push 의 `configs/datasets/far_start_ho/all11_task{01..11}_ho_hot.json`(우리 홀드아웃 중 **시작 자세가 메도이드에서 먼 상위 25%**, 356 → 93 ep; 만든 스크립트 `scripts/dgx/make_far_start_ho.py`, 거리는 DQ 감사 `start_pose_dist`). 「흔들린 시작(±15 cm·±15°)」 의 오프라인 대용 — 팔 시작 자세 분포 꼬리라 **완전한 대용은 아니다**(베이스 위치 변화는 영상에만 나타남) → GIST ho 와 함께 「분포 밖 시작」 2종으로 읽는다.
+- 명령(각 체크포인트): `HF_HUB_OFFLINE=1 python scripts/start_chunk_check.py --checkpoint <60K pretrained_model> --manifest-dir configs/datasets/far_start_ho --data-root <sandia 데이터 루트> --out <eval>/FAR/STARTCHUNK_far_<run>_60k.json`
+- 대상(sandia 로컬 체크포인트): J10 `c100_m1_s2000` · J17 `c100_m1_s3000` · J9 `c100_m1_aff_s1000` · J12 `c100_drop_prog_s2000` · J19 `c150_m1_s1000` · J20 `c150_m1_s2000` · J21 `c150_drop_prog_s1000` · J22 `c150_drop_prog_s2000` · J23 `c100_drop_s1000` · J25 `c100_drop_s2000` · J26 `c100_drop_s3000` · J27 `c100_drop_prog_s3000` (12개). DGX1 은 자기 8개(A·B·J14×2·J24×2·J28×2)를 돈다(`/raid/kiro-ai/eval/FAR/`).
+- 보고 형식: 모델 | far 조작 8(t02·04·05·06·07·08·09·11 비 중앙 ≥0.5 수, 미달 단계·값) | far 이동 θ(t01·t03·t10 예측/시연) | (참고) 전체 ho 조작 8 — 한 표로. 보드 결과 표에 「far 조작 8」 열을 하나 더 두고 채워 주세요(1호기가 열을 만들어 push 함).
+
+**② R2' — J10 `c100_m1_27D_60k_s2000` 을 120K 로 이어받기(GPU 2장×16, 사용자 승인된 방향 R2 의 sandia 짝)**
+- 질문: 청크 100 세대가 전부 60K 인데 **덜 구운 것인가**. DGX1 은 gist30 s1000 →120K(R2). sandia 는 M1 J10 →120K → 두 레시피에서 60K→120K 변화를 본다.
+- 방법(DGX1 런처 `scripts/launch_c100_gist_more.sh resume` 와 같은 패턴): 60K 체크포인트 디렉터리(`checkpoints/060000` — `training_state/` 포함)를 **새 런 디렉터리로 복사**(원본 보존), `last → 060000` 링크, 그 뒤
+  `accelerate launch … scripts/train_multi.py --multi.manifest=<M1 매니페스트 사본> --config_path=<새>/checkpoints/last/pretrained_model/train_config.json --resume=true --steps=120000 --output_dir=<새>` (+ 기존 공통 인자). `--multi.manifest` 는 resume 에도 **반드시** 다시 준다(draccus 전에 떼어 내므로). ACT 는 scheduler None·lr 상수라 이어받기가 깨끗. 저장 75K·90K·105K·120K.
+- 역검증: 로그 첫 `step:` 이 60K 대, `num_learnable_params=51628944`, 프레임 수가 J10 과 같음, batch 2×16=32. 먼저 `--steps=60020` 스모크(복사본 하나 더) 로 resume 이 되는지 확인 뒤 본런.
+- 끝나면 120K 를 public(`…c100_m1_27D_120k_s2000`)으로, 60K 와 같은 채점(우리 ho·far·cond_diag·떨림) → 보드 행.
+
+**③ P2 결과(DGX1 가 이미 확인, 참고)**: t11 첫 프레임 약함(.26~.49)은 **늦은 출발 라벨 문제가 아니다** — t11 출발까지 정지 중앙 2.38 s(p90 2.67) 는 t08 2.33·t09 2.10·t06 2.05 와 같은 범위. t11 은 시연 자체가 첫 100틱 팔 변위가 작은(1.02 rad vs 다른 조작 1.3~2.7) 정밀 동작이라 비 0.5 문턱이 가혹할 수 있다. → R7(t11 가중 ↑) 은 **보류**, 판정은 실기 N4(t11).
+
+**④ 하지 말 것**: GIST 관련 런(데이터 없음), 청크 150·드롭아웃·DQ 추가 시드(보드 「더 안 띄운다」).

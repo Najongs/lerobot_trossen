@@ -1,0 +1,28 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task08_takeout_and_put_beaker",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task08_takeout_and_put_beaker",
+  "task": "Take out the stored beaker and put the held beaker into the fridge",
+  "weight": 1.0,
+  "episodes": [
+   217,
+   220,
+   222,
+   226,
+   228,
+   232,
+   233,
+   234,
+   236,
+   237,
+   241,
+   246,
+   249
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   7,
+   11
+  ]
+ }
+]
