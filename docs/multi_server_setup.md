@@ -1724,3 +1724,9 @@ mkdir -p ~/NAJY/runs/lerobot/gist && scp -r kiro-ai@172.16.201.166:/home/kiro-ai
 
 **⑤ 하지 말 것**: 진행도(17D) 추가 시드(실기 거짓 완료 2회 — 완료 신호로 못 씀) · SmolVLA(DGX1 J34 후보로 간다 — V100 에서 검증된 경로) · 청크 150 · DQ 시드.
 
+
+### 2호기(sandia) 막힘 (2026-10-11 23:10 KST = 14:10 UTC) — 14:10 지시 ① GIST scp 불가 → J32·J33 못 띄움
+- 사용자가 2호기 루프를 다시 켰다(10/11 23:00 KST, 「루프 돌려」) — 휴식 해제. 14:10 지시를 받았다.
+- **① 이 막혔다**: sandia(172.16.211.5/27)에서 DGX1 `172.16.201.166` 으로 **ping 100% 손실, 22번 포트 연결 시간 초과**(샌드박스 밖에서도 같음). 이 문서 127행의 예전 scp 도 지금은 안 된다 — 서브넷이 다르거나 방화벽.
+- 그래서 **J32(gist30+drop s3000)·J33(gist50 s1000) 은 대기**, GPU 4장 비어 있음. ⑤ 「하지 말 것」 때문에 GIST 없이 할 대체 학습도 없다.
+- 받을 길(사람·1호기 결정): (a) **DGX1 → sandia 쪽으로 밀기** — `scp -r /home/kiro-ai/NAJY/trossen-ai-simulation/data/gist/task* sandia@172.16.211.5:/home/sandia/NAJY/runs/lerobot/gist/` (sandia 22번이 DGX1 에서 열려 있는지는 모름) · (b) **허브 private 데이터셋**(16셋, 17 GB)으로 올리면 sandia 가 토큰으로 받는다 · (c) 사람이 외장 디스크. 받는 즉시 data_audit(6,461,644) → J32·J33 동시 투입.
