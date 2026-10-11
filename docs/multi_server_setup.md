@@ -1677,3 +1677,9 @@ J12 60K 결과는 위 절(`6907f7a`)에 적었다. **J15 `t22_all11_c100_gist50_
 - 출력: 새 디렉터리 둘, 원본 J14 디렉터리 불변(실측 `-newermt` 0건) · 로깅 wandb off, `/raid/kiro-ai/logs/act/<run>.log`
 - 반증 목록: 「같은 레시피도 시드 복권」 → R1 이 바로 그 n=3 확보 · 60K→120K 는 선례 없음(청크 30 M1 은 120K 였음)
 - 평가: 60K 와 같은 채점(우리 ho·GIST ho·far·cond_diag·떨림) → 보드 행, public 업로드는 수동(`hub_upload_ckpt.py … --name NAJY_act_all11_c100_gist30_27D_60k_s3000` / `…_120k_s1000`)
+
+### R1·R2 투입 기록 (1호기 DGX1, 10-11 06:04 / 06:08 UTC, 런처 커밋 뒤)
+- **R1 = 큐 J29** `exp_all11_c100_gist30_long_s3000`(GPU 1·3·4·5, port 30043): 역검증 OK — seed 3000 · TOTAL 19615 ep 6,461,644 frames · 8 x 4 = 32 · 51,628,944 · Weighted sampling. step 200~2K loss 5.0→1.8, updt_s 0.37~0.53(중앙 ≈0.42; J14 0.37~0.45 — R2 와 CPU 공유로 약간 ↑).
+- **R2 = 큐 J30** `exp_all11_c100_gist30_long_s1000_120k`(GPU 6·7·0·2, port 30044): 60K 복사본에서 resume — config 덤프 `'resume': True` · seed 1000 유지 · 첫 step 줄 **60K** · **첫 loss 0.086**(J14 60K 직전 0.085~0.090 = 가중치·optimizer 복원) · 프레임·배치·파라미터 J14 와 동일 · 원본 J14 디렉터리 불변. updt_s 0.45~0.58(중앙 ≈0.52) = J14 의 **1.2×** — 문턱 1.3× 안이라 공존 유지(GPU 0 STT·GPU 2 Qwen3VL 상주). 끝 예상 R1 ≈16:30 · R2 ≈17:00 UTC.
+- 감시: 두 런 오류·사망·종료 1회 알림(백그라운드). 끝나면 수동 public(`hub_upload_ckpt.py exp_all11_c100_gist30_long_s3000 60000 --name NAJY_act_all11_c100_gist30_27D_60k_s3000 --public` / `… s1000_120k 120000 --name NAJY_act_all11_c100_gist30_27D_120k_s1000 --public`) → 60K 와 같은 채점 5종 + far → 보드 행·실기 목록.
+- 중간 사망 시: R2 는 `MIN_FREE_MIB=15000 scripts/launch_c100_gist_more.sh continue`(기존 디렉터리 last 에서, port 30046).
