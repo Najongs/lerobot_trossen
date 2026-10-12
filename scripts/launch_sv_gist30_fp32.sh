@@ -7,8 +7,10 @@
 # 변형:
 #   a  (J37a) = J18 + fp32. expert 만 학습 — 「고친 J18」, 실기 #12 와 짝.          기대 num_learnable_params=99880992
 #   u  (J37)  = J37a + `--policy.train_expert_only=false`(VLM 텍스트 언프리즈, 마지막 층·norm·lm_head 는 lerobot 이 동결,
-#               비전은 동결 유지) + `--multi.vlm-lr=1e-5`(VLM 그룹만; expert 는 1e-4 그대로).   기대 306471072 (임베딩이 lm_head 와
-#               묶여 있으면 259162272 — 스모크가 정한다)
+#               비전은 동결 유지) + `--multi.vlm-lr=1e-5`(VLM 그룹만; expert 는 1e-4 그대로).   기대 316304352 (스모크 10/12 실측:
+#               rest 99,880,992 = J18 그대로 · vlm 216,423,360. lerobot 의 「마지막 층·norm 동결」 패턴 `text_model.model.layers.15.` 이
+#               실제 이름 `…text_model.layers.15.` 과 안 맞아 그 층 9,832,320 + norm 960 이 학습 쪽 — 기울기가 안 와도 DDP
+#               find_unused_parameters=True 라 무해, 그대로 둔다)
 # 나머지는 J18(`launch_sv_gist30.sh`)과 같다: smolvla_base, all11_tr_nohot_gist30, 60K, decay 60K, 증강 끔, --mixed_precision=no, 시드 1000,
 #   유효 배치 32. GPU 는 4장(0·2·6·7, 0·2 는 다른 프로젝트 상주 2.2·11 GB)×8 이 기본. 메모리가 안 되면 NPROC=8 BATCH=4 GPUS=<8장>.
 # 사용: MIN_FREE_MIB=15000 scripts/launch_sv_gist30_fp32.sh <a|u> [smoke]
@@ -17,7 +19,7 @@ cd /home/kiro-ai/NAJY/trossen-ai-simulation
 mkdir -p /raid/kiro-ai/logs/smolvla /raid/kiro-ai/outputs/smolvla
 V=${1:?변형 a 또는 u}; MODE=${2:-main}
 case $V in a) EXTRA_V="" ; NPAR=99880992; TAG=fp32 ;;
-           u) EXTRA_V="--policy.train_expert_only=false --multi.vlm-lr=1e-5"; NPAR="${NPAR_U:-306471072}"; TAG=fp32_unfreeze ;;
+           u) EXTRA_V="--policy.train_expert_only=false --multi.vlm-lr=1e-5"; NPAR=316304352; TAG=fp32_unfreeze ;;
            *) echo "변형은 a|u"; exit 1;; esac
 case $MODE in main|smoke) ;; *) echo "둘째 인자는 smoke 또는 없음"; exit 1;; esac
 MAN=all11_tr_nohot_gist30; SEED=1000; PORT=${PORT:-$([ $V = a ] && echo 30071 || echo 30072)}
