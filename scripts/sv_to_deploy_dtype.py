@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""fp32 로 학습한 SmolVLA 체크포인트를 **배포본(J18 과 같은 텐서별 dtype 배치)** 으로 바꾼다 (sim §94.49).
+
+왜: J37a·J37 은 bf16 갱신 소실을 피하려고 학습만 fp32(`--multi.policy-fp32`)로 돌린다. 그러면 저장 가중치가 전부 F32 가 되는데,
+로봇 PC(lerobot 0.4.4)가 이것을 bf16 으로 받는지 fp32 로 받는지는 확인되지 않았다 -- fp32 로 받으면 추론이 느려지고, 이 프로젝트에서는
+루프 Hz 가 곧 과회전 배수다. 그래서 업로드본을 기준 체크포인트(J18 60K)와 **키·shape·dtype 이 완전히 같게** 만든다. 누적 갱신량이
+bf16 반올림 오차보다 훨씬 크므로 마지막 한 번의 반올림은 무해하다 [추정 -- 아래 「반올림 상대오차」 로 보고].
+
+사용:
+  uv run --no-sync python scripts/sv_to_deploy_dtype.py <run> <step> \\
+      [--root /raid/kiro-ai/outputs/smolvla] [--ref <기준 model.safetensors>]
+  → <root>/<run>_deploy/checkpoints/<step>/pretrained_model/ (가중치만 변환, 나머지 파일·multi_manifest.json 은 복사)
+  이어서 hub_upload_ckpt.py <run>_deploy <step> --root <root> --name … 로 올린다. 채점도 이 배포본으로 한다.
+
+판정(하나라도 어긋나면 비0 종료): 키 집합 == 기준 · shape == 기준 · dtype == 기준 · 변환본 유한.
+"""
+import argparse
+import shutil
+import sys
+from pathlib import Path
+
+import torch
+from safetensors import safe_open
+from safetensors.torch import save_file
+
+REF = "/raid/kiro-ai/outputs/smolvla/sv_all11_gist30_s1000/checkpoints/060000/pretrained_model/model.safetensors"
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("run")
+    ap.add_argument("step", type=int)
+    ap.add_argument("--root", default="/raid/kiro-ai/outputs/smolvla")
+    ap.add_argument("--ref", default=REF)
+    a = ap.parse_args()
+    src_dir = Path(a.root) / a.run / "checkpoints" / f"{a.step:06d}" / "pretrained_model"
+    dst_run = Path(a.root) / f"{a.run}_deploy"
+    dst_dir = dst_run / "checkpoints" / f"{a.step:06d}" / "pretrained_model"
+    if not (src_dir / "model.safetensors").is_file():
+        sys.exit(f"원본 가중치가 없다: {src_dir}/model.safetensors")
+    if dst_dir.exists():
+        sys.exit(f"이미 있다(덮어쓰지 않는다): {dst_dir}")
+
+    with safe_open(a.ref, "pt") as r:
+        ref = {k: (tuple(r.get_slice(k).get_shape()), r.get_slice(k).get_dtype()) for k in r.keys()}
+    with safe_open(str(src_dir / "model.safetensors"), "pt") as s:
+        src = {k: s.get_tensor(k) for k in s.keys()}
+        meta = s.metadata()
+
+    bad = []
+    if set(src) != set(ref):
+        bad.append(f"키 차이: 원본에만 {sorted(set(src) - set(ref))[:5]} · 기준에만 {sorted(set(ref) - set(src))[:5]}")
+    to = {"BF16": torch.bfloat16, "F32": torch.float32, "F16": torch.float16}
+    out, worst = {}, (0.0, "")
+    for k, t in src.items():
+        if k not in ref:
+            continue
+        shape, dt = ref[k]
+        if tuple(t.shape) != shape:
+            bad.append(f"{k}: shape {tuple(t.shape)} ≠ 기준 {shape}")
+            continue
+        if dt not in to:
+            bad.append(f"{k}: 모르는 기준 dtype {dt}")
+            continue
+        c = t.to(to[dt]).contiguous()
+        if not torch.isfinite(c.float()).all():
+            bad.append(f"{k}: 변환 뒤 비유한 값")
+        if t.dtype != c.dtype and t.numel():
+            rel = ((c.float() - t.float()).abs().sum() / (t.float().abs().sum() + 1e-12)).item()
+            worst = max(worst, (rel, k))
+        out[k] = c
+    if bad:
+        print("!! 변환 거부:\n  " + "\n  ".join(bad[:20]))
+        return 1
+
+    dst_dir.mkdir(parents=True)
+    for f in src_dir.iterdir():
+        if f.name != "model.safetensors":
+            shutil.copy2(f, dst_dir / f.name) if f.is_file() else shutil.copytree(f, dst_dir / f.name)
+    man = Path(a.root) / a.run / "multi_manifest.json"
+    if man.is_file():
+        shutil.copy2(man, dst_run / "multi_manifest.json")
+    save_file(out, str(dst_dir / "model.safetensors"), metadata=meta)
+
+    # 되읽어 기준과 다시 대조 (쓴 것이 기준과 같은가)
+    with safe_open(str(dst_dir / "model.safetensors"), "pt") as w:
+        got = {k: (tuple(w.get_slice(k).get_shape()), w.get_slice(k).get_dtype()) for k in w.keys()}
+    if got != ref:
+        diff = [k for k in set(got) | set(ref) if got.get(k) != ref.get(k)]
+        print(f"!! 되읽기 불일치 {len(diff)}개: {diff[:5]}")
+        return 1
+    n = {d: sum(1 for v in ref.values() if v[1] == d) for d in {v[1] for v in ref.values()}}
+    print(f"OK 배포본 {dst_dir} — 텐서 {len(got)}개, dtype 배치 {n} (기준 J18 과 키·shape·dtype 동일). "
+          f"반올림 상대오차 최대 {worst[0]:.2e} ({worst[1]})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

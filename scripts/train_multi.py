@@ -703,6 +703,66 @@ def _env_stage_meta(meta, k: int):
     return meta
 
 
+def _install_policy_hooks(policy_fp32: bool, vlm_lr: float | None) -> None:
+    """``lerobot_train.make_policy``·``make_optimizer_and_scheduler`` 를 감싼다 (§94.49).
+
+    ``make_dataset`` 을 감싸는 것과 같은 방식 -- lerobot_train 이 두 이름을 모듈 전역으로 부르므로
+    호출 시점에 이 래퍼가 잡힌다. 순서는 lerobot 그대로: make_policy → (fp32 캐스트·그룹 지정) →
+    make_optimizer_and_scheduler → accelerator.prepare.
+    """
+    import collections
+    orig_policy = lerobot_train.make_policy
+    orig_optim = lerobot_train.make_optimizer_and_scheduler
+    want: dict = {}
+
+    def make_policy(*a, **kw):
+        policy = orig_policy(*a, **kw)
+        if policy_fp32:
+            before = collections.Counter()
+            for prm in policy.parameters():
+                before[str(prm.dtype).replace("torch.", "")] += prm.numel()
+            policy.float()
+            after = {str(p.dtype) for p in policy.parameters()}
+            if after != {"torch.float32"}:
+                raise SystemExit(f"policy_fp32: float() 뒤에도 dtype 이 {after}")
+            logging.info(f"policy_fp32 active: 파라미터 dtype {dict(before)} → float32 "
+                         f"(학습 전용 -- 업로드 전 J18 과 같은 dtype 배치로 변환)")
+        if vlm_lr is not None:
+            vlm = getattr(getattr(getattr(policy, "model", None), "vlm_with_expert", None), "vlm", None)
+            if vlm is None:
+                raise SystemExit("--multi.vlm-lr 는 SmolVLA(policy.model.vlm_with_expert.vlm)에만 쓴다")
+            ids = {id(p) for p in vlm.parameters()}
+            g_vlm = [p for p in policy.parameters() if p.requires_grad and id(p) in ids]
+            g_rest = [p for p in policy.parameters() if p.requires_grad and id(p) not in ids]
+            if not g_vlm:
+                raise SystemExit("--multi.vlm-lr: VLM 에 학습 파라미터가 없다 -- "
+                                 "--policy.train_expert_only=false 를 빠뜨렸다")
+            groups = [{"params": g_rest}, {"params": g_vlm, "lr": vlm_lr}]
+            policy.get_optim_params = lambda: groups
+            want["n"] = (sum(p.numel() for p in g_rest), sum(p.numel() for p in g_vlm))
+        return policy
+
+    def make_optimizer_and_scheduler(cfg, policy):
+        opt, sched = orig_optim(cfg, policy)
+        if vlm_lr is not None:
+            # use_policy_training_preset=false 면 lerobot 이 get_optim_params 를 안 부른다 --
+            # 그룹이 조용히 하나로 합쳐지는 것을 여기서 막는다.
+            pg = opt.param_groups
+            got = tuple(sum(p.numel() for p in g["params"]) for g in pg)
+            if len(pg) != 2 or got != want.get("n"):
+                raise SystemExit(f"vlm_lr: 옵티마이저 그룹이 의도와 다르다 (그룹 {len(pg)}개, 파라미터 {got}, "
+                                 f"기대 {want.get('n')}) -- use_policy_training_preset 확인")
+            base = [g.get("initial_lr", g["lr"]) for g in pg]
+            if abs(base[1] - vlm_lr) > 1e-12:
+                raise SystemExit(f"vlm_lr: VLM 그룹 기준 lr 이 {base[1]} (기대 {vlm_lr})")
+            logging.info(f"vlm_lr active: 그룹 rest {got[0]:,} params lr={base[0]:g} · "
+                         f"vlm {got[1]:,} params lr={base[1]:g} (스케줄러는 그룹별 기준 lr 에 같은 배수)")
+        return opt, sched
+
+    lerobot_train.make_policy = make_policy
+    lerobot_train.make_optimizer_and_scheduler = make_optimizer_and_scheduler
+
+
 def _pop_arg(name: str, default: str | None = None) -> str:
     """Remove ``--name=value`` (or ``--name value``) from argv and return the value.
 
@@ -2062,6 +2122,15 @@ def main() -> None:
     _pin_local_device()
     manifest_path = _pop_arg("--multi.manifest")
     recycle_batches = int(_pop_arg("--multi.recycle-batches", "250"))
+    # §94.49 (J37·J37a). lerobot 0.4.1 SmolVLA 는 VLM 텍스트·expert 를 bf16 가중치로 만들고 AdamW 가
+    # 그 bf16 을 직접 갱신한다(fp32 마스터 없음) -- J18 실측: 감쇠 뒤 15K 동안 expert bf16 원소의
+    # 10% 만 값이 바뀜(fp32 파라미터는 100%). 그래서 학습만 fp32 로 돌리는 옵션과, 언프리즈한 VLM
+    # 에만 작은 lr 을 주는 옵션을 둔다. 둘 다 기본 꺼짐 -- 없으면 동작 불변.
+    policy_fp32 = _pop_arg("--multi.policy-fp32", "false").lower() in ("1", "true", "yes")
+    vlm_lr_raw = _pop_arg("--multi.vlm-lr", "")
+    vlm_lr = float(vlm_lr_raw) if vlm_lr_raw else None
+    if vlm_lr is not None and not (math.isfinite(vlm_lr) and vlm_lr > 0):
+        raise SystemExit(f"--multi.vlm-lr 는 유한한 양수여야 한다 (받은 값 {vlm_lr_raw!r})")
     entries = load_manifest(manifest_path)
 
     # draccus requires dataset.repo_id even though make_dataset is overridden below.
@@ -2126,6 +2195,8 @@ def main() -> None:
         return _orig_make_dataset(*a, **kw)
 
     lerobot_train.make_dataset = make_dataset
+    if policy_fp32 or vlm_lr is not None:
+        _install_policy_hooks(policy_fp32, vlm_lr)
 
     # The wrapper carries two independent jobs: weighted sampling, and bounding how long a
     # worker lives. Either one alone is reason enough to install it -- recycling must not
