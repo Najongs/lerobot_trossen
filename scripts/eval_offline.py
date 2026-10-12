@@ -128,7 +128,12 @@ def lang_tasks(ckpt, stage_repos: dict[int, str] | None = None) -> list[str]:
             man, tasks = man[:k], tasks[:k]
         if len(tasks) != len(stage_repos):
             raise SystemExit(f"학습 매니페스트 지시문 {len(tasks)}개 ≠ 홀드아웃 단계 {len(stage_repos)}개")
-        pre_ = lambda rid: rid.split("/")[-1].split("_")[0]  # noqa: E731  'task06_...' → 'task06'
+        def pre_(rid: str) -> str:
+            # 'kiroaiseoul/task06_...' 과 GIST 홀드아웃 'gist/task6-shake-...' 를 같은 단계 번호로 -- 'task06'·'task6' → 'task6'
+            import re as _re
+            name = rid.split("/")[-1]
+            m = _re.match(r"task0*(\d+)", name)
+            return f"task{m.group(1)}" if m else name.split("_")[0]
         bad = {k: (pre_(man[k]["repo_id"]), pre_(r)) for k, r in stage_repos.items()
                if pre_(man[k]["repo_id"]) != pre_(r)}
         if bad:
