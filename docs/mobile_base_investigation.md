@@ -7257,3 +7257,27 @@ GIST 의 t03(「scan」)·t10 은 시연 팔 변위 ≤0.1 이라 비를 안 센
 - codex(diff, 10/12) 처리: 수용 — 런 전 커밋(SHA 기록), trim/hold 조합 거부, weight isfinite, 로그 문구 「옛 count 몫 → 기대 샘플 몫」 · 보류(후속) — resume 시 `multi_manifest.json` 과 통계 플래그 대조 가드(런처가 출력 디렉터리 존재 시 거부해 이번엔 무관), `use_weights` 판정식 단일 함수화, 저장 normalizer 의 float `count` 외부 소비자(레포 안엔 없음) · 기각 — `drop_n_last_frames` 정책의 샘플러 우회(diffusion 전용, ACT 에 없음), 분위값 가중평균(ACT 는 MEAN_STD 만 씀).
 - 투입: J36 `exp_all11_c100_gist30mv_sw_s1000` DGX1 1·3·4·5, 04:14 UTC, 로그 역검증 OK(6,919 ep · 1,657,403 · 51,628,944 · 8×4=32 · `stats_by_weight active` 데이터셋별 몫 0.009→0.081 등). sandia 지시: J36a(gist30_sw s1000)·J36-s2000(mv_sw s2000), 기대 통계 정답표 포함.
 - **예상(미리 박아 둔다)**: mv 런은 GIST 조작 단계를 학습하지 않으므로 GIST ho 조작 8 이 떨어지는 것이 정상. mv 를 가르는 열은 우리 ho 조작 8·이동 θ(GIST ho t01·03·10). 판정은 실기(#2 J14 와 번갈아).
+
+### 94.49 SmolVLA bf16 갱신 소실 발견 · J37a(fp32)·J37(fp32 + VLM 언프리즈) 준비 (10/12 05:20 UTC)
+**발견(실측)**: lerobot 0.4.1 SmolVLA(`smolvla_base` 시작)는 VLM 텍스트·expert 가 **bf16 가중치**이고 AdamW 가 그것을 직접 갱신한다(fp32 마스터 없음). J18 체크포인트 쌍에서 `lm_head` 를 뺀 원소 중 값이 바뀐 비율:
+
+| 구간 (lr 대략) | expert BF16 | expert F32 | 기타 F32 |
+|---|---|---|---|
+| 15K→30K (8e-5→5e-5) | 56.4% | 100% | 12.1% |
+| 30K→45K | 44.2% | 100% | 12.1% |
+| 45K→60K (1.7e-5→2.5e-6) | **10.0%** | 100% | 12.1% |
+
+→ 감쇠 후반 학습이 사실상 멈췄고, VLM 을 lr 1e-5 로 풀면 bf16 그대로는 거의 학습되지 않는다 [추정 — 직접 대조는 J37a]. 10/09 정책 선정에서 SmolVLA(J18)가 진 결과도 이 결함을 안고 있었다. 볼트 EVD-20261012-lerobot-041-smolvla-bf16-update-stall-hndn(DGX_1 세션 브랜치 커밋, push 대기). V100 은 bf16 텐서코어가 없어 fp32 학습의 속도 손실이 작다(스모크 a updt_s 0.86~0.88, 4장×8).
+
+**구현**(sim 2b9e247 → 251d742): `train_multi.py --multi.policy-fp32` = make_policy 뒤 **학습 파라미터만** float32(동결 파라미터는 원래 dtype — J37a 의 VLM 텍스트는 bf16 그대로라 J18 과 갱신 정밀도만 다름) + **resume 시 fp32 원본 재적재**(lerobot from_pretrained 가 bf16 모델에 복사하며 반올림하므로). `--multi.vlm-lr` = SmolVLA VLM 학습 파라미터만 별도 그룹(옵티마이저 생성 뒤 그룹 수·파라미터 수·기준 lr 검사). 배포는 `scripts/sv_to_deploy_dtype.py`(J18 과 키·shape·dtype 동일한 배포본, config·processor 필수, 정규화 통계 J18 과 동일 검사, smolvla_base 대비 배포본에서 값이 바뀐 원소 비율 보고 — J18 자체: expert BF16 85.2% · VLM 텍스트 0%). 로봇 PC lerobot 0.4.4 도 `load_model` 로 bf16 모델에 복사하는 같은 경로(소스 대조, 실행 안 함) → 배포 반올림은 피할 수 없고 변환본은 그것과 동치·파일 모양만 J18 과 같게.
+
+| 런 | 내용 | 스모크(60 step + 80 step 재개) |
+|---|---|---|
+| **J37a** `sv_all11_gist30_fp32_s1000` | J18 + fp32(expert 만 학습) — 「고친 J18」, 실기 #12 와 짝 | 통과: 99,880,992 · 4×8=32 · 피크 16.6 GB(GPU2 상주 11 GB 포함) · updt_s 0.88 · 재적재 155 텐서 · 저장 VLM 텍스트 BF16·expert F32 |
+| **J37** `sv_all11_gist30_fp32_unfreeze_s1000` | J37a + VLM 텍스트 언프리즈(`train_expert_only=false`, 비전 동결) + VLM lr 1e-5 | 통과: 316,304,352 = rest 99,880,992(J18 과 같음) + vlm 216,423,360 · 피크 21.3 GB · updt_s 1.0 → 60K ≈17 h · 재적재 302 텐서 |
+
+- lerobot 의 언프리즈 「마지막 층·norm 동결」 패턴(`text_model.model.layers.15.`)이 실제 이름(`…text_model.layers.15.`)과 안 맞아 layer15·norm 이 학습 쪽으로 넘어간다. 손실은 `suffix_out` 만 쓰므로 layer15 의 q·o·MLP·post-norm 과 최종 norm 은 기울기 None(갱신 없음), k·v·input_layernorm 은 expert cross-attn K/V 로 쓰여 학습된다 — 그대로 둔다(DDP `find_unused_parameters=True`).
+- codex(diff, 10/12) 처리: 수용 — 동결 파라미터까지 fp32 로 올리던 것 → 학습 파라미터만, resume 반올림 → fp32 원본 재적재 + 런처 resume 모드 + 재개 스모크, 변환 검증(필수 파일·정규화 통계·학습 변화 생존율), 스모크 `pipefail` · 보류 — 전역 grad clip(10)이 그룹을 가로지름(스모크 grdn ≈1, 본런 grdn 감시), VLM 그룹 lr 이 로그 `lr:` 에 안 찍힘(LambdaLR 은 그룹별 initial_lr 에 같은 배수 — 훅이 initial_lr 검사), 0.4.4 실제 로드(사람 몫) · 기각 — 「layer15 무해 주장은 틀렸다」(일부만 학습되는 것이 정확 — 위 줄로 정정), [치명] 2건은 [중요]로(운영 빈틈·로드 시 캐스트와 동치).
+- 채점 도구 수정: `eval_offline.lang_tasks` 가 혼합 매니페스트(우리 11 + GIST 16, 문장은 우리 11개 재사용)를 거부하던 것 → 앞 K 항목을 단계로, 뒤 항목은 그 K 문장만 허용(sim 5482c6a). J18 기준 `stage_start_check` 를 이걸로 다시 돌린다.
+- 배치: J37 = DGX1 0·2·6·7 (지금), J37a = J36 끝난 뒤 1·3·4·5(≈09:30 UTC). 후처리 `scratchpad sv_fp32_after.sh <a|u> <GPU>`: 변환 → 배포본 public → `stage_start_check` 우리 ho·GIST ho.
+- **J38(ActionQuery)** 은 J37 결과(언프리즈가 듣나) 뒤에 설계한다 — fp32 경로가 먼저 서야 비교가 된다.
