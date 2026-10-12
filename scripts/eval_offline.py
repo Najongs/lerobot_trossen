@@ -128,7 +128,8 @@ def lang_tasks(ckpt, stage_repos: dict[int, str] | None = None) -> list[str]:
             # 뒤 항목의 단계 번호(repo/root 의 taskN)와 그 문장의 단계가 같은가 -- 라벨이 엇갈린 혼합을 잡는다 (codex 10/12)
             import re as _re
             for e, t in zip(man[k:], tasks[k:], strict=True):
-                m = _re.search(r"task0*(\d+)", str(e.get("root") or e.get("repo_id") or ""))
+                m = (_re.search(r"task0*(\d+)", str(e.get("repo_id") or ""))
+                     or _re.search(r"task0*(\d+)", str(e.get("root") or "")))
                 if m and tasks.index(t) + 1 != int(m.group(1)):
                     raise SystemExit(f"{e.get('repo_id')}: task{m.group(1)} 항목에 단계 {tasks.index(t) + 1} 의 지시문이 붙어 있다")
             man, tasks = man[:k], tasks[:k]
