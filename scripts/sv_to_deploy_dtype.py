@@ -24,6 +24,9 @@ from safetensors import safe_open
 from safetensors.torch import save_file
 
 REF = "/raid/kiro-ai/outputs/smolvla/sv_all11_gist30_s1000/checkpoints/060000/pretrained_model/model.safetensors"
+BASE = ("/home/kiro-ai/.cache/huggingface/hub/models--lerobot--smolvla_base/snapshots/"
+        "c83c3163b8ca9b7e67c509fffd9121e66cb96205/model.safetensors")
+NEED = ("config.json", "policy_preprocessor.json", "policy_postprocessor.json")
 
 
 def main() -> int:
@@ -32,6 +35,7 @@ def main() -> int:
     ap.add_argument("step", type=int)
     ap.add_argument("--root", default="/raid/kiro-ai/outputs/smolvla")
     ap.add_argument("--ref", default=REF)
+    ap.add_argument("--base", default=BASE, help="시작 가중치 -- 「학습 변화가 배포본에 남았나」 를 이것 대비로 센다")
     a = ap.parse_args()
     src_dir = Path(a.root) / a.run / "checkpoints" / f"{a.step:06d}" / "pretrained_model"
     dst_run = Path(a.root) / f"{a.run}_deploy"
@@ -69,9 +73,48 @@ def main() -> int:
             rel = ((c.float() - t.float()).abs().sum() / (t.float().abs().sum() + 1e-12)).item()
             worst = max(worst, (rel, k))
         out[k] = c
+    # 전처리기·후처리기·config 는 필수, 정규화 통계는 기준(J18)과 같아야 한다 -- 같은 매니페스트에서 만든 것이므로 (codex 10/12)
+    ref_dir = Path(a.ref).parent
+    for n in NEED:
+        if not (src_dir / n).is_file():
+            bad.append(f"필수 파일 없음: {n}")
+    norm = sorted(src_dir.glob("policy_*_normalizer_processor.safetensors")) + \
+        sorted(src_dir.glob("policy_*_unnormalizer_processor.safetensors"))
+    if not norm:
+        bad.append("정규화 safetensors 가 없다")
+    for f in norm:
+        g = ref_dir / f.name
+        if not g.is_file():
+            bad.append(f"기준에 {f.name} 이 없다")
+            continue
+        with safe_open(str(f), "pt") as x, safe_open(str(g), "pt") as y:
+            if set(x.keys()) != set(y.keys()):
+                bad.append(f"{f.name}: 키가 기준과 다르다")
+                continue
+            for k in x.keys():
+                if not torch.allclose(x.get_tensor(k).double(), y.get_tensor(k).double(), rtol=1e-6, atol=1e-8):
+                    bad.append(f"{f.name}:{k} 가 기준(J18)과 다르다")
+    if not (Path(a.root) / a.run / "multi_manifest.json").is_file():
+        bad.append("multi_manifest.json 이 없다 (채점 도구가 플래그를 여기서 읽는다)")
     if bad:
         print("!! 변환 거부:\n  " + "\n  ".join(bad[:20]))
         return 1
+
+    # 학습 변화가 배포본(bf16)에 남았나 -- base 대비 값이 달라진 원소 비율을 그룹별로 (반올림 오차가 아니라 이것이 요점)
+    surv = {}
+    if Path(a.base).is_file():
+        with safe_open(a.base, "pt") as b:
+            bkeys = set(b.keys())
+            for k, c in out.items():
+                if k not in bkeys or "lm_head" in k:
+                    continue
+                bt = b.get_tensor(k)
+                if bt.shape != c.shape:
+                    continue
+                g = ("vision" if "vision_model" in k else "expert" if "lm_expert" in k
+                     else "vlm_text" if "text_model" in k else "other") + "/" + ref[k][1]
+                ch = (c != bt.to(c.dtype)).sum().item()
+                t = surv.setdefault(g, [0, 0]); t[0] += ch; t[1] += c.numel()
 
     dst_dir.mkdir(parents=True)
     for f in src_dir.iterdir():
@@ -91,7 +134,9 @@ def main() -> int:
         return 1
     n = {d: sum(1 for v in ref.values() if v[1] == d) for d in {v[1] for v in ref.values()}}
     print(f"OK 배포본 {dst_dir} — 텐서 {len(got)}개, dtype 배치 {n} (기준 J18 과 키·shape·dtype 동일). "
-          f"반올림 상대오차 최대 {worst[0]:.2e} ({worst[1]})")
+          f"반올림 상대오차 최대 {worst[0]:.2e} ({worst[1]}). 정규화 통계 = J18. "
+          f"base 대비 배포본에서 값이 바뀐 원소: " + (" · ".join(f"{g} {v[0] / max(v[1], 1) * 100:.1f}%" for g, v in sorted(surv.items()))
+                                                  or "base 없음 -- 미측정"))
     return 0
 
 

@@ -13,7 +13,11 @@
 #               find_unused_parameters=True 라 무해, 그대로 둔다)
 # 나머지는 J18(`launch_sv_gist30.sh`)과 같다: smolvla_base, all11_tr_nohot_gist30, 60K, decay 60K, 증강 끔, --mixed_precision=no, 시드 1000,
 #   유효 배치 32. GPU 는 4장(0·2·6·7, 0·2 는 다른 프로젝트 상주 2.2·11 GB)×8 이 기본. 메모리가 안 되면 NPROC=8 BATCH=4 GPUS=<8장>.
-# 사용: MIN_FREE_MIB=15000 scripts/launch_sv_gist30_fp32.sh <a|u> [smoke]
+# fp32 는 **학습 파라미터만** 올린다(동결 VLM 텍스트는 bf16 그대로 — J37a 가 J18 과 갱신 정밀도만 다르게). resume 은 lerobot 이
+#   bf16 모델에 체크포인트를 복사하며 반올림하므로 train_multi 가 fp32 원본을 다시 싣는다(로그 「fp32 원본 재적재 N」, codex 10/12).
+# 사용: MIN_FREE_MIB=15000 scripts/launch_sv_gist30_fp32.sh <a|u> [smoke|resume]
+#       smoke  = 60 step 저장 → 그 체크포인트에서 80 step 까지 재개(재적재 검사) → 산출물 삭제
+#       resume = checkpoints/last 에서 이어받기 (같은 플래그를 다시 준다 — argv 플래그는 train_config 에 안 남는다)
 set -e
 cd /home/kiro-ai/NAJY/trossen-ai-simulation
 mkdir -p /raid/kiro-ai/logs/smolvla /raid/kiro-ai/outputs/smolvla
@@ -21,7 +25,7 @@ V=${1:?변형 a 또는 u}; MODE=${2:-main}
 case $V in a) EXTRA_V="" ; NPAR=99880992; TAG=fp32 ;;
            u) EXTRA_V="--policy.train_expert_only=false --multi.vlm-lr=1e-5"; NPAR=316304352; TAG=fp32_unfreeze ;;
            *) echo "변형은 a|u"; exit 1;; esac
-case $MODE in main|smoke) ;; *) echo "둘째 인자는 smoke 또는 없음"; exit 1;; esac
+case $MODE in main|smoke|resume) ;; *) echo "둘째 인자는 smoke|resume 또는 없음"; exit 1;; esac
 MAN=all11_tr_nohot_gist30; SEED=1000; PORT=${PORT:-$([ $V = a ] && echo 30071 || echo 30072)}
 NPROC=${NPROC:-4}; BATCH=${BATCH:-8}
 GPUS=${GPUS:-GPU-3878af6f-5468-7888-1e35-3649eeffcbf8,GPU-d967908d-8c2e-f7eb-01f7-cc4e587eace8,GPU-b427b26c-f159-20e1-d4f3-ea9b9a3c51f2,GPU-6908d0d7-3b3e-1c20-4fc4-ef03458209fe}
@@ -36,8 +40,9 @@ COMMON="scripts/train_multi.py --multi.recycle-batches=2000 --multi.policy-fp32=
   --save_freq=$SAVE --steps=$STEPS --wandb.enable=false --batch_size=$BATCH $LOGF"
 OUT=/raid/kiro-ai/outputs/smolvla/$d; LOG=/raid/kiro-ai/logs/smolvla/$d.log
 [ -f configs/datasets/$MAN.json ] || { echo "매니페스트 없음: $MAN"; exit 1; }
-[ -e $OUT ] && { echo "이미 있음: $d"; exit 1; }
-[ -e $LOG ] && { echo "로그가 이미 있음: $d"; exit 1; }
+CK=$OUT/checkpoints/last/pretrained_model/train_config.json
+if [ $MODE = resume ]; then [ -f $CK ] || { echo "이어받을 체크포인트가 없다: $CK"; exit 1; }
+else [ -e $OUT ] && { echo "이미 있음: $d"; exit 1; }; [ -e $LOG ] && { echo "로그가 이미 있음: $d"; exit 1; }; fi
 ss -ltn 2>/dev/null | grep -q ":$PORT " && { echo "포트 $PORT 사용 중"; exit 1; }
 for u in ${GPUS//,/ }; do m=$(nvidia-smi --id=$u --query-gpu=memory.free --format=csv,noheader,nounits 2>/dev/null) \
   || { echo "GPU $u 를 읽지 못했다"; exit 1; }; [ "${m:-0}" -ge "${MIN_FREE_MIB:?MIN_FREE_MIB 를 줘라}" ] || { echo "GPU $u 남은 메모리 ${m} MiB < ${MIN_FREE_MIB}"; exit 1; }
@@ -48,16 +53,22 @@ SHA=$(git rev-parse --short HEAD)
 echo "=== launch($V $MODE) $(date -Is) git $SHA manifest configs/datasets/$MAN.json sha256 $(sha256sum configs/datasets/$MAN.json | cut -c1-16) nproc $NPROC batch $BATCH" >> $LOG
 RUN="uv run accelerate launch --multi_gpu --num_processes=$NPROC --mixed_precision=no --main_process_port=$PORT \
   $COMMON --multi.manifest=configs/datasets/$MAN.json --seed=$SEED --output_dir=$OUT"
+RUN_R="uv run accelerate launch --multi_gpu --num_processes=$NPROC --mixed_precision=no --main_process_port=$PORT \
+  $COMMON --multi.manifest=configs/datasets/$MAN.json --config_path=$CK --resume=true"
+[ $MODE = resume ] && RUN=$RUN_R
 check_log() {  # 역검증 — 값으로
   local f=0
   for k in "num_learnable_params=$NPAR" "Effective batch size: $BATCH x $NPROC = 32" "Weighted sampling active" "policy_fp32 active"; do
     grep -qE "$k" $LOG || { echo "!! 로그에 「$k」 가 없다"; f=1; }; done
+  if [ $MODE = resume ]; then tail -n +$START $LOG | grep -qE "fp32 원본 재적재 [1-9]" || { echo "!! resume 인데 fp32 원본 재적재가 0"; f=1; }
+  else grep -m1 "policy_fp32 active" $LOG | grep -q "재적재 0 텐서" || { echo "!! 새 시작인데 재적재가 0 이 아니다"; f=1; }; fi
   if [ $V = u ]; then grep -q "vlm_lr active" $LOG || { echo "!! vlm_lr active 줄이 없다"; f=1; }
   else grep -q "vlm_lr active" $LOG && { echo "!! a 변형인데 vlm_lr 이 켜졌다"; f=1; }; fi
   for k in "Missing key" "Unexpected key" "falling back to whole-dataset stats" "aggregation failed"; do
     grep -q "$k" $LOG && { echo "!! 로그에 「$k」 가 있다"; f=1; }; done
   return $f
 }
+START=$(( $(wc -l < $LOG) ))
 if [ $MODE = smoke ]; then
   PEAK=/raid/kiro-ai/logs/smolvla/$d.peak
   ( while true; do for u in ${GPUS//,/ }; do nvidia-smi --id=$u --query-gpu=memory.used --format=csv,noheader,nounits; done | sort -n | tail -1; sleep 2; done ) > $PEAK 2>/dev/null &
@@ -66,7 +77,14 @@ if [ $MODE = smoke ]; then
   kill $SP 2>/dev/null || true
   grep -E "step:|num_learnable_params|policy_fp32|vlm_lr|Effective batch" $LOG | tail -8 | cut -c1-220
   fail=0; check_log || fail=1; grep -q "step:60" $LOG || { echo "!! step:60 이 없다"; fail=1; }
+  # 재개 스모크: 60 step 체크포인트에서 80 step 까지 — fp32 원본 재적재가 실제로 일어나는지
+  START=$(( $(wc -l < $LOG) + 1 )); echo "=== resume-smoke $(date -Is)" >> $LOG
+  CUDA_VISIBLE_DEVICES=$GPUS HF_HUB_OFFLINE=1 ${RUN_R/--steps=60/--steps=80} >> $LOG 2>&1 || { echo "!! 재개 스모크 실패"; tail -5 $LOG; fail=1; }
+  tail -n +$START $LOG | grep -E "policy_fp32 active" | cut -c1-260
+  tail -n +$START $LOG | grep -qE "fp32 원본 재적재 [1-9]" || { echo "!! 재개에서 fp32 원본 재적재가 0"; fail=1; }
+  tail -n +$START $LOG | grep -q "step:80" || { echo "!! 재개 뒤 step:80 이 없다"; fail=1; }
   grep -qE "Traceback|out of memory" $LOG && { echo "!! Traceback/OOM"; fail=1; }
+  set -o pipefail
   echo "GPU 피크(장당 최대, MiB): $(sort -n $PEAK | tail -1) (상주 포함)   step 시간: $(grep 'step:' $LOG | tail -1 | grep -o 'updt_s:[0-9.]*')"
   # 저장 체크포인트의 dtype 배치 — 업로드 변환(sv_to_deploy_dtype.py)의 입력 확인
   HF_HUB_OFFLINE=1 uv run --no-sync python - "$OUT/checkpoints/000060/pretrained_model/model.safetensors" <<'PY' 2>&1 | grep -v -i warn

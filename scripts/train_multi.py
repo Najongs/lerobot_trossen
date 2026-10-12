@@ -718,15 +718,34 @@ def _install_policy_hooks(policy_fp32: bool, vlm_lr: float | None) -> None:
     def make_policy(*a, **kw):
         policy = orig_policy(*a, **kw)
         if policy_fp32:
-            before = collections.Counter()
+            # **학습 파라미터만** fp32 로 올린다 (codex 10/12). 동결 파라미터(J37a 의 VLM 텍스트)는 원래 dtype 그대로 --
+            # 그래야 J37a 가 J18 과 「갱신 정밀도만」 다르다. 혼합 dtype 은 smolvlm_with_expert 의 층별 명시 캐스트
+            # (hidden_states → q_proj.weight.dtype 등)가 처리한다.
+            moved, kept = collections.Counter(), collections.Counter()
             for prm in policy.parameters():
-                before[str(prm.dtype).replace("torch.", "")] += prm.numel()
-            policy.float()
-            after = {str(p.dtype) for p in policy.parameters()}
-            if after != {"torch.float32"}:
-                raise SystemExit(f"policy_fp32: float() 뒤에도 dtype 이 {after}")
-            logging.info(f"policy_fp32 active: 파라미터 dtype {dict(before)} → float32 "
-                         f"(학습 전용 -- 업로드 전 J18 과 같은 dtype 배치로 변환)")
+                if prm.requires_grad and prm.dtype != torch.float32:
+                    moved[str(prm.dtype).replace("torch.", "")] += prm.numel()
+                    prm.data = prm.data.float()
+                elif not prm.requires_grad:
+                    kept[str(prm.dtype).replace("torch.", "")] += prm.numel()
+            bad = {str(p.dtype) for p in policy.parameters() if p.requires_grad} - {"torch.float32"}
+            if bad:
+                raise SystemExit(f"policy_fp32: 학습 파라미터에 fp32 가 아닌 dtype 이 남았다 {bad}")
+            # resume 함정 (codex 10/12): lerobot from_pretrained 는 bf16 으로 만든 모델에 체크포인트를 **복사**한다 --
+            # fp32 로 저장한 우리 체크포인트가 그 순간 bf16 으로 반올림된다. 로컬 체크포인트에서 시작하면 fp32 원본을 다시 싣는다.
+            src = Path(str(getattr(getattr(policy, "config", None), "pretrained_path", "") or "")) / "model.safetensors"
+            reloaded = 0
+            if src.is_file():
+                from safetensors import safe_open
+                named = dict(policy.named_parameters())
+                with safe_open(str(src), "pt") as fh:
+                    for k in fh.keys():
+                        prm = named.get(k)
+                        if prm is not None and prm.requires_grad and fh.get_slice(k).get_dtype() == "F32":
+                            prm.data.copy_(fh.get_tensor(k).to(prm.device))
+                            reloaded += 1
+            logging.info(f"policy_fp32 active: 학습 파라미터 {dict(moved)} → float32, 동결 {dict(kept)} 그대로 · "
+                         f"fp32 원본 재적재 {reloaded} 텐서 ({src if src.is_file() else '허브 시작 -- 해당 없음'})")
         if vlm_lr is not None:
             vlm = getattr(getattr(getattr(policy, "model", None), "vlm_with_expert", None), "vlm", None)
             if vlm is None:
