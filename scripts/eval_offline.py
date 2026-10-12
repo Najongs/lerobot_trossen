@@ -184,7 +184,18 @@ def squeeze_obs_time(item: dict) -> dict:
     return out
 
 
+def _install_action_query_hook() -> None:
+    """SmolVLA ActionQuery(J38) 체크포인트를 읽을 때 쿼리를 붙인다 -- 없으면 lerobot strict=False 가 쿼리를 **조용히 버린** 채
+    채점한다. 쿼리 키가 없는 체크포인트(ACT·J18 등)에는 아무 일도 하지 않는다 (§94.50)."""
+    import importlib.util as _ilu
+    spec = _ilu.spec_from_file_location("smolvla_action_query", Path(__file__).with_name("smolvla_action_query.py"))
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.install_load_hook()
+
+
 def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
+    _install_action_query_hook()
     cfg = PreTrainedConfig.from_pretrained(checkpoint)
     cfg.device = device
     if num_steps is not None:

@@ -6,6 +6,8 @@
 #   텐서별 dtype 배치로 변환(scripts/sv_to_deploy_dtype.py)한다.
 # 변형:
 #   a  (J37a) = J18 + fp32. expert 만 학습 — 「고친 J18」, 실기 #12 와 짝.          기대 num_learnable_params=99880992
+#   q  (J38)  = J37a + ActionQuery 64 (`--multi.action-queries=64`, scripts/smolvla_action_query.py — VLA-Adapter ②, VLM 동결).
+#               기대 99942432 = J37a + 64×960. 로봇은 lerobot_trossen 플러그인의 같은 파일이 load hook 을 건다
 #   u  (J37)  = J37a + `--policy.train_expert_only=false`(VLM 텍스트 언프리즈, 마지막 층·norm·lm_head 는 lerobot 이 동결,
 #               비전은 동결 유지) + `--multi.vlm-lr=1e-5`(VLM 그룹만; expert 는 1e-4 그대로).   기대 316304352 (스모크 10/12 실측:
 #               rest 99,880,992 = J18 그대로 · vlm 216,423,360. lerobot 의 「마지막 층·norm 동결」 패턴 `text_model.model.layers.15.` 이
@@ -21,10 +23,11 @@
 set -e
 cd /home/kiro-ai/NAJY/trossen-ai-simulation
 mkdir -p /raid/kiro-ai/logs/smolvla /raid/kiro-ai/outputs/smolvla
-V=${1:?변형 a 또는 u}; MODE=${2:-main}
+V=${1:?변형 a·u·q}; MODE=${2:-main}
 case $V in a) EXTRA_V="" ; NPAR=99880992; TAG=fp32 ;;
            u) EXTRA_V="--policy.train_expert_only=false --multi.vlm-lr=1e-5"; NPAR=316304352; TAG=fp32_unfreeze ;;
-           *) echo "변형은 a|u"; exit 1;; esac
+           q) EXTRA_V="--multi.action-queries=64"; NPAR=99942432; TAG=fp32_aq64 ;;
+           *) echo "변형은 a|u|q"; exit 1;; esac
 case $MODE in main|smoke|resume) ;; *) echo "둘째 인자는 smoke|resume 또는 없음"; exit 1;; esac
 MAN=all11_tr_nohot_gist30; SEED=1000; PORT=${PORT:-$([ $V = a ] && echo 30071 || echo 30072)}
 NPROC=${NPROC:-4}; BATCH=${BATCH:-8}
@@ -62,6 +65,7 @@ check_log() {  # 역검증 — 값으로
     grep -qE "$k" $LOG || { echo "!! 로그에 「$k」 가 없다"; f=1; }; done
   if [ $MODE = resume ]; then tail -n +$START $LOG | grep -qE "fp32 원본 재적재 [1-9]" || { echo "!! resume 인데 fp32 원본 재적재가 0"; f=1; }
   else grep -m1 "policy_fp32 active" $LOG | grep -q "재적재 0 텐서" || { echo "!! 새 시작인데 재적재가 0 이 아니다"; f=1; }; fi
+  if [ $V = q ]; then grep -q "action_queries active: (64, 960)" $LOG || { echo "!! action_queries active (64, 960) 줄이 없다"; f=1; }; fi
   if [ $V = u ]; then grep -q "vlm_lr active" $LOG || { echo "!! vlm_lr active 줄이 없다"; f=1; }
   else grep -q "vlm_lr active" $LOG && { echo "!! a 변형인데 vlm_lr 이 켜졌다"; f=1; }; fi
   for k in "Missing key" "Unexpected key" "falling back to whole-dataset stats" "aggregation failed"; do

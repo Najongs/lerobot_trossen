@@ -231,6 +231,7 @@ Usage::
 
 import copy
 import glob
+import importlib.util
 import os
 import random
 import json
@@ -703,7 +704,7 @@ def _env_stage_meta(meta, k: int):
     return meta
 
 
-def _install_policy_hooks(policy_fp32: bool, vlm_lr: float | None) -> None:
+def _install_policy_hooks(policy_fp32: bool, vlm_lr: float | None, action_queries: int = 0) -> None:
     """``lerobot_train.make_policy``·``make_optimizer_and_scheduler`` 를 감싼다 (§94.49).
 
     ``make_dataset`` 을 감싸는 것과 같은 방식 -- lerobot_train 이 두 이름을 모듈 전역으로 부르므로
@@ -714,9 +715,26 @@ def _install_policy_hooks(policy_fp32: bool, vlm_lr: float | None) -> None:
     orig_policy = lerobot_train.make_policy
     orig_optim = lerobot_train.make_optimizer_and_scheduler
     want: dict = {}
+    aq = None
+    if action_queries:
+        # 훅은 정책 생성 **전에** -- resume(로컬 체크포인트에서 from_pretrained) 때 파일의 쿼리를 붙여 싣게
+        spec = importlib.util.spec_from_file_location("smolvla_action_query", Path(__file__).with_name("smolvla_action_query.py"))
+        aq = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(aq)
+        aq.install_load_hook()
 
     def make_policy(*a, **kw):
         policy = orig_policy(*a, **kw)
+        if aq is not None:
+            flow = getattr(policy, "model", None)
+            if flow is None or not hasattr(flow, "vlm_with_expert"):
+                raise SystemExit("--multi.action-queries 는 SmolVLA 에만 쓴다")
+            fresh = aq.attach(flow, action_queries)
+            prm = flow.action_queries
+            if not prm.requires_grad or prm.dtype != torch.float32:
+                raise SystemExit(f"action_queries 가 학습 fp32 파라미터가 아니다 ({prm.dtype}, grad={prm.requires_grad})")
+            logging.info(f"action_queries active: {tuple(prm.shape)} = {prm.numel():,} params "
+                         f"({'새로 붙임 -- 어휘 임베딩 초기값' if fresh else '체크포인트에서 실음'}), prefix 끝 새 attention 블록")
         if policy_fp32:
             # **학습 파라미터만** fp32 로 올린다 (codex 10/12). 동결 파라미터(J37a 의 VLM 텍스트)는 원래 dtype 그대로 --
             # 그래야 J37a 가 J18 과 「갱신 정밀도만」 다르다. 혼합 dtype 은 smolvlm_with_expert 의 층별 명시 캐스트
@@ -2150,6 +2168,10 @@ def main() -> None:
     vlm_lr = float(vlm_lr_raw) if vlm_lr_raw else None
     if vlm_lr is not None and not (math.isfinite(vlm_lr) and vlm_lr > 0):
         raise SystemExit(f"--multi.vlm-lr 는 유한한 양수여야 한다 (받은 값 {vlm_lr_raw!r})")
+    # §94.50 (J38) SmolVLA ActionQuery -- scripts/smolvla_action_query.py. 0 이면 꺼짐.
+    action_queries = int(_pop_arg("--multi.action-queries", "0"))
+    if action_queries < 0:
+        raise SystemExit(f"--multi.action-queries 는 0 이상 (받은 값 {action_queries})")
     entries = load_manifest(manifest_path)
 
     # draccus requires dataset.repo_id even though make_dataset is overridden below.
@@ -2214,8 +2236,8 @@ def main() -> None:
         return _orig_make_dataset(*a, **kw)
 
     lerobot_train.make_dataset = make_dataset
-    if policy_fp32 or vlm_lr is not None:
-        _install_policy_hooks(policy_fp32, vlm_lr)
+    if policy_fp32 or vlm_lr is not None or action_queries:
+        _install_policy_hooks(policy_fp32, vlm_lr, action_queries)
 
     # The wrapper carries two independent jobs: weighted sampling, and bounding how long a
     # worker lives. Either one alone is reason enough to install it -- recycling must not
