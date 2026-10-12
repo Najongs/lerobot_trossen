@@ -1810,3 +1810,4 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - 매니페스트 사본 2개(외부 root 0, `stats_by_weight` 27/15 항목). data_audit PASS: J36a 19,615 ep · **6,461,644** · J36-s2000 6,919 ep · **1,657,403**. 투입 직후 로그 역검증은 다음 절에.
 - 로그 역검증(둘 다 OK): `stats_by_weight active` 1줄(J36a task01 몫 .002→.064 · J36-s2000 .009→.081) · `Weighted sampling active` · TOTAL 19,615 ep 6,461,644 / 6,919 ep 1,657,403 · `num_learnable_params=51628944` · `falling back|aggregation failed` 0 · seed 1000 / 2000. step 200 loss 4.35 / step 400 loss 2.02.
 - 15K 체크포인트가 나오면 `unnormalizer action.std/mean` 을 위 정답표와 1e-4 로 맞춰 보고 적는다. 60K 끝 → 손 업로드 → 채점 4종(t02·04·05·08 떨림 포함) 자동.
+- **J36-s2000 15K 통계 확인 OK** (15:11 KST): `policy_postprocessor_step_0_unnormalizer_processor.safetensors` 의 `action.std` 가 정답표(gist30mv_sw)와 최대 차 **4.0e-5**, mean[1]·mean[3] 차 3.9e-5 (정답표 소수 4자리 반올림 안) — `stats_by_weight` 가 저장 통계까지 먹었다. 그리퍼 std[6] .0040·[13] .0031 (J14 .007·.008). J36a 15K(≈16:20 KST)도 같은 식으로.
