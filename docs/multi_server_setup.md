@@ -1820,3 +1820,11 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
    - `--use_policy_training_preset=false` 는 쓰지 마라 — ACT 백본 1e-5 그룹이 사라진다.
 3. **SmolVLA 를 sandia(3090)에서 돌릴 때**는 `--multi.policy-fp32=true --mixed_precision=bf16` — 학습 파라미터는 fp32 원본, 계산은 bf16 autocast(사용자 10/12 「가능하면 bf16」). bf16 가중치를 직접 갱신하면 갱신이 사라진다(§94.49). 지금 당장 sandia SmolVLA 런은 없다.
 4. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_cos_27D_60k_s2000`(업로드는 손으로) + 채점 4종 → 보드·실기 목록.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-12 10:50 UTC) — **J40 = GIST30 + 영상 드롭아웃 + 진행도** (사용자 10/12 「다음 빈 GPU 에 올려」) — J36a·J36-s2000 이 끝나 비는 4장: **J40 을 GPU 0·1**, J39-s2000 을 2·3
+배경: t01 을 닫은 것은 GIST 혼합(J14), t02 에서 유일하게 시연 속도·경계 튐 없이 움직인 것은 드롭아웃+진행도(B). **둘을 합친 런이 아직 없다**(J28·J32 는 진행도 없음). 실기 t02 에서 B·#2 와 짝.
+1. `git pull najongs main`(sim 5abb0dc 이상 — `motion_table` 이 손상 에피소드를 건너뛴다: GIST task4 ep1045 는 같은 프레임이 parquet 두 파일에 겹쳐 832 행 / 522 index, 매니페스트엔 없지만 진행도 라벨 표가 데이터셋 전체를 보다가 멈췄다).
+2. 매니페스트 `configs/datasets/all11_tr_hot_gist30_drop_prog.json`(= `all11_tr_hot_gist30_drop.json` 27항목 + `"progress": true`) root 치환 사본. `data_audit.py --manifest <사본> --chunk 100` → **TOTAL 19,587 ep · 6,454,110 프레임**(원본 6,461,644 − 무동작 28 ep 7,534) · ② action 17D(`progress`) PASS · `손상 에피소드 1개(행 겹침) -- [1045]` 경고 1줄(정상).
+3. **J40** `t38_all11_c100_gist30_drop_prog_60k_s1000` (GPU 0·1, 2장×16, 유효 32): J32 와 같은 ACT 레시피(c100, lr 3e-5, 60K, save 15K, 증강 끔), 시드 1000. **lr 스케줄 플래그는 넣지 않는다**(B·J28 과 짝을 맞춘다 — 스케줄은 J39 가 따로 가른다).
+   - 역검증: `num_learnable_params=51629969`(B 와 같음 — 진행도 +1,025) · TOTAL 19,587 ep 6,454,110 · `Weighted sampling active` · image_dropout all .3 줄 · `progress → action 17D` 줄 · `falling back|aggregation failed` 0.
+4. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_drop_prog_27D_60k_s1000`(업로드는 손으로) + 채점 4종 + **progress_check**(진행도 재현율·오검출 — B 80% / 0% 와 비교) → 보드·실기 목록.
