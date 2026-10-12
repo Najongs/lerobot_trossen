@@ -7301,3 +7301,21 @@ GIST 의 t03(「scan」)·t10 은 시연 팔 변위 ≤0.1 이라 비를 안 센
 - **lr 스케줄**: SmolVLA 는 warmup 1K + cosine(1e-4 → 2.5e-6, decay 60K; J18 실측 lr 36K 3.6e-5 · 48K 1.2e-5; J37 VLM 그룹은 1e-5 기준 같은 배수). **ACT 는 lerobot 기본값에 스케줄러가 없다**(`ACTConfig.get_scheduler_preset → None`) — **J14 포함 전 ACT 런이 lr 3e-5 고정**(J14 train_config `scheduler: None`, 로그 0~48K 내내 3.0e-05).
 - **J39 = J14 + cosine**: `train_multi.py --multi.lr-schedule=cosine:0.1` (sim 62ca7b8). `--use_policy_training_preset=false` 는 lerobot 이 `policy.parameters()` 로 옵티마이저를 만들어 **ACT 백본 1e-5 그룹이 사라지므로** 쓰지 않고, 정책 기본 옵티마이저는 그대로 둔 채 스케줄러만 cosine 배수(LambdaLR — 그룹별 기준 lr 에 같은 배수)로 바꾼다. warmup 0(J14 와 같은 출발), 60K 에 1.0 → 0.1 배(3e-5 → 3e-6, 백본 1e-5 → 1e-6). 40 step 시험: 두 그룹 감쇠(끝 3e-6·1e-6)·`num_learnable_params=51,628,944`(J14 와 같음)·`scheduler_state.json` 저장 확인. 런처 `scripts/launch_c100_gist30_cos.sh`(역검증에 `lr_schedule active` 줄). **배치: J37a 후처리 뒤 DGX1 1·3·4·5(체인, ≈10/13 01:00 UTC)**, sandia 는 J36a·J36-s2000 뒤 **J39-s2000**. 짝은 J14 s1000(실기 #2).
 - **VLA-Adapter**: J38 = J37a + ActionQuery 64 (§94.50) — 구현·시험·로봇 쪽 push 끝, J37 끝(≈23:00 UTC) 뒤 자동 투입. ①(층별 특징 주입)은 SmolVLA 에 이미 있고 ②(쿼리)를 더했다. 주입 게이트·Qwen 백본은 아님.
+
+### 94.52 J36(이동만 GIST + stats_by_weight) 60K 채점 — 우리 ho 조작은 오르지 않았고, GIST 이동 출발은 그대로 (10/12 10:15 UTC)
+public `kiroaiseoul/NAJY_act_all11_c100_gist30mv_sw_27D_60k_s1000`. 원자료 `/raid/kiro-ai/eval/{STARTCHUNK,STARTCHUNK_gistho,HOT_diag}_c100_gist30mv_sw_s1000_60k*.json`·`SMOOTH_J36_gist30mv_sw_s1000_t0{2,4,5,8}.json`. 짝 J14 s1000 60K.
+
+| 지표 | J36 mv+sw | J14 s1000 |
+|---|---|---|
+| 우리 ho 조작 8 | **7/8** — t11 .44(35%) · t08 .52(34%) · t05 .81(20%) · t02 .83 | 8/8 — t11 .55 · t08 .60 · t05 .99 · t02 .76 |
+| 우리 ho 이동 θ 예측/시연 | t01 +.33/.30 · **t03 −.25/−.11** · t10 −.33/−.05 | t01 +.31/.30 · t03 −.13/−.11 · t10 −.31/−.05 |
+| GIST ho 조작 8 | 2/8 (예상 — GIST 조작 단계 미학습) | 8/8 |
+| GIST ho 이동 θ | t01 +.17/.17 · t03 −.19/−.33 · t10 −.36/−.35 | t01 +.19/.17 · t03 −.20/−.33 · t10 −.34/−.35 |
+| 원핫/영상 ≥1 | 2/10 | 2/10 |
+| 떨림 w=3 t02 · t04 · t05 · t08 | 87 · 56 · 100 · 72 | 99 · — · 139 · — |
+
+읽기:
+- **사용자 가설(「조작은 GIST 를 안 섞는 게 낫다」)의 오프라인 쪽 증거는 없다** — 조작 단계를 우리 데이터만으로, 통계도 우리 쪽으로 돌렸는데 우리 ho 조작 비가 오르지 않았다(t08·t11·t05 조금 낮음; gist30 세 시드 t11 .58·.24 폭 안). 오프라인 「첫 청크 출발」 은 실기 t02 실패(저속·경계 튐)를 못 가르는 지표였으므로(§94.43·§94.46.1) **판정은 실기 #32 vs #2**.
+- **GIST 이동 출발은 유지** — GIST ho 이동 θ 세 단계가 J14 와 같다(이동 단계 GIST 는 그대로 섞었으므로 당연, 확인). 우리 ho t03 θ 과회전이 2.3× 로 J14(1.2×)보다 크다 — 통계 변경(θ std .184→.182 거의 같음)보다는 조작 GIST 를 뺀 전체 몫 변화 쪽 [추정]. 실기 t03 에서 볼 것.
+- 떨림 w=3 은 t05 139→100, t02 99→87 로 줄었다(J35 dq 와 비슷한 폭, 시드 폭 경계).
+- 통계만 바꾼 짝 J36a(sandia, ≈10/13 01:00 UTC)가 오면 「통계 효과」 와 「mv 효과」 를 가른다.
