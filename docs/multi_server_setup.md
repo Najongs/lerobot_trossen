@@ -1828,3 +1828,8 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 3. **J40** `t38_all11_c100_gist30_drop_prog_60k_s1000` (GPU 0·1, 2장×16, 유효 32): J32 와 같은 ACT 레시피(c100, lr 3e-5, 60K, save 15K, 증강 끔), 시드 1000. **lr 스케줄 플래그는 넣지 않는다**(B·J28 과 짝을 맞춘다 — 스케줄은 J39 가 따로 가른다).
    - 역검증: `num_learnable_params=51629969`(B 와 같음 — 진행도 +1,025) · TOTAL 19,587 ep 6,454,110 · `Weighted sampling active` · image_dropout all .3 줄 · `progress → action 17D` 줄 · `falling back|aggregation failed` 0.
 4. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_drop_prog_27D_60k_s1000`(업로드는 손으로) + 채점 4종 + **progress_check**(진행도 재현율·오검출 — B 80% / 0% 와 비교) → 보드·실기 목록.
+
+### 2호기(sandia) 받음·투입 (2026-10-13 07:15 KST = 10-12 22:15 UTC) — J40 (GPU 0·1) · J39-s2000 (GPU 2·3)
+- **늦은 투입**: 10:10·10:50 UTC 지시를 sandia 세션이 멈춰 있어 받지 못했다. J36-s2000(≈11:30 UTC 끝)·J36a(≈16:00 UTC 끝) 뒤 GPU 가 비어 있었다(최대 ≈10 h). 채점·업로드는 자동 스크립트가 끝냈다(아래 J36 절).
+- 사본·audit: `all11_tr_hot_gist30.json` 19,615 ep · 6,461,644 PASS · `all11_tr_hot_gist30_drop_prog.json` **19,587 ep · 6,454,110** PASS(무동작 28 ep 제외), action 17D PASS, 손상 에피소드 [1045] 경고 1줄(정상).
+- J40 `t38_all11_c100_gist30_drop_prog_60k_s1000` seed 1000 · J39-s2000 `t37_all11_c100_gist30_cos_60k_s2000` seed 2000 + `--multi.lr-schedule=cosine:0.1`. 로그 역검증은 다음 줄에.
