@@ -704,6 +704,45 @@ def _env_stage_meta(meta, k: int):
     return meta
 
 
+def _parse_lr_schedule(raw: str):
+    if not raw:
+        return None
+    parts = raw.split(":")
+    if parts[0] != "cosine" or len(parts) not in (2, 3):
+        raise SystemExit(f"--multi.lr-schedule 형식은 cosine:<최종 배수>[:<warmup>] (받은 값 {raw!r})")
+    try:
+        ratio = float(parts[1]); warmup = int(parts[2]) if len(parts) == 3 else 0
+    except ValueError:
+        raise SystemExit(f"--multi.lr-schedule 숫자를 못 읽었다 ({raw!r})") from None
+    if not (math.isfinite(ratio) and 0 < ratio <= 1) or warmup < 0:
+        raise SystemExit(f"--multi.lr-schedule: 0 < 최종 배수 ≤ 1, warmup ≥ 0 이어야 한다 ({raw!r})")
+    return ratio, warmup
+
+
+def _install_lr_schedule(ratio: float, warmup: int) -> None:
+    """``make_optimizer_and_scheduler`` 를 감싸 스케줄러를 cosine(배수 1 → ratio, ``cfg.steps`` 에 걸쳐)으로 바꾼다.
+
+    lerobot 의 ``CosineDecayWithWarmupSchedulerConfig`` 를 peak 1.0 · decay ``ratio`` 로 만들어 **배수**로 쓴다 -- LambdaLR 이
+    그룹마다 자기 기준 lr(ACT 3e-5 / 백본 1e-5)에 같은 배수를 곱한다. resume 하면 lerobot 이 스케줄러 state 를 싣는다
+    (같은 플래그를 다시 줘야 같은 람다가 된다 -- argv 플래그는 train_config 에 안 남는다).
+    """
+    from lerobot.optim.schedulers import CosineDecayWithWarmupSchedulerConfig
+    inner = lerobot_train.make_optimizer_and_scheduler
+
+    def make_optimizer_and_scheduler(cfg, policy):
+        opt, old = inner(cfg, policy)
+        steps = int(cfg.steps)
+        sched = CosineDecayWithWarmupSchedulerConfig(
+            num_warmup_steps=warmup, num_decay_steps=steps, peak_lr=1.0, decay_lr=ratio).build(opt, steps)
+        base = [g.get("initial_lr", g["lr"]) for g in opt.param_groups]
+        logging.info(f"lr_schedule active: cosine 배수 1.0 → {ratio:g} ({steps} step, warmup {warmup}) · "
+                     f"그룹 기준 lr {[f'{b:g}' for b in base]} → 끝 {[f'{b * ratio:g}' for b in base]} · "
+                     f"대체한 스케줄러 {type(old).__name__ if old is not None else '없음(정책 기본)'}")
+        return opt, sched
+
+    lerobot_train.make_optimizer_and_scheduler = make_optimizer_and_scheduler
+
+
 def _load_action_query_module():
     spec = importlib.util.spec_from_file_location("smolvla_action_query", Path(__file__).with_name("smolvla_action_query.py"))
     mod = importlib.util.module_from_spec(spec)
@@ -2190,6 +2229,10 @@ def main() -> None:
         raise SystemExit(f"--multi.vlm-lr 는 유한한 양수여야 한다 (받은 값 {vlm_lr_raw!r})")
     # §94.50 (J38) SmolVLA ActionQuery -- scripts/smolvla_action_query.py. 0 이면 꺼짐.
     action_queries = int(_pop_arg("--multi.action-queries", "0"))
+    # §94.51 (J39) lr 스케줄 -- 정책 기본 옵티마이저(ACT 는 백본 1e-5 그룹 포함)를 **그대로** 두고 스케줄러만 바꾼다.
+    # `--use_policy_training_preset=false` 는 lerobot 이 policy.parameters() 로 옵티마이저를 만들어 백본 그룹이 사라지므로 쓰지 않는다.
+    # 형식: cosine:<최종 배수>[:<warmup step>]  예) cosine:0.1  → 60K 에 걸쳐 기준 lr 의 1.0 → 0.1 배
+    lr_schedule = _parse_lr_schedule(_pop_arg("--multi.lr-schedule", ""))
     if action_queries < 0:
         raise SystemExit(f"--multi.action-queries 는 0 이상 (받은 값 {action_queries})")
     entries = load_manifest(manifest_path)
@@ -2261,6 +2304,8 @@ def main() -> None:
     _install_action_query_guard()
     if policy_fp32 or vlm_lr is not None or action_queries:
         _install_policy_hooks(policy_fp32, vlm_lr, action_queries)
+    if lr_schedule is not None:
+        _install_lr_schedule(*lr_schedule)  # 가장 바깥 -- 그룹 지정(vlm_lr) 뒤의 옵티마이저에 건다
 
     # The wrapper carries two independent jobs: weighted sampling, and bounding how long a
     # worker lives. Either one alone is reason enough to install it -- recycling must not
