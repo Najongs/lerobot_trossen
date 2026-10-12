@@ -118,6 +118,14 @@ def lang_tasks(ckpt, stage_repos: dict[int, str] | None = None) -> list[str]:
     if any(not t for t in tasks):
         raise SystemExit(f"multi_manifest.json 에 task 문자열이 빈 항목이 있다: {tasks}")
     if stage_repos is not None:
+        k = len(stage_repos)
+        if len(tasks) > k:
+            # 혼합 매니페스트(우리 K 단계 + GIST 등 추가 항목): 앞 K 항목이 단계 순서이고(아래 접두사 대조),
+            # 추가 항목은 **그 K 문장 중 하나를 그대로** 써야 한다 -- 학습이 본 지시문 집합이 K 개라는 뜻 (J18·J37, 10/12)
+            extra = sorted({t for t in tasks[k:] if t not in tasks[:k]})
+            if extra:
+                raise SystemExit(f"매니페스트 뒤쪽 항목에 단계 지시문이 아닌 문장이 있다 -- 단계당 지시문 하나로 못 줄인다: {extra[:3]}")
+            man, tasks = man[:k], tasks[:k]
         if len(tasks) != len(stage_repos):
             raise SystemExit(f"학습 매니페스트 지시문 {len(tasks)}개 ≠ 홀드아웃 단계 {len(stage_repos)}개")
         pre_ = lambda rid: rid.split("/")[-1].split("_")[0]  # noqa: E731  'task06_...' → 'task06'
