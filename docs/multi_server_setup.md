@@ -1808,3 +1808,5 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 
 ### 2호기(sandia) 받음·투입 (2026-10-12 13:25 KST = 04:25 UTC) — J36a `t35_all11_c100_gist30_sw_60k_s1000` (GPU 0·1) · J36-s2000 `t36_all11_c100_gist30mv_sw_60k_s2000` (GPU 2·3)
 - 매니페스트 사본 2개(외부 root 0, `stats_by_weight` 27/15 항목). data_audit PASS: J36a 19,615 ep · **6,461,644** · J36-s2000 6,919 ep · **1,657,403**. 투입 직후 로그 역검증은 다음 절에.
+- 로그 역검증(둘 다 OK): `stats_by_weight active` 1줄(J36a task01 몫 .002→.064 · J36-s2000 .009→.081) · `Weighted sampling active` · TOTAL 19,615 ep 6,461,644 / 6,919 ep 1,657,403 · `num_learnable_params=51628944` · `falling back|aggregation failed` 0 · seed 1000 / 2000. step 200 loss 4.35 / step 400 loss 2.02.
+- 15K 체크포인트가 나오면 `unnormalizer action.std/mean` 을 위 정답표와 1e-4 로 맞춰 보고 적는다. 60K 끝 → 손 업로드 → 채점 4종(t02·04·05·08 떨림 포함) 자동.
