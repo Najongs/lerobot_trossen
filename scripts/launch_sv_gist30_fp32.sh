@@ -65,7 +65,11 @@ check_log() {  # 역검증 — 값으로
     grep -qE "$k" $LOG || { echo "!! 로그에 「$k」 가 없다"; f=1; }; done
   if [ $MODE = resume ]; then tail -n +$START $LOG | grep -qE "fp32 원본 재적재 [1-9]" || { echo "!! resume 인데 fp32 원본 재적재가 0"; f=1; }
   else grep -m1 "policy_fp32 active" $LOG | grep -q "재적재 0 텐서" || { echo "!! 새 시작인데 재적재가 0 이 아니다"; f=1; }; fi
-  if [ $V = q ]; then grep -q "action_queries active: (64, 960)" $LOG || { echo "!! action_queries active (64, 960) 줄이 없다"; f=1; }; fi
+  if [ $V = q ]; then  # 현재 구간만 본다 -- resume 에서 이전 구간 줄로 통과하지 않게 (codex 10/12)
+    want=$([ $MODE = resume ] && echo "체크포인트에서 실음" || echo "새로 붙임")
+    tail -n +$START $LOG | grep "action_queries active: (64, 960)" | grep -q "$want" || { echo "!! 이번 구간에 action_queries (64, 960) $want 줄이 없다"; f=1; }
+    [ $MODE = resume ] && { tail -n +$START $LOG | grep -q "action_query verify OK: 64" || { echo "!! resume 인데 verify OK 줄이 없다"; f=1; }; }
+  fi
   if [ $V = u ]; then grep -q "vlm_lr active" $LOG || { echo "!! vlm_lr active 줄이 없다"; f=1; }
   else grep -q "vlm_lr active" $LOG && { echo "!! a 변형인데 vlm_lr 이 켜졌다"; f=1; }; fi
   for k in "Missing key" "Unexpected key" "falling back to whole-dataset stats" "aggregation failed"; do
@@ -87,6 +91,8 @@ if [ $MODE = smoke ]; then
   tail -n +$START $LOG | grep -E "policy_fp32 active" | cut -c1-260
   tail -n +$START $LOG | grep -qE "fp32 원본 재적재 [1-9]" || { echo "!! 재개에서 fp32 원본 재적재가 0"; fail=1; }
   tail -n +$START $LOG | grep -q "step:80" || { echo "!! 재개 뒤 step:80 이 없다"; fail=1; }
+  if [ $V = q ]; then tail -n +$START $LOG | grep -q "action_queries active: (64, 960).*체크포인트에서 실음" && tail -n +$START $LOG | grep -q "action_query verify OK: 64" \
+    || { echo "!! 재개에서 쿼리가 체크포인트에서 실리지 않았다"; fail=1; }; fi
   grep -qE "Traceback|out of memory" $LOG && { echo "!! Traceback/OOM"; fail=1; }
   set -o pipefail
   echo "GPU 피크(장당 최대, MiB): $(sort -n $PEAK | tail -1) (상주 포함)   step 시간: $(grep 'step:' $LOG | tail -1 | grep -o 'updt_s:[0-9.]*')"

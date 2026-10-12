@@ -125,6 +125,12 @@ def lang_tasks(ckpt, stage_repos: dict[int, str] | None = None) -> list[str]:
             extra = sorted({t for t in tasks[k:] if t not in tasks[:k]})
             if extra:
                 raise SystemExit(f"매니페스트 뒤쪽 항목에 단계 지시문이 아닌 문장이 있다 -- 단계당 지시문 하나로 못 줄인다: {extra[:3]}")
+            # 뒤 항목의 단계 번호(repo/root 의 taskN)와 그 문장의 단계가 같은가 -- 라벨이 엇갈린 혼합을 잡는다 (codex 10/12)
+            import re as _re
+            for e, t in zip(man[k:], tasks[k:], strict=True):
+                m = _re.search(r"task0*(\d+)", str(e.get("root") or e.get("repo_id") or ""))
+                if m and tasks.index(t) + 1 != int(m.group(1)):
+                    raise SystemExit(f"{e.get('repo_id')}: task{m.group(1)} 항목에 단계 {tasks.index(t) + 1} 의 지시문이 붙어 있다")
             man, tasks = man[:k], tasks[:k]
         if len(tasks) != len(stage_repos):
             raise SystemExit(f"학습 매니페스트 지시문 {len(tasks)}개 ≠ 홀드아웃 단계 {len(stage_repos)}개")
@@ -189,7 +195,7 @@ def squeeze_obs_time(item: dict) -> dict:
     return out
 
 
-def _install_action_query_hook() -> None:
+def _install_action_query_hook():
     """SmolVLA ActionQuery(J38) 체크포인트를 읽을 때 쿼리를 붙인다 -- 없으면 lerobot strict=False 가 쿼리를 **조용히 버린** 채
     채점한다. 쿼리 키가 없는 체크포인트(ACT·J18 등)에는 아무 일도 하지 않는다 (§94.50)."""
     import importlib.util as _ilu
@@ -197,10 +203,11 @@ def _install_action_query_hook() -> None:
     mod = _ilu.module_from_spec(spec)
     spec.loader.exec_module(mod)
     mod.install_load_hook()
+    return mod
 
 
 def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
-    _install_action_query_hook()
+    aq = _install_action_query_hook()
     cfg = PreTrainedConfig.from_pretrained(checkpoint)
     cfg.device = device
     if num_steps is not None:
@@ -208,6 +215,7 @@ def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
         # 같은 조작이라, 여기서 잰 정확도 손실이 거기서 사는 지연 감소의 대가다.
         cfg.num_steps = num_steps
     policy = get_policy_class(cfg.type).from_pretrained(checkpoint, config=cfg)
+    aq.verify(policy, checkpoint)  # 파일에 쿼리가 있는데 안 실렸으면 여기서 멈춘다 (§94.50)
     policy.to(device).eval()
     preprocessor, postprocessor = make_pre_post_processors(cfg, pretrained_path=checkpoint)
     return cfg, policy, preprocessor, postprocessor

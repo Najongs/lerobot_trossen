@@ -54,8 +54,13 @@ def main() -> int:
     bad = []
     # J38 의 ActionQuery 는 J18 에 없는 키다 -- 그 키만 F32 로 허용한다 (로봇 플러그인 load hook 이 이 키로 쿼리를 붙인다, §94.50)
     extra_ok = {"model.action_queries"}
+    emb_w = next((shape[1] for k, (shape, _) in ref.items() if k.endswith("text_model.embed_tokens.weight")), None)
     for k in extra_ok & (set(src) - set(ref)):
-        ref[k] = (tuple(src[k].shape), "F32")
+        t = src[k]
+        if t.ndim != 2 or t.shape[0] <= 0 or emb_w is None or t.shape[1] != emb_w:
+            bad.append(f"{k}: 모양 {tuple(t.shape)} -- (N>0, 임베딩 폭 {emb_w}) 이어야 한다")
+            continue
+        ref[k] = (tuple(t.shape), "F32")
     if set(src) != set(ref):
         bad.append(f"키 차이: 원본에만 {sorted(set(src) - set(ref))[:5]} · 기준에만 {sorted(set(ref) - set(src))[:5]}")
     to = {"BF16": torch.bfloat16, "F32": torch.float32, "F16": torch.float16}

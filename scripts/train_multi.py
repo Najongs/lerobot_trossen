@@ -704,6 +704,32 @@ def _env_stage_meta(meta, k: int):
     return meta
 
 
+def _load_action_query_module():
+    spec = importlib.util.spec_from_file_location("smolvla_action_query", Path(__file__).with_name("smolvla_action_query.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _install_action_query_guard() -> None:
+    """load hook + make_policy 뒤 verify (pretrained_path 가 있을 때). ``_install_policy_hooks`` 보다 **먼저** 건다 -- 그래야
+    이 래퍼가 안쪽이 되어 「새로 붙이기」 전에 체크포인트 대비 확인을 한다."""
+    aq = _load_action_query_module()
+    aq.install_load_hook()
+    orig = lerobot_train.make_policy
+
+    def make_policy(*a, **kw):
+        policy = orig(*a, **kw)
+        src = getattr(getattr(policy, "config", None), "pretrained_path", None)
+        if src:
+            n = aq.verify(policy, src)
+            if n:
+                logging.info(f"action_query verify OK: {n} 쿼리가 체크포인트({src})와 같다")
+        return policy
+
+    lerobot_train.make_policy = make_policy
+
+
 def _install_policy_hooks(policy_fp32: bool, vlm_lr: float | None, action_queries: int = 0) -> None:
     """``lerobot_train.make_policy``·``make_optimizer_and_scheduler`` 를 감싼다 (§94.49).
 
@@ -715,13 +741,7 @@ def _install_policy_hooks(policy_fp32: bool, vlm_lr: float | None, action_querie
     orig_policy = lerobot_train.make_policy
     orig_optim = lerobot_train.make_optimizer_and_scheduler
     want: dict = {}
-    aq = None
-    if action_queries:
-        # 훅은 정책 생성 **전에** -- resume(로컬 체크포인트에서 from_pretrained) 때 파일의 쿼리를 붙여 싣게
-        spec = importlib.util.spec_from_file_location("smolvla_action_query", Path(__file__).with_name("smolvla_action_query.py"))
-        aq = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(aq)
-        aq.install_load_hook()
+    aq = _load_action_query_module() if action_queries else None  # 훅·verify 는 _install_action_query_guard 가 이미 걸었다
 
     def make_policy(*a, **kw):
         policy = orig_policy(*a, **kw)
@@ -2236,6 +2256,9 @@ def main() -> None:
         return _orig_make_dataset(*a, **kw)
 
     lerobot_train.make_dataset = make_dataset
+    # ActionQuery 안전망은 플래그와 무관하게 늘 건다 -- 플래그 없이 J38 체크포인트를 resume 해도 쿼리가 실리고(훅),
+    # 실리지 않았으면 멈춘다(verify). 쿼리 키가 없는 체크포인트에는 무동작 (codex 10/12, §94.50).
+    _install_action_query_guard()
     if policy_fp32 or vlm_lr is not None or action_queries:
         _install_policy_hooks(policy_fp32, vlm_lr, action_queries)
 

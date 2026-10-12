@@ -11,6 +11,10 @@
 활성 신호는 **가중치 파일 자체**다: ``model.action_queries`` 키가 있으면 ``install_load_hook`` 이 로드 직전에 붙인다. lerobot 의
 ``from_pretrained`` 는 ``strict=False`` 라 이 훅 없이 읽으면 쿼리가 **조용히 버려진** 채 돈다 -- 그래서 로봇 플러그인이 import 때 훅을 건다.
 이 파일은 torch·lerobot 외에는 import 하지 않는다(로봇 SDK 무관). **lerobot_trossen 의 같은 이름 파일과 바이트 동일해야 한다.**
+
+**훅은 안전망이 아니다 -- ``verify`` 가 안전망이다** (codex 10/12): spawn 워커(``record_ensemble.py``)처럼 플러그인을 안 거치는 로드
+경로가 있다. 그래서 쿼리가 실릴 수 있는 로드 지점마다 로드 **뒤에** ``verify(policy, 체크포인트)`` 를 불러, 파일에 쿼리 키가 있는데
+모델에 쿼리가 없거나 값이 다르면 예외로 멈춘다.
 """
 import math
 import types
@@ -39,10 +43,10 @@ def attach(flow, n: int) -> bool:
     idx = torch.randint(0, emb.shape[0], (n,), generator=g)
     init = emb.detach().float().cpu()[idx] * math.sqrt(h)
     flow.action_queries = nn.Parameter(init.to(emb.device))  # fp32 -- 학습 파라미터
-    orig = flow.embed_prefix
 
+    # 원본은 **클래스 함수**로 부른다 -- 인스턴스의 bound method 를 클로저로 잡으면 deepcopy 한 사본이 원본 인스턴스를 계속 쓴다
     def embed_prefix(self, *args, **kwargs):
-        embs, pad_masks, att_masks = orig(*args, **kwargs)
+        embs, pad_masks, att_masks = type(self).embed_prefix(self, *args, **kwargs)
         b = embs.shape[0]
         q = self.action_queries.to(device=embs.device, dtype=embs.dtype)[None].expand(b, -1, -1)
         qa = torch.zeros(b, q.shape[1], dtype=att_masks.dtype, device=att_masks.device)
@@ -63,7 +67,7 @@ def install_load_hook(policy_base=None) -> None:
         return
     orig = policy_base._load_as_safetensor.__func__
 
-    def _load_as_safetensor(cls, model, model_file, map_location, strict):
+    def _load_as_safetensor(cls, model, model_file, *args, **kwargs):
         from safetensors import safe_open
         with safe_open(str(model_file), "pt") as f:
             if KEY in f.keys():
@@ -73,7 +77,41 @@ def install_load_hook(policy_base=None) -> None:
                     raise RuntimeError(f"{model_file}: {KEY} 가 있는데 SmolVLA 모델이 아니다 ({type(model).__name__})")
                 attach(flow, n)
                 print(f"[action_query] {KEY} ({n}) 를 붙여 싣는다 -- {model_file}")
-        return orig(cls, model, model_file, map_location, strict)
+                out = orig(cls, model, model_file, *args, **kwargs)
+                verify(out, model_file)  # 실린 값이 파일과 같은가 -- 로드 뒤 바로
+                return out
+        return orig(cls, model, model_file, *args, **kwargs)
 
     policy_base._load_as_safetensor = classmethod(_load_as_safetensor)
     policy_base._action_query_hooked = True
+
+
+def _model_file(checkpoint) -> str:
+    from pathlib import Path
+    p = Path(str(checkpoint))
+    if p.is_file():
+        return str(p)
+    if (p / "model.safetensors").is_file():
+        return str(p / "model.safetensors")
+    from huggingface_hub import hf_hub_download  # 허브 id -- from_pretrained 가 이미 받아 둔 캐시를 가리킨다
+    return hf_hub_download(repo_id=str(checkpoint), filename="model.safetensors")
+
+
+def verify(policy, checkpoint) -> int:
+    """로드 **뒤** 확인: 파일의 쿼리 유무·값 == 모델. 어긋나면 RuntimeError. 쿼리 수(없으면 0)를 돌려준다."""
+    from safetensors import safe_open
+    f = _model_file(checkpoint)
+    with safe_open(f, "pt") as fh:
+        want = fh.get_tensor(KEY) if KEY in fh.keys() else None
+    flow = getattr(policy, "model", None)
+    got = getattr(flow, "action_queries", None) if flow is not None else None
+    if want is None and got is None:
+        return 0
+    if want is None:
+        raise RuntimeError(f"[action_query] 모델에 쿼리가 있는데 {f} 에는 {KEY} 가 없다")
+    if got is None:
+        raise RuntimeError(f"[action_query] {f} 에 {KEY} {tuple(want.shape)} 가 있는데 모델에 안 실렸다 -- "
+                           f"load hook 이 이 프로세스에 없다. 쿼리 없이 돌리지 마라")
+    if tuple(got.shape) != tuple(want.shape) or not torch.equal(got.detach().float().cpu(), want.float()):
+        raise RuntimeError(f"[action_query] 실린 쿼리가 {f} 의 값과 다르다")
+    return int(want.shape[0])

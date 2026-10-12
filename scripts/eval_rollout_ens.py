@@ -63,12 +63,14 @@ def load_with_ensemble(checkpoint: str, device: str, coeff: float | None):
     coeff 를 주면 n_action_steps 를 1 로 낮춰야 한다 -- ACT 설정이 그 조합만 허용한다
     (configuration_act.py:148). 모델 가중치는 그대로이고 실행 방식만 바뀐다.
     """
+    aq = _eo._install_action_query_hook()  # SmolVLA ActionQuery 체크포인트가 들어오면 쿼리를 싣고 확인한다 (§94.50)
     cfg = PreTrainedConfig.from_pretrained(checkpoint)
     cfg.device = device
     if coeff is not None:
         cfg.n_action_steps = 1
         cfg.temporal_ensemble_coeff = coeff
     policy = get_policy_class(cfg.type).from_pretrained(checkpoint, config=cfg)
+    aq.verify(policy, checkpoint)
     policy.to(device).eval()
     pre, post = make_pre_post_processors(cfg, pretrained_path=checkpoint)
     return cfg, policy, pre, post
