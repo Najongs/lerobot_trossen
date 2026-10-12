@@ -7240,3 +7240,20 @@ GIST 의 t03(「scan」)·t10 은 시연 팔 변위 ≤0.1 이라 비를 안 센
 | **J38** SmolVLA + ActionQuery | sandia(bf16) 또는 DGX1 | VLA-Adapter(2509.09372) 의 ②: VLM prefix 에 학습 토큰 N=64 삽입 → expert cross-attn KV 에 포함, 주입 게이트 tanh(g). ①(층별 raw cross-attn)은 SmolVLA 에 이미 있음. 60K 전 우리 ho 오프라인 검증 필수 | 설계만 |
 
 근거: SmolVLA 논문(2506.01844) 어블레이션은 전부 VLM 동결; VLA-Adapter Table 3(LIBERO, 그쪽 수치) 동결 SmolVLA 77.0 · 동결 VLA-Adapter 86.4 · 전체 학습 95.0. 모두 새 레시피 → 각각 data_audit·/preflight·codex 뒤 띄운다. 실기 비교 짝: J36↔J14(#2), J37·J38↔J18(#12).
+
+#### 94.48.1 `stats_by_weight` 구현·검증과 J36 투입 (10/12 04:30 UTC, sim `2cd1f5c`)
+- 구현: 매니페스트 플래그(전 항목 `true`). `_build_meta` 가 데이터셋별 통계의 **모든 키**(영상 포함 — ACT 는 VISUAL 도 MEAN_STD) `count` 를 `(w_i/Σw)·num_frames` 로 바꾼 뒤 기존 `aggregate_stats`. 거부: 일부 항목만·비 bool · 가중 샘플링이 아님(`main()` 의 use_weights 와 같은 식) · weight 비유한/≤0 · `trim_idle`/`boundary_hold` 동반(샘플 프레임 집합 ≠ 통계 프레임 집합). 플래그 없으면 불변.
+- 검증: (1) 독립 스크립트(데이터셋별 통계를 `_build_meta` 에서 가로채 다시 합침) — 현행 프레임 가중 복제가 J14 저장 normalizer 와 **1e-8**, 몫 가중 기대값과 실제 build 가 두 매니페스트에서 **1e-16** (2) data_audit 통과 (3) 채점 도구는 전부 체크포인트 processor 통계(`eval_offline.load_policy` → `make_pre_post_processors(pretrained_path)`) — 하류 변경 불필요.
+
+| action std | J14 (프레임 가중) | gist30 + sw (J36a) | gist30mv + sw (J36) | 우리만 |
+|---|---|---|---|---|
+| 왼팔 j1 | .643 | .539 | .471 | .419 |
+| 왼팔 j3 | .452 | .453 | .416 | .396 |
+| 왼 그리퍼 | .0070 | .0051 | .0040 | .0040 |
+| 오른 그리퍼 | .0080 | .0055 | .0031 | .0030 |
+| θ | .184 | .167 | .182 | .137 |
+
+  읽기: gist30 전체에선 몫 가중으로 바꿔도 혼합 분산(평균 차이 항) 때문에 그리퍼 std 가 우리 값까지 안 내려온다(손실 가중 ×0.57 → ×0.73~0.78). mv 는 거의 우리 통계로 돌아온다. 그래서 J36a(통계만)·J36(통계+mv) 로 인자를 가른다.
+- codex(diff, 10/12) 처리: 수용 — 런 전 커밋(SHA 기록), trim/hold 조합 거부, weight isfinite, 로그 문구 「옛 count 몫 → 기대 샘플 몫」 · 보류(후속) — resume 시 `multi_manifest.json` 과 통계 플래그 대조 가드(런처가 출력 디렉터리 존재 시 거부해 이번엔 무관), `use_weights` 판정식 단일 함수화, 저장 normalizer 의 float `count` 외부 소비자(레포 안엔 없음) · 기각 — `drop_n_last_frames` 정책의 샘플러 우회(diffusion 전용, ACT 에 없음), 분위값 가중평균(ACT 는 MEAN_STD 만 씀).
+- 투입: J36 `exp_all11_c100_gist30mv_sw_s1000` DGX1 1·3·4·5, 04:14 UTC, 로그 역검증 OK(6,919 ep · 1,657,403 · 51,628,944 · 8×4=32 · `stats_by_weight active` 데이터셋별 몫 0.009→0.081 등). sandia 지시: J36a(gist30_sw s1000)·J36-s2000(mv_sw s2000), 기대 통계 정답표 포함.
+- **예상(미리 박아 둔다)**: mv 런은 GIST 조작 단계를 학습하지 않으므로 GIST ho 조작 8 이 떨어지는 것이 정상. mv 를 가르는 열은 우리 ho 조작 8·이동 θ(GIST ho t01·03·10). 판정은 실기(#2 J14 와 번갈아).

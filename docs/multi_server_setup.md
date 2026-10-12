@@ -1787,3 +1787,21 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - cond_diag 원핫/영상 ≥1 **5/10** (t02→03 · t06→07 · t09→10 · t10→11 + t02 경계) — 냉장고 묶음(t07→08 .26 · t08→09 .12)은 카메라가 정함.
 - 떨림 (원본/w=3/w=5): t02 344/86/51 · t05 318/89/52 — M1 폭 안.
 - **sandia GPU 4장 비었음.** 다음은 1호기 J36 s2000 지시(코드·매니페스트 뒤) — 받으면 투입.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-12 04:30 UTC) — J36a·J36-s2000, 정규화 통계 플래그 `stats_by_weight` (사용자 10/12 「순차적으로 다 진행, 2호기도 활용」)
+배경(sim §94.48): 지금까지의 정규화 통계는 **프레임 수 가중**이라 gist30 에서 우리 11셋 몫이 샘플링 70% 인데 통계에선 7.8% 다(GIST 분포 통계 → 우리 그리퍼 std .004 가 .007 로 잡혀 그리퍼 L1 손실 가중 ×0.57). 새 매니페스트 플래그 `stats_by_weight: true` 는 데이터셋별 통계 count 를 샘플링 몫(w_i/Σw)×총 프레임으로 바꿔 합친다. 1호기 J36 = **mv(GIST 는 이동 단계 t01·t03·t10 만) + 이 플래그**(04:14 UTC 투입, DGX1 1·3·4·5). sandia 는 두 요인을 가르는 짝과 둘째 시드를 맡는다:
+
+| 런 | GPU | 매니페스트(root 치환 사본) | 시드 | 무엇을 가르나 |
+|---|---|---|---|---|
+| **J36a** `t35_all11_c100_gist30_sw_60k_s1000` | 0·1 (2장×16) | `all11_tr_hot_gist30_sw.json` (gist30 전체 27항목 + 플래그) | 1000 | J14 와 **통계만** 다름 → 통계 효과 단독 |
+| **J36-s2000** `t36_all11_c100_gist30mv_sw_60k_s2000` | 2·3 (2장×16) | `all11_tr_hot_gist30mv_sw.json` (15항목) | 2000 | J36 의 시드 짝 |
+
+1. `git pull najongs main`(sim `2cd1f5c` 이상 — `scripts/train_multi.py` 에 `_check_stats_by_weight` 가 있어야 한다). 매니페스트 두 개를 레포 밖 사본으로 root 치환(J32·J33 때와 같은 sed).
+2. `data_audit.py --manifest <사본> --chunk 100` — J36a `--expect-frames 6461644`(19,615 ep), J36-s2000 `--expect-frames 1657403`(6,919 ep). 전부 통과여야 한다.
+3. **기대 통계(정답표)** — 1호기가 독립 계산과 build 결과로 1e-16 일치 확인한 값. 15K 체크포인트의 `policy_postprocessor_step_0_unnormalizer_processor.safetensors` 의 `action.mean/std` 가 이것과 1e-4 안이어야 「먹었다」:
+   - J36a (gist30_sw) std: `[.2914 .5386 .4181 .4531 .5031 .2870 .0051 .3950 .5306 .3979 .4799 .4606 .2818 .0055 .1020 .1667]`, mean[1]=1.4440 · mean[3]=.7090
+   - J36-s2000 (gist30mv_sw) std: `[.2899 .4710 .3869 .4158 .5190 .2920 .0040 .3999 .4847 .3716 .4238 .4684 .2829 .0031 .1114 .1819]`, mean[1]=1.5208 · mean[3]=.7950
+   - 비교: J14(플래그 없음) std[1]=.643 · std[6]=.007 · std[13]=.008
+4. 레시피는 J32·J33 과 같게(c100, lr 3e-5, 60K, save 15K, 증강 끔, 유효 배치 32). 로그 역검증: `stats_by_weight active` 줄 · `Weighted sampling active` · `TOTAL` ep/프레임이 2번과 같음 · `num_learnable_params=51628944` · `falling back|aggregation failed` 0.
+5. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_sw_27D_60k_s1000` · `…_c100_gist30mv_sw_27D_60k_s2000` (**업로드는 손으로** — J32·J33 의 `HF_HOME` 토큰 문제), 채점 4종(우리 ho·GIST ho start_chunk · cond_diag both · chunk_smooth t02·04·05·08) → 보드 결과 표·실기 목록.
+6. **예상(손상으로 읽지 말 것)**: mv 런은 GIST 조작 단계를 학습하지 않으므로 **GIST ho 조작 8 이 떨어지는 것이 정상**이다. mv 를 가르는 열은 **우리 ho 조작 8** 과 **이동 θ(GIST ho t01·03·10)** 다.
