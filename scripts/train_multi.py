@@ -2293,7 +2293,7 @@ def main() -> None:
             # lerobot 은 output_dir 을 **첫 체크포인트 저장 때** 만든다. 우리가 미리 만들면
             # "already exists and resume is False" 로 학습이 죽는다(실제로 겪었다).
             # 그래서 생기기를 기다렸다가 쓴다. 상한 4시간, 30초 간격.
-            for _ in range(480):
+            for _ in range(1440):
                 try:
                     if d.exists():
                         (d / "multi_manifest.json").write_text(payload, encoding="utf-8")
