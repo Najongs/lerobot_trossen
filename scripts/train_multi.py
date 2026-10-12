@@ -377,9 +377,11 @@ class MotionTable(dict):
     ``t_on_abs``/``t_last_abs`` 는 ``from + 상대 index`` 다.
     """
 
-    def __init__(self, *args, dropped=None, **kwargs):
+    def __init__(self, *args, dropped=None, corrupt=None, **kwargs):
         super().__init__(*args, **kwargs)
         self.dropped: list[int] = list(dropped or [])
+        # 행이 겹쳐 녹화된 손상 에피소드 {ep: 사유} -- 표에서 빠진다. 매니페스트가 고르면 생성자가 멈춘다 (10/12, GIST task4 ep1045)
+        self.corrupt: dict[int, str] = dict(corrupt or {})
 
 
 def motion_table(dataset: LeRobotDataset, episodes: list[int] | None = None) -> MotionTable:
@@ -402,6 +404,7 @@ def motion_table(dataset: LeRobotDataset, episodes: list[int] | None = None) -> 
 
     out: dict[int, tuple[int, int, int, int]] = {}
     dropped: list[int] = []
+    corrupt: dict[int, str] = {}
     for ep, g in df.groupby("episode_index"):
         ep = int(ep)
         if ep not in keep:
@@ -420,8 +423,10 @@ def motion_table(dataset: LeRobotDataset, episodes: list[int] | None = None) -> 
         gi = g["index"].to_numpy().astype(np.int64)
         frm, to = int(gi.min()), int(gi.max()) + 1
         if to - frm != len(gi):
-            raise SystemExit(f"{dataset.repo_id} ep{ep}: 전역 index 가 연속이 아니다 "
-                             f"({frm}..{to}, {len(gi)} 행)")
+            # 표는 캐시를 위해 데이터셋 **전체**를 본다 -- 매니페스트가 안 고른 손상 에피소드로 멈추지 않게 기록만 하고,
+            # 고른 경우는 생성자가 SystemExit 한다 (GIST task4 ep1045: 같은 프레임이 parquet 두 파일에 겹쳐 832 행 / 522 index)
+            corrupt[ep] = f"전역 index 가 연속이 아니다 ({frm}..{to}, {len(gi)} 행)"
+            continue
         if ep in rows.index:
             e_frm = int(rows.loc[ep, "dataset_from_index"])
             e_to = int(rows.loc[ep, "dataset_to_index"])
@@ -439,9 +444,12 @@ def motion_table(dataset: LeRobotDataset, episodes: list[int] | None = None) -> 
         logging.warning(
             f"{dataset.repo_id}: 무동작 에피소드 {len(dropped)}개 (동작 라벨 없음, **이 "
             f"데이터셋 전체 기준**) -- {dropped}. 매니페스트가 고른 것만 실제로 드롭된다")
+    if corrupt:
+        logging.warning(f"{dataset.repo_id}: 손상 에피소드 {len(corrupt)}개(행 겹침) -- {sorted(corrupt)[:10]}. "
+                        f"매니페스트가 고르면 멈춘다")
     if not out:
         raise SystemExit(f"{dataset.repo_id}: 동작이 있는 에피소드가 하나도 없다")
-    return MotionTable(out, dropped=dropped)
+    return MotionTable(out, dropped=dropped, corrupt=corrupt)
 
 
 def apply_base_state(state: torch.Tensor, mode: str, odom=None) -> torch.Tensor:
@@ -1215,9 +1223,14 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             full = cache[key]
             eps = self.episode_sets[i]
             if eps is None:
+                if full.corrupt:
+                    raise SystemExit(f"{d.repo_id}: 매니페스트가 전체 에피소드를 쓰는데 손상 에피소드가 있다 {full.corrupt}")
                 table = MotionTable(full, dropped=full.dropped)
             else:
                 want = {int(e) for e in eps}
+                bad = {e: r for e, r in full.corrupt.items() if e in want}
+                if bad:
+                    raise SystemExit(f"{d.repo_id}: 매니페스트가 고른 에피소드가 손상됐다 {bad}")
                 table = MotionTable({e: v for e, v in full.items() if e in want},
                                     dropped=[e for e in full.dropped if e in want])
                 if not table:
