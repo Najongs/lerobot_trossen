@@ -234,6 +234,7 @@ import glob
 import os
 import random
 import json
+import math
 import logging
 import sys
 import time
@@ -1001,8 +1002,12 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         env_stage_token: bool = False,
         image_dropout: dict | None = None,
         boundary_hold: list[float] | None = None,
+        stat_shares: list[float] | None = None,
     ):
         self.datasets = datasets
+        # 6라운드 후보 ``stats_by_weight`` (§94.48). ``None`` 이면 통계는 예전처럼 프레임 수 가중.
+        # ``_build_meta`` 가 __init__ 끝에서 돌기 때문에 속성으로 나중에 붙이지 않고 생성자로 받는다.
+        self.stat_shares = list(stat_shares) if stat_shares else None
         # 2라운드 플래그 (§94.7). ``DATA_FLAGS`` 에 넣지 않는다 -- 그 묶음은 ``any_flag`` 로
         # trim/progress 호환 검사와 action 폭 assert 를 켜므로, 여기 끼우면 「플래그 없을 때
         # 기존과 완전히 같다」 가 깨진다. 같은 값 검사는 build_dataset 이 따로 한다.
@@ -1166,8 +1171,16 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                 # action 목표는 odom[t] + vel[t]/fps 이므로 분포가 odom 과 거의 같다.
                 # 한 스텝(최대 0.037 rad)만큼 차이 나는데 std 대비 작아 odom 통계를 쓴다.
                 st = _base_action_stats(st, "odom", self.odom[i][rows])
+            if self.stat_shares is not None:
+                st = _share_counts(st, self.stat_shares[i] * self.num_frames)
             stats.append(st)
         meta.stats = _floor_std(aggregate_stats(stats))
+        if self.stat_shares is not None:
+            logging.info("stats_by_weight active: 정규화 통계 count = 샘플링 몫 × 총 프레임 "
+                         "(옛 count 몫 → 기대 샘플 몫) " + " ".join(
+                             f"{d.repo_id.split('/')[-1][:24]}={n / max(self.num_frames, 1):.3f}→{w:.3f}"
+                             for d, n, w in zip(self.datasets, self.lengths, self.stat_shares,
+                                                strict=True)))
         meta.info = {
             **self.datasets[0].meta.info,
             "total_episodes": self.num_episodes,
@@ -1461,6 +1474,53 @@ def _check_image_dropout(entries: list[dict], video_keys: list[str] | None = Non
     return dict(spec)
 
 
+def _share_counts(stats: dict, count: float) -> dict:
+    """모든 키의 ``count`` 를 ``count`` 로 바꾼다 (§94.48 ``stats_by_weight``).
+
+    ``aggregate_feature_stats`` 는 mean·분산·분위값을 ``count`` 로 가중해 합친다. 그래서 count 만
+    바꾸면 합친 통계가 「프레임 수 비례」 에서 「샘플링 몫 비례」 로 바뀐다 -- 모델이 실제로 보는
+    분포와 같은 가중이다. 영상 키도 바꾼다(ACT 는 VISUAL 도 MEAN_STD).
+    """
+    out = copy.deepcopy(stats)
+    for feature in out.values():
+        if "count" in feature:
+            feature["count"] = np.array([float(count)], dtype=np.float64)
+    return out
+
+
+def _check_stats_by_weight(entries: list[dict]) -> list[float] | None:
+    """``stats_by_weight`` 를 검사해 항목별 샘플링 몫 ``w_i/Σw`` 를 돌려준다. 없으면 ``None``.
+
+    모든 항목에 ``true`` 로 있어야 한다 -- 일부만 켜는 것은 뜻이 없고 오타는 조용히 무효가 된다.
+    몫이 ``w_i/Σw`` 인 것은 ``main()`` 의 ``use_weights`` 가 참일 때(가중치가 다르거나
+    ``balance``)뿐이다. 거짓이면 샘플러가 프레임 비례로 뽑아 지금 통계가 이미 샘플 분포와 같으므로,
+    켜면 오히려 어긋난다 -- 그래서 거부한다. 판정식은 ``main()`` 과 같아야 한다.
+    """
+    raw = [e.get("stats_by_weight") for e in entries]
+    if all(v is None for v in raw):
+        return None
+    odd = [entries[i].get("repo_id", i) for i, v in enumerate(raw) if v is not True]
+    if odd:
+        raise SystemExit(f"stats_by_weight 는 모든 항목에 true 로 있어야 한다 (다른 항목: {odd})")
+    # trim_idle·boundary_hold 는 샘플러가 보는 프레임(index_maps·hold 꼬리)을 바꾸지만 통계는
+    # _subset_stats 로 선택 에피소드 **전체**를 본다 -- 몫만 맞추고 분포는 어긋난다 (codex 10/12).
+    combo = [e.get("repo_id", i) for i, e in enumerate(entries)
+             if e.get("trim_idle") or e.get("boundary_hold")]
+    if combo:
+        raise SystemExit(f"stats_by_weight 는 trim_idle·boundary_hold 와 같이 못 쓴다 "
+                         f"(통계가 샘플 프레임 집합과 달라진다): {combo[:3]}")
+    weights = [float(e.get("weight", 1.0)) for e in entries]
+    if any(not math.isfinite(w) or w <= 0 for w in weights):
+        raise SystemExit(f"stats_by_weight: weight 는 모두 유한한 양수여야 한다 ({weights})")
+    use_weights = (any(w != weights[0] for w in weights)
+                   or any(e.get("balance") for e in entries))
+    if not use_weights:
+        raise SystemExit("stats_by_weight 는 가중 샘플링(가중치가 다르거나 balance)일 때만 뜻이 있다 "
+                         "-- 지금은 프레임 비례 샘플이라 기존 통계가 이미 샘플 분포와 같다")
+    total = sum(weights)
+    return [w / total for w in weights]
+
+
 def _check_boundary_hold(entries: list[dict]) -> list[float] | None:
     """``boundary_hold`` 를 검사해 항목별 비율 리스트로 돌려준다 (§94.15). 없으면 ``None``.
 
@@ -1674,6 +1734,7 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     # 데이터셋 12개를 로드하기 **전에** 거부할 수 있는 것은 먼저 거부한다 (영상 키 이름만 뒤로).
     _check_image_dropout(entries)
     boundary_hold = _check_boundary_hold(entries)
+    stat_shares = _check_stats_by_weight(entries)
     state_mask = _check_state_mask(entries)
     if state_mask is not None:
         # 마스크는 MEAN_STD 의 std 만 고친다 -- MIN_MAX·QUANTILE* 은 std 를 안 보고 IDENTITY 는 통과시키므로
@@ -1798,7 +1859,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                                   onehots if any(onehots) else None,
                                   flags if any_flag else None,
                                   progress_starts if any(progress_starts) else None,
-                                  env_stage_token, image_dropout, boundary_hold)
+                                  env_stage_token, image_dropout, boundary_hold,
+                                  stat_shares=stat_shares)
     # 5라운드 후보 기하 증강 (§94.30). 생성자 인자를 늘리지 않고 속성으로 붙인다 -- DataLoader 워커는
     # 이 객체가 만들어진 뒤 fork 되므로 그대로 따라간다. 플래그가 없으면 속성이 None 이라 __getitem__ 이
     # 한 줄도 다르게 돌지 않는다.
