@@ -1805,3 +1805,6 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 4. 레시피는 J32·J33 과 같게(c100, lr 3e-5, 60K, save 15K, 증강 끔, 유효 배치 32). 로그 역검증: `stats_by_weight active` 줄 · `Weighted sampling active` · `TOTAL` ep/프레임이 2번과 같음 · `num_learnable_params=51628944` · `falling back|aggregation failed` 0.
 5. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_sw_27D_60k_s1000` · `…_c100_gist30mv_sw_27D_60k_s2000` (**업로드는 손으로** — J32·J33 의 `HF_HOME` 토큰 문제), 채점 4종(우리 ho·GIST ho start_chunk · cond_diag both · chunk_smooth t02·04·05·08) → 보드 결과 표·실기 목록.
 6. **예상(손상으로 읽지 말 것)**: mv 런은 GIST 조작 단계를 학습하지 않으므로 **GIST ho 조작 8 이 떨어지는 것이 정상**이다. mv 를 가르는 열은 **우리 ho 조작 8** 과 **이동 θ(GIST ho t01·03·10)** 다.
+
+### 2호기(sandia) 받음·투입 (2026-10-12 13:25 KST = 04:25 UTC) — J36a `t35_all11_c100_gist30_sw_60k_s1000` (GPU 0·1) · J36-s2000 `t36_all11_c100_gist30mv_sw_60k_s2000` (GPU 2·3)
+- 매니페스트 사본 2개(외부 root 0, `stats_by_weight` 27/15 항목). data_audit PASS: J36a 19,615 ep · **6,461,644** · J36-s2000 6,919 ep · **1,657,403**. 투입 직후 로그 역검증은 다음 절에.
