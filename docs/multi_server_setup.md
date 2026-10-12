@@ -1812,3 +1812,11 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - 15K 체크포인트가 나오면 `unnormalizer action.std/mean` 을 위 정답표와 1e-4 로 맞춰 보고 적는다. 60K 끝 → 손 업로드 → 채점 4종(t02·04·05·08 떨림 포함) 자동.
 - **J36-s2000 15K 통계 확인 OK** (15:11 KST): `policy_postprocessor_step_0_unnormalizer_processor.safetensors` 의 `action.std` 가 정답표(gist30mv_sw)와 최대 차 **4.0e-5**, mean[1]·mean[3] 차 3.9e-5 (정답표 소수 4자리 반올림 안) — `stats_by_weight` 가 저장 통계까지 먹었다. 그리퍼 std[6] .0040·[13] .0031 (J14 .007·.008). J36a 15K(≈16:20 KST)도 같은 식으로.
 - **J36a 15K 통계 확인 OK** (16:01 KST): `action.std` 가 정답표(gist30_sw)와 최대 차 **4.4e-5**, mean[1]·mean[3] 차 3.5e-5. 그리퍼 std[6] .0051·[13] .0055 (J14 .007·.008), std[1] .5386 (J14 .643). 두 sandia 런 모두 `stats_by_weight` 가 저장 통계까지 먹었다. 60K: J36-s2000 ≈20:30 · J36a ≈01:00 KST.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-12 10:10 UTC) — J36a·J36-s2000 다음: J39-s2000 (ACT + lr cosine), SmolVLA 는 bf16 혼합 정밀도
+1. `git pull najongs main`(sim 62ca7b8 이상 — `train_multi.py` 에 `--multi.lr-schedule`).
+2. **J39-s2000** `t37_all11_c100_gist30_cos_60k_s2000` (GPU 2장×16, 유효 32): J33·J32 와 같은 ACT 레시피·`all11_tr_hot_gist30.json` 사본, **시드 2000**, 인자 하나 추가 `--multi.lr-schedule=cosine:0.1`. 이유: ACT 는 lerobot 기본값에 스케줄러가 없어 지금까지 전 ACT 런이 lr 3e-5 고정이었다(§94.51). 1호기 J39(s1000)와 시드 짝.
+   - 역검증: 로그에 `lr_schedule active: cosine 배수 1.0 → 0.1 (60000 step, warmup 0) · 그룹 기준 lr ['3e-05', '1e-05'] → 끝 ['3e-06', '1e-06']` · `num_learnable_params=51628944` · TOTAL 19,615 ep 6,461,644 · 로그 `lr:` 가 30K 에 ≈1.65e-5, 60K 에 3.0e-6 근처.
+   - `--use_policy_training_preset=false` 는 쓰지 마라 — ACT 백본 1e-5 그룹이 사라진다.
+3. **SmolVLA 를 sandia(3090)에서 돌릴 때**는 `--multi.policy-fp32=true --mixed_precision=bf16` — 학습 파라미터는 fp32 원본, 계산은 bf16 autocast(사용자 10/12 「가능하면 bf16」). bf16 가중치를 직접 갱신하면 갱신이 사라진다(§94.49). 지금 당장 sandia SmolVLA 런은 없다.
+4. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_cos_27D_60k_s2000`(업로드는 손으로) + 채점 4종 → 보드·실기 목록.
