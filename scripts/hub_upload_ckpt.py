@@ -68,7 +68,7 @@ def main() -> int:
     if manifest.exists():
         entries = json.loads(manifest.read_text())
         e0 = entries[0] if isinstance(entries, list) else entries
-        flags = {k: e0.get(k) for k in ("trim_idle", "pad_hold", "progress", "env_stage_token", "image_dropout", "boundary_hold", "image_affine", "mask_state_dims") if k in e0}
+        flags = {k: e0.get(k) for k in ("trim_idle", "pad_hold", "progress", "env_stage_token", "image_dropout", "boundary_hold", "image_affine", "mask_state_dims", "state_dropout") if k in e0}
 
     readme = f"""---
 license: apache-2.0

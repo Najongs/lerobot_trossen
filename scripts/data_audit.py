@@ -36,6 +36,14 @@
      카메라마다 바뀐 비율이 ``p ± --affine-tol``(가려진 샘플은 분모에서 뺀다)이고 바뀐 영상의
      max|차| > 0 · spec 밖 카메라는 **바이트 동일** · 영상이 아닌 키(state·action·원핫…)는 전부
      동일 · shape/dtype 유지 (플래그가 꺼져 있으면 ⑪ 을 건너뛴다고 표시한다)
+  ⑫ ``state_dropout`` 이 켜졌으면 (§94.62): 채움 벡터 == 집계 stats state mean 의 그 칸(float32)이고
+     ``(fill − mean)/(std + 1e-8) == 0`` 정확히 · 칸이 ``ARM`` 그대로. 전 구간 고정 시드 샘플
+     ``--sdrop-samples`` 개(기본 200)를 켠 채로 읽고, **같은 데이터셋에서 플래그만 끄고**(``_rng`` 를
+     되돌려 task·image_dropout 동전까지 같게) 같은 index 를 다시 읽어 비교한다 -- 팔 칸이 바뀐 비율이 ``p ±
+     --sdrop-tol`` · 바뀐 샘플의 팔 칸 == 채움 벡터(드롭 0개면 공허 참 -- 비율 검사가 판정) · 그리퍼·베이스·
+     원핫 칸과 state 밖 키(action·pad·ENV…)는 **끈 것과 동일** · state_dropout 이 ``_rng`` 를 소비하지 않음 ·
+     끔 읽기가 전용 동전 RNG 를 건드리지 않음 · 영상도 동일(image_affine 이 없을 때만 -- 증강 카운터가 밀린다).
+     전용 동전 RNG 는 감사 재현성을 위해 고정 시드로 다시 만든다 (플래그가 꺼져 있으면 ⑫ 를 건너뛴다고 표시한다)
 
 **출력만 하는 것(사람이 대조)**: 데이터셋별 트림 전/후 프레임·드롭 에피소드 목록·총 프레임·
 원 state/action 차원·항목별 ``progress_start``·p[0] 히스토그램. 총 프레임은 데이터셋이 바뀌면
@@ -54,6 +62,8 @@
 import argparse
 import importlib.util
 import logging
+import os
+import random
 import sys
 import warnings
 from pathlib import Path
@@ -116,6 +126,10 @@ def main() -> None:
                     help="⑪ image_affine 적용 비율을 역검증할 샘플 수 (영상을 두 번 디코딩한다)")
     ap.add_argument("--affine-tol", type=float, default=0.1,
                     help="⑪ 바뀐 비율 허용 오차 (기본 ±0.1 -- n=200, p=0.5 이면 약 2.8σ)")
+    ap.add_argument("--sdrop-samples", type=int, default=200,
+                    help="⑫ state_dropout 비율을 역검증할 샘플 수 (영상을 두 번 디코딩한다)")
+    ap.add_argument("--sdrop-tol", type=float, default=0.1,
+                    help="⑫ 팔 칸이 바뀐 비율 허용 오차 (기본 ±0.1 -- n=200, p=0.3 이면 약 3σ)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -138,6 +152,9 @@ def main() -> None:
         print(f"플래그  env_stage_token=True → {tm.ENV_STATE_KEY} ({K},)")
     if drop:
         print(f"플래그  image_dropout={drop}  (영상 키 {ds.image_keys})")
+    sdrop = getattr(ds, "state_dropout", None)
+    if sdrop:
+        print(f"플래그  state_dropout={sdrop}  (칸 {ds._sdrop_dims})")
     if bhold:
         print(f"플래그  boundary_hold={sorted({v for v in bh if v})[0]:g}  "
               f"(켠 항목 {sum(1 for v in bh if v)}/{len(entries)}, 끈 항목 "
@@ -566,6 +583,106 @@ def main() -> None:
               f"어긋남 {bad_other[:5]}" if bad_other else "")
         check(not bad_shape and not bad_keys, "⑪ 키 집합·영상 shape/dtype 유지",
               f"{bad_shape[:5]} {bad_keys[:5]}" if bad_shape or bad_keys else "")
+
+    # ── ⑫ state_dropout 역검증 (§94.62) ───────────────────────────────────────
+    if not sdrop:
+        print("\n⑫ state_dropout 없음 -- 건너뜀")
+    else:
+        p_want = float(sdrop["p"])
+        dims = list(ds._sdrop_dims)
+        fill = ds._sdrop_fill
+        n_s = min(int(args.sdrop_samples), int(ds.num_frames))
+        print(f"\n⑫ state_dropout 역검증 (p={p_want:g} dims={sdrop['dims']}, {n_s} 샘플, 전 구간 고정 시드 "
+              f"-- 켬/끔 두 번 디코딩)")
+        # (a) 채움 벡터: 저장될 통계(지금의 meta.stats)에서 독립으로 다시 계산해 대조한다.
+        st_stats = ds.meta.stats[tm.STATE_KEY]
+        mean32 = torch.as_tensor(np.asarray(st_stats["mean"], dtype=np.float64), dtype=torch.float32)
+        std32 = torch.as_tensor(np.asarray(st_stats["std"], dtype=np.float64), dtype=torch.float32)
+        check(dims == list(tm.ARM), "⑫ 칸 == ARM (그리퍼 6·13·베이스 14·15·원핫 16~ 제외)", f"{dims}")
+        check(fill is not None and fill.dtype == torch.float32 and torch.equal(fill, mean32[dims]),
+              "⑫ 채움 벡터 == 집계 stats state mean 의 그 칸 (float32)",
+              f"[{', '.join(f'{v:.4f}' for v in (fill.tolist() if fill is not None else []))}]")
+        normed = (fill - mean32[dims]) / (std32[dims] + 1e-8)
+        check(bool((normed == 0).all()), "⑫ 정규화 후 정확히 0 ((fill − mean)/(std + 1e-8))",
+              f"max|·| {float(normed.abs().max()):.3g}")
+        # (b) 샘플: 켬/끔 두 번 읽는다. 끔 = 플래그 없는 코드 경로(동전도 안 뽑음). state_dropout 동전은
+        # 전용 RNG(``_sdrop_rng``)라 ``_rng`` 를 소비하지 않는다 -- 그래서 ``_rng`` 만 켬 읽기 전 상태로 되돌리면
+        # 끔 읽기가 task·재시도·image_dropout 동전을 똑같이 뽑고, 끝나면 ``_rng`` 가 켬 읽기 뒤 상태와 같아진다
+        # (그것도 검사한다). 전용 RNG 는 끔 읽기가 건드리지 않으므로 되돌리지 않는다 -- 되돌리면 매 샘플이 같은
+        # 동전을 다시 뽑는다(1차 감사 버그). 증강 카운터(image_affine)는 읽을 때마다 밀리므로 그때만 영상 비교를 뺀다.
+        # 감사 재현성: 전용 RNG 를 고정 시드로 다시 만든다 (학습에서는 워커마다 initial_seed·rank 로 만든다).
+        ds._sdrop_rng = random.Random("data_audit:12")
+        ds._sdrop_pid = os.getpid()
+        cmp_img = not getattr(ds, "image_affine", None)
+        keys = set(ds.image_keys)
+        keep = [d for d in range(int(s_shape[0])) if d not in dims]   # 그리퍼·베이스·원핫
+        n_drop = 0
+        bad_fill, bad_keep, bad_live, bad_other, bad_img, bad_keys = [], [], [], [], [], []
+        bad_rng, bad_srng = [], []
+        for j in np.random.default_rng(4).choice(int(ds.num_frames), size=n_s, replace=False):
+            j = int(j)
+            rs = ds._rng.getstate()
+            it = ds[j]
+            after = ds._rng.getstate()
+            s_after = ds._sdrop_rng.getstate()
+            ds._sdrop_p = None
+            ds._rng.setstate(rs)
+            try:
+                base = ds[j]
+            finally:
+                ds._sdrop_p = p_want
+            if ds._rng.getstate() != after:   # state_dropout 이 _rng 를 소비했다면 여기서 갈린다
+                bad_rng.append(j)
+                ds._rng.setstate(after)
+            if ds._sdrop_rng.getstate() != s_after:
+                bad_srng.append(j)
+            if set(it) != set(base):
+                bad_keys.append((j, sorted(set(it) ^ set(base))))
+                continue
+            s, b = it[tm.STATE_KEY], base[tm.STATE_KEY]
+            if s.shape != b.shape or s.dtype != b.dtype:
+                bad_keys.append((j, f"state {tuple(s.shape)} {s.dtype} vs {tuple(b.shape)} {b.dtype}"))
+                continue
+            dropped = not torch.equal(s[..., dims], b[..., dims])
+            if dropped:
+                n_drop += 1
+                if not torch.equal(s[..., dims], fill.to(s.dtype).expand_as(s[..., dims])):
+                    bad_fill.append(j)
+            elif not torch.equal(s, b):
+                bad_live.append(j)
+            if not torch.equal(s[..., keep], b[..., keep]):
+                bad_keep.append(j)
+            for k in base:
+                if k == tm.STATE_KEY or k in keys:
+                    continue
+                v, w = it[k], base[k]
+                same = (torch.equal(v, w) if torch.is_tensor(w) and torch.is_tensor(v) else v == w)
+                if not same:
+                    bad_other.append((j, k))
+            if cmp_img:
+                bad_img += [(j, k.split(".")[-1]) for k in ds.image_keys if not torch.equal(it[k], base[k])]
+        got = n_drop / max(n_s, 1)
+        print(f"    팔 칸이 바뀐 샘플 {n_drop}/{n_s} = {got:.3f} (기대 {p_want:g})")
+        check(abs(got - p_want) <= args.sdrop_tol, f"⑫ 드롭 비율이 p ± {args.sdrop_tol}",
+              f"{got:.3f} vs {p_want:g}")
+        # 드롭 0개면 공허 참이다 -- 0개가 문제인지는 위의 비율 검사가 판정한다 (p=0 매니페스트도 통과해야 한다).
+        check(not bad_fill, "⑫ 드롭된 샘플의 팔 칸 == 채움 벡터 (정확히)",
+              f"어긋남 {bad_fill[:5]}" if bad_fill else ("드롭 0개 -- 공허 참" if not n_drop else f"{n_drop}개"))
+        check(not bad_live, "⑫ 드롭 안 된 샘플의 state 전체 == 플래그 끈 것",
+              f"어긋남 {bad_live[:5]}" if bad_live else "")
+        check(not bad_keep, f"⑫ 그리퍼·베이스·원핫 칸 {keep} == 플래그 끈 것 (전 샘플)",
+              f"어긋남 {bad_keep[:5]}" if bad_keep else "")
+        check(not bad_other, "⑫ state 밖 키(action·pad·ENV·index…)는 플래그 끈 것과 동일",
+              f"어긋남 {bad_other[:5]}" if bad_other else "")
+        check(not bad_keys, "⑫ 키 집합·state shape/dtype 유지", f"{bad_keys[:5]}" if bad_keys else "")
+        check(not bad_rng, "⑫ state_dropout 이 _rng 를 소비하지 않는다 (task·image_dropout 동전 열 그대로)",
+              f"어긋남 {bad_rng[:5]}" if bad_rng else "")
+        check(not bad_srng, "⑫ 끔 읽기는 전용 동전 RNG 를 건드리지 않는다",
+              f"어긋남 {bad_srng[:5]}" if bad_srng else "")
+        if cmp_img:
+            check(not bad_img, "⑫ 영상은 플래그 끈 것과 바이트 동일", f"어긋남 {bad_img[:5]}" if bad_img else "")
+        else:
+            print("    영상 비교 생략 -- image_affine 이 켜져 있어 증강 카운터가 읽을 때마다 밀린다")
 
     print("\n" + ("=" * 70))
     if FAILS:

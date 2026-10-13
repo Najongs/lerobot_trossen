@@ -139,6 +139,27 @@ Two per-dataset knobs live in the manifest:
       ``LeRobotDataset`` 을 직접 만들거나 ``ConcatLeRobotDataset`` 을 위치 인자로만 부르므로
       이 플래그가 새지 않는다(``eval_offline.py:273``).
 
+``state_dropout``
+    §94.62 (사용자 10/13). **학습 샘플의 일부에서 팔 12관절 state 를 지운다** -- 모델이
+    팔 위치를 state 에서 베끼지 못하게 해 영상에서 읽도록 만든다. ``{"p": 0.3, "dims": "arm"}``.
+    항목 전부 같은 값이어야 하고 두 키 모두 필수다 (``dims`` 는 지금 ``"arm"`` 만 -- ``ARM``,
+    그리퍼 6·13 과 베이스 14·15 는 그대로).
+
+    - 채움 값은 **집계 정규화 통계의 state mean** 의 그 칸 -- MEAN_STD 정규화 뒤 정확히 0 이 된다
+      (「값이 없다」 가 분포 한가운데의 한 값이 된다). 통계는 바꾸지 않는다. 그래서 STATE 가
+      MEAN_STD 가 아니면 거부한다.
+    - 위치는 ``base_state`` 처리 뒤(14D 녹화도 16D 가 된 뒤)·원핫 붙이기 전 -- 원핫 꼬리는 안 건드린다.
+    - ``boundary_hold`` 샘플에도 **적용한다** -- 그 샘플의 대조 변수는 영상·원핫이고 팔 state 는
+      아니다. 오히려 hold 의 action 이 state 팔과 거의 같아(§94.15) state 를 베끼는 지름길이 가장
+      강한 샘플이다.
+    - 난수는 **전용** ``self._sdrop_rng`` (``_rng`` 와 섞지 않는다 -- image_dropout 동전 열은 그대로).
+      프로세스마다 처음 쓸 때(pid 가 바뀌면 다시) ``torch.initial_seed()`` 와 rank 로 시드한다:
+      ``Random(0)`` 은 DataLoader 워커 fork 마다 같은 상태로 복제되고 recycle 때마다 처음부터
+      되풀이되며, ``set_seed`` 가 rank 마다 같은 seed 를 줘서(accelerate ``device_specific=False``)
+      워커 시드도 rank 사이에 같을 수 있다(codex 10/13). 플래그가 없으면 이 RNG 를 만들지도 않아
+      플래그 도입 전과 바이트 단위로 같다. **추론·채점에서는 지우지 않는다** (``image_dropout`` 과
+      같은 이유로 채점 도구에 새지 않는다).
+
 ``boundary_hold``
     4라운드 후보 (docs §94.15). **「장면이 같은 단계 경계」에서 원핫이 갈라야만 풀리는 충돌
     샘플을 데이터에 만든다.** 값 ``f ∈ (0, 1]`` 은 쓰는 비율, ``0``/``false`` 는 없음.
@@ -293,6 +314,9 @@ ENV_STAGE_FILL = {"mean": 0.0, "std": 1.0, "min": 0.0, "max": 1.0}
 # ── 3라운드 후보: 영상 모달리티 드롭아웃 (docs §94.10) ─────────────────────────────
 # 매니페스트 ``image_dropout`` 의 특수 키. 세 카메라를 **한 번의 동전**으로 같이 가린다.
 IMAGE_DROPOUT_ALL = "all"
+
+# ── §94.62: 팔 state 드롭아웃. ``dims`` 이름 → 16D state 칸 (원핫 꼬리 16~ 은 넣을 수 없다).
+STATE_DROPOUT_DIMS = {"arm": ARM}
 
 
 def odometry_table(dataset: LeRobotDataset) -> tuple[np.ndarray, np.ndarray]:
@@ -1167,8 +1191,12 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         image_dropout: dict | None = None,
         boundary_hold: list[float] | None = None,
         stat_shares: list[float] | None = None,
+        state_dropout: dict | None = None,
     ):
         self.datasets = datasets
+        # §94.62 팔 state 드롭아웃. ``DATA_FLAGS`` 에 넣지 않는 이유는 아래 env_stage_token 과 같다.
+        # 채움 벡터는 통계가 생긴 뒤(``_build_meta``) __init__ 끝에서 만든다.
+        self.state_dropout = dict(state_dropout) if state_dropout else None
         # 6라운드 후보 ``stats_by_weight`` (§94.48). ``None`` 이면 통계는 예전처럼 프레임 수 가중.
         # ``_build_meta`` 가 __init__ 끝에서 돌기 때문에 속성으로 나중에 붙이지 않고 생성자로 받는다.
         self.stat_shares = list(stat_shares) if stat_shares else None
@@ -1304,6 +1332,37 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                     f" {self.target_hw} to match the rest"
                 )
         self.meta = self._build_meta()
+        # ── 팔 state 드롭아웃 해석 (§94.62). 채움 = **정규화기가 쓸 집계 mean** 의 그 칸 -- float32
+        # 로 정규화기(``to_tensor`` float32)와 같은 반올림이라 ``(x − mean)/std`` 가 정확히 0 이다.
+        # mask_state_dims 는 뒤에서 std 만 바꾸므로 mean 은 이 값 그대로 저장된다.
+        # 플래그가 없으면 ``_sdrop_p`` 가 None 이라 ``__getitem__`` 이 동전 RNG 를 만들지도 않는다.
+        self._sdrop_p: float | None = None
+        self._sdrop_dims: list[int] = []
+        self._sdrop_fill: torch.Tensor | None = None
+        # 전용 동전 RNG -- 프로세스(워커)마다 지연 초기화한다 (``_sdrop_coin``). 만든 pid 를 같이 둔다.
+        self._sdrop_rng: random.Random | None = None
+        self._sdrop_pid: int | None = None
+        if self.state_dropout:
+            self._sdrop_p = float(self.state_dropout["p"])
+            self._sdrop_dims = list(STATE_DROPOUT_DIMS[self.state_dropout["dims"]])
+            mean = np.asarray(self.meta.stats[STATE_KEY]["mean"], dtype=np.float64)
+            self._sdrop_fill = torch.as_tensor(mean[self._sdrop_dims], dtype=torch.float32)
+
+    def _sdrop_coin(self) -> float:
+        """state_dropout 동전 하나. RNG 는 **프로세스마다** 처음 쓸 때 만든다 (pid 가 바뀌면 다시).
+
+        시드 = ``torch.initial_seed()`` + rank. DataLoader 는 이터레이터를 만들 때마다 base seed 를 새로 뽑고
+        워커마다 ``base + worker_id`` 를 주므로 워커·recycle 마다 열이 갈린다. 그 base seed 는 메인 프로세스의
+        torch RNG 에서 나오는데 lerobot ``set_seed`` → accelerate ``set_seed(seed)`` 가 ``device_specific=False``
+        라 rank 마다 같은 seed 다 -- 그래서 rank(``RANK``, torchrun/accelerate launch 가 넣는다)를 섞는다.
+        문자열 시드는 sha512 로 해시돼(``random.seed`` version 2) PYTHONHASHSEED 와 무관하게 결정적이다.
+        """
+        pid = os.getpid()
+        if self._sdrop_rng is None or self._sdrop_pid != pid:
+            rank = os.environ.get("RANK") or os.environ.get("LOCAL_RANK") or "0"
+            self._sdrop_rng = random.Random(f"state_dropout:{torch.initial_seed()}:{rank}")
+            self._sdrop_pid = pid
+        return self._sdrop_rng.random()
 
     def _probe_image_size(self, ds_idx: int) -> tuple[int, int]:
         index_map = self.index_maps[ds_idx]
@@ -1441,6 +1500,17 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         if mode != "vel" and STATE_KEY in item:
             odom = self.odom[ds_idx][int(item["index"])] if mode == "odom" else None
             item[STATE_KEY] = apply_base_state(item[STATE_KEY], mode, odom)
+
+        # ── §94.62 팔 state 드롭아웃. base_state 뒤(14D 녹화도 16D 가 된 뒤)·원핫 앞이라 원핫 꼬리는
+        # 손대지 않는다. 동전은 키 존재 여부와 무관하게 샘플마다 한 번 뽑는다 (난수열을 결정적으로).
+        # 동전은 전용 RNG(``_sdrop_coin``) -- ``_rng`` 를 쓰지 않으므로 task·재시도·image_dropout 동전 열은 그대로다.
+        # boundary_hold 샘플에도 적용한다 -- 모듈 docstring 참조. 공유 헬퍼(apply_base_state 등)에
+        # 넣지 않는 이유: 채점 도구가 그 함수를 같이 쓰므로 거기 넣으면 채점에 샌다.
+        if self._sdrop_p is not None:
+            if self._sdrop_coin() < self._sdrop_p and STATE_KEY in item:
+                st = item[STATE_KEY].clone()
+                st[..., self._sdrop_dims] = self._sdrop_fill.to(st.dtype)
+                item[STATE_KEY] = st
 
         amode = self.action_modes[ds_idx]
         if amode != "vel" and ACTION_KEY in item:
@@ -1640,6 +1710,32 @@ def _check_image_dropout(entries: list[dict], video_keys: list[str] | None = Non
             raise SystemExit(f"image_dropout[{k!r}] = {v!r}: 0 ≤ p ≤ 1 인 숫자여야 한다")
         if not 0.0 <= float(v) <= 1.0:
             raise SystemExit(f"image_dropout[{k!r}] = {v!r}: 0 ≤ p ≤ 1 이어야 한다")
+    return dict(spec)
+
+
+def _check_state_dropout(entries: list[dict]) -> dict | None:
+    """``state_dropout`` 을 검사해 돌려준다 (§94.62). 없으면 ``None``.
+
+    ``image_dropout`` 과 같은 이유로 오타·누락을 **전부 거부한다**: 모르는 키·``p``·``dims`` 누락·
+    범위 밖 p·모르는 dims·항목별 불일치. 데이터셋을 로드하기 전에 부를 수 있다 (영상 키가 필요 없다).
+    """
+    raw = [e.get("state_dropout") for e in entries]
+    if all(v is None for v in raw):
+        return None
+    odd = [entries[i].get("repo_id", i) for i, v in enumerate(raw) if v != raw[0]]
+    if odd:
+        raise SystemExit(
+            f"state_dropout 은 모든 항목에 같은 값으로 있어야 한다 (다른 항목: {odd})")
+    spec = raw[0]
+    if not isinstance(spec, dict) or set(spec) != {"p", "dims"}:
+        raise SystemExit(
+            f"state_dropout 은 정확히 {{'p': <0~1>, 'dims': 'arm'}} 두 키의 dict 여야 한다 "
+            f"(받은 값 {spec!r})")
+    p, dims = spec["p"], spec["dims"]
+    if isinstance(p, bool) or not isinstance(p, (int, float)) or not 0.0 <= float(p) <= 1.0:
+        raise SystemExit(f"state_dropout['p'] = {p!r}: 0 ≤ p ≤ 1 인 숫자여야 한다")
+    if not isinstance(dims, str) or dims not in STATE_DROPOUT_DIMS:
+        raise SystemExit(f"state_dropout['dims'] = {dims!r}: 가능한 값 {sorted(STATE_DROPOUT_DIMS)}")
     return dict(spec)
 
 
@@ -1902,6 +1998,14 @@ def _apply_state_mask(meta, dims: list[int]) -> None:
 def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
     # 데이터셋 12개를 로드하기 **전에** 거부할 수 있는 것은 먼저 거부한다 (영상 키 이름만 뒤로).
     _check_image_dropout(entries)
+    state_dropout = _check_state_dropout(entries)
+    if state_dropout is not None:
+        # 채움 = 집계 mean 이 「정규화 후 0」 인 것은 MEAN_STD 에서만 참이다 (mask_state_dims 와 같은 검사).
+        nm = getattr(getattr(cfg, "policy", None), "normalization_mapping", None) or {}
+        mode = nm.get("STATE")
+        if mode is None or str(getattr(mode, "value", mode)) != "MEAN_STD":
+            raise SystemExit(f"state_dropout 은 policy.normalization_mapping['STATE'] == MEAN_STD 에서만 "
+                             f"「정규화 후 0」 이 된다 (지금 {mode!r})")
     boundary_hold = _check_boundary_hold(entries)
     stat_shares = _check_stats_by_weight(entries)
     state_mask = _check_state_mask(entries)
@@ -2029,7 +2133,7 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                                   flags if any_flag else None,
                                   progress_starts if any(progress_starts) else None,
                                   env_stage_token, image_dropout, boundary_hold,
-                                  stat_shares=stat_shares)
+                                  stat_shares=stat_shares, state_dropout=state_dropout)
     # 5라운드 후보 기하 증강 (§94.30). 생성자 인자를 늘리지 않고 속성으로 붙인다 -- DataLoader 워커는
     # 이 객체가 만들어진 뒤 fork 되므로 그대로 따라간다. 플래그가 없으면 속성이 None 이라 __getitem__ 이
     # 한 줄도 다르게 돌지 않는다.
@@ -2124,6 +2228,15 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                 else ", ".join(f"{k} p={p:g}" for k, p in concat._drop_keys))
         logging.info(f"  image_dropout: {mode} -- 학습 샘플의 그 비율에서 영상 텐서를 0 으로 "
                      f"(정규화 통계는 그대로. **추론·채점에서는 가리지 않는다**)")
+    if state_dropout is not None:
+        # 「줬다」 가 아니라 「먹었다」: 해석된 p·칸·채움 값을 찍는다 (런처 역검증이 앞부분을 grep 한다).
+        # 실제 드롭 비율·채움·나머지 칸 보존은 ``data_audit.py ⑫`` 가 샘플에서 역검증한다.
+        logging.info(
+            f"  state_dropout active: p={concat._sdrop_p:g} dims={state_dropout['dims']}"
+            f"({len(concat._sdrop_dims)}) fill=집계 mean "
+            f"[{', '.join(f'{v:.4f}' for v in concat._sdrop_fill.tolist())}] -- 학습 샘플의 그 비율에서 "
+            f"{STATE_KEY}{concat._sdrop_dims} 를 정규화 후 0 으로 (그리퍼·베이스·원핫은 그대로. "
+            f"**추론·채점에서는 지우지 않는다**)")
     if boundary_hold is not None:
         # 「줬다」 가 아니라 「먹었다」: 꼬리가 실제로 num_frames 에 들어갔는지 센다.
         n_hold = int(sum(concat.hold_counts))
