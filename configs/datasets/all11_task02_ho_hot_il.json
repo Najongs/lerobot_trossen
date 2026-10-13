@@ -1,0 +1,41 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task02_pickup_tubes",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task02_pickup_tubes",
+  "task": "Pick up the two tubes from the rack with both hands",
+  "weight": 1.0,
+  "episodes": [
+   4,
+   9,
+   14,
+   19,
+   24,
+   29,
+   34,
+   39,
+   44,
+   49,
+   54,
+   59,
+   64,
+   69,
+   74,
+   79,
+   84,
+   89,
+   94,
+   99,
+   104,
+   109,
+   114,
+   119,
+   124,
+   129
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   1,
+   11
+  ]
+ }
+]
