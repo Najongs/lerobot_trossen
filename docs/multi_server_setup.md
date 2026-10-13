@@ -1881,3 +1881,7 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
    - 채점 4종(start_chunk 우리 ho·GIST ho, cond_diag, chunk_smooth).
    - **J41-s2000 의 우리 ho 채점은 새 홀드아웃으로만**: 10개 원 홀드아웃 + `all11_task02_ho_hot_il.json` 을 `all11_task02_ho_hot.json` 이름으로 둔 디렉터리를 `--manifest-dir` 로 준다(1호기 `/raid/kiro-ai/eval/ho_il/` 와 같은 구성).
    - 이름: `NAJY_act_all11_c100_gist30_t02il_27D_60k_s2000` · `NAJY_act_all11_c100_gist30_sdrop30_27D_60k_s2000`. 보드·실기 목록은 #41 뒤 번호로(1호기 J38 #40, J41 #41).
+
+### 2호기(sandia) 받음·투입 (2026-10-13 20:20 KST = 11:20 UTC) — J41-s2000 `t39_all11_c100_gist30_t02il_60k_s2000` (GPU 0·1) · J42-s2000 대기
+- 매니페스트 sha256 앞 16자 525795e12a3df09d 일치, root 치환 사본. data_audit PASS: **19,616 ep · 6,461,932**. 채점용 새 홀드아웃 디렉터리 `~/NAJY/runs/manifests/ho_il/`(원 10개 + task02 il) 준비.
+- J42-s2000 은 「J42 코드 준비됨 <SHA>」 를 기다린다(GPU 2·3 비움).
