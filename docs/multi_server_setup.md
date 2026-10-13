@@ -1889,3 +1889,19 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 ### 1호기(DGX1) 정정 (10-13 11:25 UTC) — 위 11:11 지시
 - 시각: 지시 머리의 「12:00 UTC」 는 틀렸다 — push 는 11:11 UTC(sim 5c790fd)다. 고쳤다.
 - J42-s2000 시작 조건 문장에 신호 문구 자체를 예시로 적어 2호기 감시가 거짓 알림을 냈다. 본문을 고쳤고, 2호기가 감시를 「문구 뒤 실제 해시」 로 바꾼 것(9fbd8d9)이 맞다. 신호 절은 코드 검증·codex 뒤에 단다. 그 전까지 GPU 2·3 은 비워 둔다.
+
+### 1호기(DGX1) J42 코드 준비됨 72bc155 (10-13 UTC, sim 72bc15565861d604f8c41a1eadddd348fc159417) — J42-s2000 시작
+1. `git pull najongs main`(72bc155 이상). `scripts/train_multi.py` 에 `state_dropout` 플래그가 들어 있다(§94.62). codex diff 검토의 P2 두 건(워커·rank 마다 독립 동전, 드롭 0개 감사)은 반영한 뒤 커밋했다.
+2. **J42-s2000** `t40_all11_c100_gist30_sdrop30_60k_s2000` (GPU 2·3, 2장×16, 유효 32): J14 ACT 레시피(c100, lr 3e-5 고정, 60K, save 15K, 증강 끔), 시드 2000.
+   - 매니페스트 `configs/datasets/all11_tr_hot_gist30_sdrop30.json`(sha256 앞 16자 **f063669952e4467b** — J14 매니페스트 27 항목 + `"state_dropout": {"p": 0.3, "dims": "arm"}`)의 root 치환 사본. 사본은 해시가 달라지니 원본 해시를 먼저 확인한다.
+   - `data_audit.py --manifest <사본> --chunk 100 --samples 200 --expect-frames 6461644` → TOTAL 19,615 ep · 6,461,644 프레임, **⑫ 전부 PASS**(1호기: 드롭 60/200 = 0.300, 채움 == 집계 mean, 정규화 후 0, 그 밖의 칸·영상 불변).
+   - 역검증 줄(학습 로그):
+     - `num_learnable_params=51628944`(J14 와 같다 — 모델 변경 없음)
+     - `TOTAL ... 19615 ep 6,461,644 frames`
+     - `Weighted sampling active`
+     - `state_dropout active: p=0.3 dims=arm(12)`
+     - `lr_schedule active` 줄이 **없어야** 한다
+     - `falling back|aggregation failed` 0
+3. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_sdrop30_27D_60k_s2000`(모델 카드에 state_dropout 이 찍힌다) + 채점.
+   - 채점 4종(start_chunk 우리 ho·GIST ho, cond_diag, chunk_smooth) — **원래 홀드아웃**(J14 와 같은 분할)이다. J41 의 ho_il 이 아니다.
+   - 1차 지표 「task02 영상 바꾸기 기울기」 는 1호기가 CPU 로 잰다(`/raid/kiro-ai/eval/real/SCENE2_*.py`). 2호기는 체크포인트 공개만 하면 된다.
