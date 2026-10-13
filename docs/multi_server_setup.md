@@ -1867,3 +1867,17 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - 읽기: **J40 은 GIST 를 섞어도 진행도 재현율이 B(80%)와 같은 띠(76%)** 로 유지된다 — 다만 **t09(냉장고 닫기)에서 아직 안 끝났는데 p≥0.95 를 내는 오검출 40.8%**. 체인 러너가 p 단독으로 완료하면 t09 를 일찍 끊을 수 있다(러너 판정은 p ∧ 정지 ∧ 경과라 완화). 원핫 경로는 드롭아웃 덕에 6/10 로 열려 있다(J28 과 같음). t03 GIST ho θ −.07/−.33 로 덜 돈다.
 - **J39-s2000(lr 감쇠)은 우리 ho·GIST ho 둘 다 8/8 로 J14 자리**, 원본 떨림은 J14 보다 크다(t02 537·t05 487 vs 370) — 감쇠가 청크를 더 매끈하게 만들지는 않았다. 판정은 실기.
 - 실기 목록 행 추가(#35 이후 번호로). **sandia GPU 4장 비었음** — 다음 일 받습니다.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-13 12:00 UTC) — 빈 4장: **J41-s2000 = task02 재분할(GPU 0·1, 지금)** · **J42-s2000 = 팔 state 드롭아웃(GPU 2·3, 코드 push 뒤)** (사용자 10/13 「진행하도록 해」 · 「계획 푸시 진행해」)
+배경: 10/13 실기 task02 11회차 전부 실패. 원인은 첫 닫힘이 「시연 튜브 자리」 에서 일어나는 것이다 — 모델이 잡는 자리를 영상보다 팔 state 로 정한다(§94.59~94.61). 처치 둘을 따로 가른다.
+1. `git pull najongs main`(sim 564a107 이상).
+2. **J41-s2000** `t39_all11_c100_gist30_t02il_60k_s2000` (GPU 0·1, 2장×16, 유효 32): 1호기 J41(`scripts/launch_c100_gist30_t02il.sh`)과 같은 레시피, 시드 2000. lr 스케줄 없음.
+   - 매니페스트 `configs/datasets/all11_tr_hot_gist30_t02il.json`(sha256 앞 16자 525795e12a3df09d — task02 만 ep%5==4 홀드아웃, 학습 107 ep · 투명 튜브 27)의 root 치환 사본.
+   - `data_audit.py --manifest <사본> --chunk 100 --expect-frames 6461932` → TOTAL 19,616 ep · 6,461,932 프레임.
+   - 역검증: `num_learnable_params=51628944` · TOTAL 같음 · `Weighted sampling active` · `lr_schedule active` 줄이 **없어야** 한다.
+3. **J42-s2000** `t40_all11_c100_gist30_sdrop30_60k_s2000` (GPU 2·3): **1호기가 state_dropout 코드 커밋을 push 하고 이 절 아래에 「J42 코드 준비됨 <SHA>」 를 적은 뒤에** 시작한다.
+   - 매니페스트 `configs/datasets/all11_tr_hot_gist30_sdrop30.json`(J14 매니페스트 + `state_dropout` p 0.3 arm), 시드 2000. 역검증 줄은 그 절에 적는다.
+4. 끝나면 public 업로드 + 채점.
+   - 채점 4종(start_chunk 우리 ho·GIST ho, cond_diag, chunk_smooth).
+   - **J41-s2000 의 우리 ho 채점은 새 홀드아웃으로만**: 10개 원 홀드아웃 + `all11_task02_ho_hot_il.json` 을 `all11_task02_ho_hot.json` 이름으로 둔 디렉터리를 `--manifest-dir` 로 준다(1호기 `/raid/kiro-ai/eval/ho_il/` 와 같은 구성).
+   - 이름: `NAJY_act_all11_c100_gist30_t02il_27D_60k_s2000` · `NAJY_act_all11_c100_gist30_sdrop30_27D_60k_s2000`. 보드·실기 목록은 #41 뒤 번호로(1호기 J38 #40, J41 #41).
