@@ -29,8 +29,8 @@ CUDA_VISIBLE_DEVICES=$gpus HF_HUB_OFFLINE=1 nohup uv run accelerate launch --mul
   --main_process_port=$port $COMMON --multi.manifest=configs/datasets/$man.json --seed=$seed \
   --output_dir=/raid/kiro-ai/outputs/act/$d >> $L 2>&1 &
 pid=$!; echo "$d -> GPU [$gpus] port $port (pid $pid)"
-# 역검증: 파라미터 줄이 나올 때까지 최대 3 분, 프레임·에피소드·파라미터·배치를 값으로 확인, 안 맞으면 죽인다
-for i in $(seq 1 18); do sleep 10; kill -0 $pid 2>/dev/null || { echo "!! $d 가 죽었다"; tail -5 $L; exit 1; }
+# 역검증: 파라미터 줄이 나올 때까지 최대 8 분(10/13 — 학습 하나와 I/O 를 나눠 쓰면 데이터셋 27개 생성만 83 s, 3 분으로는 모자랐다), 프레임·에피소드·파라미터·배치를 값으로 확인, 안 맞으면 죽인다
+for i in $(seq 1 48); do sleep 10; kill -0 $pid 2>/dev/null || { echo "!! $d 가 죽었다"; tail -5 $L; exit 1; }
   grep -qE "Traceback|SystemExit|Error:" $L && { echo "!! $d 로그에 오류"; tail -5 $L; exit 1; }; grep -q "num_learnable_params" $L && break; done
 ok=1
 grep -qE "TOTAL +19615 ep +6,461,644 frames" $L || { echo "!! $d TOTAL 이 19615 ep / 6,461,644 frames 가 아니다"; ok=0; }
