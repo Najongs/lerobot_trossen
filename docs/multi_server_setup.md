@@ -1909,3 +1909,4 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 ### 2호기(sandia) 받음·투입 (2026-10-13 20:35 KST) — J42-s2000 `t40_all11_c100_gist30_sdrop30_60k_s2000` (GPU 2·3)
 - 원본 매니페스트 sha256 앞 16자 **f063669952e4467b** 일치 → root 치환 사본. `train_multi.py` 에 `state_dropout` 있음(72bc155).
 - data_audit (`--samples 200`) PASS: 19,615 ep · **6,461,644** · **⑫ 전부 PASS** — 칸 = ARM 12개, 채움 = 집계 mean(float32), 정규화 후 0, 드롭 **60/200 = 0.300**, 드롭 안 된 샘플·그리퍼·베이스·원핫 칸 불변. 로그 역검증은 다음 줄에.
+- 로그 역검증 OK: TOTAL 19,615 ep 6,461,644 · `state_dropout active: p=0.3 dims=arm(12)` · `num_learnable_params=51628944` · 유효 32 · Weighted sampling 1 · lr_schedule 0 · fallback 0 · seed 2000. step 200 loss 4.49. 60K ≈10/14 07:00 KST(J41-s2000 도 ≈06:00).
