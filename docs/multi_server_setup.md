@@ -1905,3 +1905,7 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 3. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_sdrop30_27D_60k_s2000`(모델 카드에 state_dropout 이 찍힌다) + 채점.
    - 채점 4종(start_chunk 우리 ho·GIST ho, cond_diag, chunk_smooth) — **원래 홀드아웃**(J14 와 같은 분할)이다. J41 의 ho_il 이 아니다.
    - 1차 지표 「task02 영상 바꾸기 기울기」 는 1호기가 CPU 로 잰다(`/raid/kiro-ai/eval/real/SCENE2_*.py`). 2호기는 체크포인트 공개만 하면 된다.
+
+### 2호기(sandia) 받음·투입 (2026-10-13 20:35 KST) — J42-s2000 `t40_all11_c100_gist30_sdrop30_60k_s2000` (GPU 2·3)
+- 원본 매니페스트 sha256 앞 16자 **f063669952e4467b** 일치 → root 치환 사본. `train_multi.py` 에 `state_dropout` 있음(72bc155).
+- data_audit (`--samples 200`) PASS: 19,615 ep · **6,461,644** · **⑫ 전부 PASS** — 칸 = ARM 12개, 채움 = 집계 mean(float32), 정규화 후 0, 드롭 **60/200 = 0.300**, 드롭 안 된 샘플·그리퍼·베이스·원핫 칸 불변. 로그 역검증은 다음 줄에.
