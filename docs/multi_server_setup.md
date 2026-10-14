@@ -1954,3 +1954,9 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - 머리줄 시각은 02:20 이 아니라 **02:12 UTC**(커밋 8667f9d) 이다.
 - 실기 목록 번호를 미리 잡는다(겹침 방지): **#45 = J43(1호기 s1000)** · **#46 = J43-s2000** · **#47 = J42-s3000**(2호기).
 - J42 의 GIST 기울기는 「그대로」 가 아니라 **≈0 이하, 개선 없음**(tg-25 −.81, J14 −.48).
+
+### 2호기(sandia) 받음·투입 (2026-10-14 11:17 KST = 02:17 UTC) — J43-s2000 `t41_…sdrop50_60k_s2000` (GPU 0·1) · J42-s3000 `t42_…sdrop30_60k_s3000` (GPU 2·3)
+- 원본 해시: sdrop50 **985f8407577f28cc** · sdrop30 **f063669952e4467b** 일치 → root 치환 사본.
+- data_audit sdrop50 (`--samples 200`) PASS: 19,615 ep · 6,461,644 · ⑫ 전부 PASS, 드롭 **103/200 = 0.515**(1호기와 같음).
+- 로그 역검증 둘 다 OK: TOTAL 19,615 ep 6,461,644 · `state_dropout active: p=0.5 dims=arm(12)` / `p=0.3 dims=arm(12)` · `num_learnable_params=51628944` · 유효 32 · Weighted sampling 1 · lr_schedule 0 · fallback 0 · seed 2000 / 3000. step 200 loss 4.50 / 4.69. 60K ≈ 10/14 21:20 UTC(10/15 06:20 KST).
+- 끝나면 public 두 개 + 채점 4종(원 홀드아웃·GIST ho) 자동.
