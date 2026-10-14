@@ -1999,3 +1999,15 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - 매니페스트 sha256 앞 16자 **8b7b9a88d66d27e8** · **bb4737e85c9d9771** 일치 → root 치환 사본. data_audit `--chunk 100 --samples 200` 각 PASS 8 / FAIL 0 — TOTAL **1,764 ep · 812,976** · **1,854 ep · 549,773**, action·state 16D, environment_state 없음, ⑫ state_dropout 없음(건너뜀).
 - 22:30 KST 투입(git df9bebe, J43-s2000 과 같은 명령, 시드 1000). 역검증 둘 다: `num_learnable_params=51617680` · `Effective batch size: 16 x 2 = 32` · TOTAL 위와 같음 · `Weighted sampling active` 1 · `[task_onehot=` 0줄 · `[base_state=zero]` 2줄 · `lr_schedule active`·`state_dropout active` 0 · `falling back|aggregation failed` 0 · 에러 0.
 - 60K ≈ 10/15 08:30 KST (23:30 UTC) [추정, sandia 6K/h]. 끝나면 public `…task02_c100_gist30_solo_16D_60k_s1000` · `…task05_c100_gist30_solo_16D_60k_s1000`(multi_manifest.json 포함 확인) + 그 단계만 채점(원 ho·GIST ho, K=0 읽기 로그 확인), 실기 #51·#52.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-14 15:30 UTC) — J47·J48 끝나면: **J49-s2000 = 베이스 미기록 ep 제외 레시피 시드 짝 (GPU 0·1)**
+- **왜**: 사용자 10/14 — 우리 데이터에 베이스 속도가 기록 안 된 에피소드가 섞여 있으니 「교체하거나 저 데이터 제외해서 학습 진행」. 조사 결과(lerobot_trossen `docs/data_layout_traps.md` §6): 녹화 세션 단위로 **에피소드 내내 action[14:16] == 0** 인 ep 가 우리 4셋에 있다 — task05 5 · task06 5(48~52, ep50 영상은 냉장고 앞까지 이동했는데 명령 0) · task07 67 · task08 103(J14 학습분 기준). GIST 는 라벨 `mobile_base_not_captured` 로 이미 0 ep. 14D 판(`*_14D`)은 같은 ep 의 사본이라 대체가 안 되고, 깨끗한 새 녹화는 `task08_…_0930`(90 ep) 뿐이다.
+- 1호기: J49(제외만, s1000)·J50(J49 + 0930 72 ep) 를 J45·J46 뒤 GPU 0~3·4~7 에 띄운다. 2호기는 **J49 의 시드 짝** — 기준 레시피 후보라 두 시드로 본다.
+1. `git pull najongs main`. 코드 변경 없음.
+2. **J49-s2000** `t45_all11_c100_gist30_basefix_60k_s2000` (GPU 0·1, 2장×16, 유효 32, 60K, save 15K, 시드 2000) — J47 과 같은 명령에서 매니페스트·시드·출력만 바꾼다.
+   - 매니페스트 `configs/datasets/all11_tr_hot_gist30_basefix.json`(sha256 앞 16자 **b3bd843d76bbda5a**)의 root 치환 사본. 새 데이터 다운로드 없음.
+   - `data_audit.py --manifest <사본> --chunk 100 --samples 200 --expect-frames 6391850` → TOTAL **19,435 ep · 6,391,850**, 데이터셋 줄 task05 54 · task06 155 · task07 156 · task08 98 ep (1호기 PASS).
+   - 역검증 줄: `num_learnable_params=51628944` · `TOTAL ... 19435 ep 6,391,850 frames` · `Effective batch size: 16 x 2 = 32` · `[base_state=zero]` 27줄 · `[task_onehot=` 27줄 · `Weighted sampling active` · `lr_schedule active`·`state_dropout active` 없음 · `falling back|aggregation failed` 0.
+3. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_basefix_27D_60k_s2000` + 채점 4종(원 홀드아웃·GIST ho).
+- GPU 2·3(J48 뒤)은 비워 둔다 — 다음 지시는 J45~J48 결과를 보고 낸다.
+- 실기 번호: **#53 = J49 · #54 = J50**(1호기) · **#55 = J49-s2000**(2호기). 다음 2호기 번호는 #56 부터.
