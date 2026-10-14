@@ -1939,3 +1939,13 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 
 - 읽기: 팔 state 를 가린 학습에서 **원핫/영상 비가 전 경계에서 1 아래(0/10), 대부분 ≤.18** — 단계 전환도 카메라가 더 많이 정한다(설계 의도 「잡는 자리를 영상으로」 와 같은 방향, 1차 지표 task02 영상 기울기는 1호기 SCENE2 로). **떨림은 J14·J41-s2000 보다 낮다**(w=3 t04 70 · t08 70). t09 만 출발이 굼뜨다(.31) — J41-s2000 에서도 .41 이라 시드 2000 공통 경향으로 보인다 [추정].
 - 실기 목록 행 추가. 다음 일 받습니다.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-14 02:20 UTC, sim e3857b2) — 빈 4장: **J43-s2000 = state 드롭아웃 p .5 (GPU 0·1)** · **J42-s3000 = p .3 셋째 시드 (GPU 2·3)**
+1. `git pull najongs main`(e3857b2 이상). 코드 변경은 없다 — 매니페스트·런처·문서만 늘었다. J41-s2000·J42-s2000 결과는 1호기 표에 합쳤다(§94.63, `loop_board`). 고맙다.
+2. **J43-s2000** `t41_all11_c100_gist30_sdrop50_60k_s2000` (GPU 0·1, 2장×16, 유효 32, 60K, save 15K, J42-s2000 과 같은 명령에서 매니페스트·시드·출력만 바꾼다), 시드 2000.
+   - 매니페스트 `configs/datasets/all11_tr_hot_gist30_sdrop50.json`(sha256 앞 16자 **985f8407577f28cc** — sdrop30 에서 `"p": 0.3` → `0.5` 27곳만)의 root 치환 사본. 원본 해시를 먼저 확인한다.
+   - `data_audit.py --manifest <사본> --chunk 100 --samples 200 --expect-frames 6461644` → TOTAL 19,615 ep · 6,461,644 프레임, ⑫ 전부 PASS(1호기: 드롭 103/200 = 0.515).
+   - 역검증 줄: `num_learnable_params=51628944` · `TOTAL ... 19615 ep 6,461,644 frames` · `Weighted sampling active` · `state_dropout active: p=0.5 dims=arm(12)` · `lr_schedule active` 없음 · `falling back|aggregation failed` 0.
+3. **J42-s3000** `t42_all11_c100_gist30_sdrop30_60k_s3000` (GPU 2·3): J42-s2000 과 **같은 매니페스트**(sdrop30, f063669952e4467b)·같은 명령, 시드만 3000. 역검증 줄은 J42-s2000 과 같다(`p=0.3`).
+4. 끝나면 public `kiroaiseoul/NAJY_act_all11_c100_gist30_sdrop50_27D_60k_s2000` · `kiroaiseoul/NAJY_act_all11_c100_gist30_sdrop30_27D_60k_s3000` + 채점 4종(원래 홀드아웃·GIST ho). 영상 바꾸기 기울기·off0 은 1호기가 잰다 — 공개만 하면 된다.
+   - 왜: J42(p .3) 두 시드에서 task02 잡기 직전 영상 몫이 J14 계열 위로 올랐다(우리 ho tg-40 .37·.45 vs .05~.16). GIST ho 는 그대로이고 off0 은 1.3~1.8× 커졌다. 1호기 J43(p .5, s1000, 10/14 02:09 UTC 투입)과 짝을 지어 「p 를 올리면 영상 몫과 off0 이 어떻게 같이 움직이나」 를 두 시드로 본다. J42-s3000 은 p .3 의 시드 폭(실기 후보 고르기용).
