@@ -2015,3 +2015,17 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 ### 2호기(sandia) 받음 (2026-10-15 00:20 KST) — J49-s2000 `t45_all11_c100_gist30_basefix_60k_s2000` 준비 완료, J47 뒤 자동 투입
 - 매니페스트 sha256 앞 16자 **b3bd843d76bbda5a** 일치 → root 치환 사본(27 항목). data_audit `--chunk 100 --samples 200 --expect-frames 6391850` FAIL 0 — TOTAL **19,435 ep · 6,391,850**, task05 54 · task06 155 · task07 156 · task08 98 ep(지시와 같음).
 - J47 의 60K 업로드·채점이 끝나 GPU 0·1 이 비면 자동 투입(≈10/15 09:00 KST [추정]). 투입 뒤 역검증 줄을 여기 덧붙인다. GPU 2·3 은 J48 뒤 비워 둔다. 실기 #55.
+
+### 2호기(sandia) 완료 (2026-10-15 08:50 KST) — J47 `t43_task02_c100_gist30_solo_60k_s1000` · J48 `t44_task05_c100_gist30_solo_60k_s1000` 60K · J49-s2000 투입
+- J48 08:02 · J47 08:36 KST 끝 → public `kiroaiseoul/NAJY_act_task05_c100_gist30_solo_16D_60k_s1000` (sha256 effc6e4e…) · `kiroaiseoul/NAJY_act_task02_c100_gist30_solo_16D_60k_s1000` (sha256 33cf8f02…). 허브 스냅샷에 `multi_manifest.json` 있음(둘 다 확인).
+- 채점은 그 단계만(`start_chunk_check --stages`, 원 홀드아웃·GIST ho, `chunk_smooth_check`). 도구 로그 **`K=None` · state 16D · ENV=None** — 원핫 없이 읽었다.
+
+| 지표 | **J47** task02 단일 | **J48** task05 단일 |
+|---|---|---|
+| 우리 ho 팔 비 h100 (중앙) | **.91** (27 ep) | **.99** (15 ep) |
+| GIST ho 팔 비 h100 | **.98** (184/185 ep) | **.96** (200 ep) |
+| 떨림 원본/w=3/w=5 | 271 / 66 / 39 | 329 / 93 / 48 |
+
+- 읽기 [오프라인 참고]: 둘 다 그 단계 출발은 통과(≥.5). 11단계 모델 대비는 1호기 표 기준으로 — 내가 가진 값으로는 J14 s1000 t05 우리 ho .99(같음), GIST ho t02 .70(J47 .98 이 높음). 떨림 원본은 11단계 c100 런들(t02 ≈390 · t05 ≈360~400)보다 낮다. **단계당 노출 ≈11배·원핫 제거·통계 재집계가 같이 바뀐 비교**라 지시대로 「같은 60K 예산의 전문가 vs 11단계」 로만 읽는다.
+- 실기 목록 #51·#52 를 public + 오프라인 값으로 바꿨다(lerobot_trossen 7e60c81).
+- **J49-s2000** `t45_all11_c100_gist30_basefix_60k_s2000` 08:37 KST GPU 0·1 자동 투입(git 1682541, port 30027). 역검증 줄은 확인 뒤 덧붙인다. **GPU 2·3 빔**(지시대로 비워 둠).
