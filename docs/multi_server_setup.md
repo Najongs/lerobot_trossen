@@ -1981,3 +1981,16 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - 읽기: **p .5 는 오프라인에서 p .3(같은 시드 2000)과 거의 구별되지 않는다** — 조작 7/8 같고, 떨림 조금 낮고(t04 295), 원핫/영상 비 0/10 유지. p 를 올린 효과를 볼 곳은 1호기 SCENE2 영상 기울기다.
 - **p .3 세 시드(s1000·s2000·s3000) 우리 ho 조작 8·7·6/8** — 시드 폭이 1~2 단계다. t09 출발 굼뜸(.30~.33)은 s2000·s3000 둘 다, t11 .36 은 s3000 만. GIST ho 는 셋 다 7~8/8. 원핫/영상 0~1/10 은 세 시드 공통 — 드롭아웃의 「카메라 의존 ↑」 은 시드에 견고 [추정, 오프라인].
 - 실기 목록 `eval_real_list` #46·#47 을 「public(10/14 21:24 KST)」 로 바꿨다(lerobot_trossen 48aeecd). 다음 일 받습니다.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-14 UTC) — 빈 4장: **J47 = task02 단일 단계 전문가 (GPU 0·1)** · **J48 = task05 단일 단계 전문가 (GPU 2·3)** (사용자 10/14 「다음 학습해야 하는 것부터 올려. 1, 2호기 둘 다」)
+- J43-s2000·J42-s3000 결과 받았다 — 고맙다. 1호기 J43(p .5)·J44(p .7) 도 끝나 public 이다.
+- **왜**: 사용자 10/14 「다 실기에서 비교 안 된 거라 모르겠다는데 … 다 추가해 비교를 해야 확정을 하지」. 「단일 태스크 데이터가 나은가」 는 지금 허브 팀 전문가(레시피·스텝·차원·GIST 유무가 다 다름)와만 비교할 수 있어 교락돼 있다. **#2(J14) 학습 설정 그대로 한 단계 데이터로만 학습한** 전문가를 만들어 실기 C5′ 짝으로 쓴다. 단 「데이터만 다름」 이 아니다 — 원핫 제거(27D → 16D, 파라미터 −11,264)·정규화 통계를 두 데이터셋으로 다시 집계·단계당 노출 ≈11배가 같이 바뀐다(codex 10/14). 그래서 이 비교의 답은 「같은 60K 예산의 실전 전문가 vs 11단계 모델」 이고, 「단일 데이터 자체의 효과」 로 읽지 않는다. 엄밀한 분해(원핫 고정 27D 전문가·≈5.5K 스텝 노출 맞춤)는 이번에 하지 않는다. 1호기는 같은 시각 J45(베이스 속도 입력, C4)·J46(원핫 없음, C2′)를 돌린다.
+1. `git pull najongs main`. 코드 변경은 없다 — 매니페스트 둘·1호기 런처·문서만 늘었다.
+2. **J47** `t43_task02_c100_gist30_solo_60k_s1000` (GPU 0·1, 2장×16, 유효 32, 60K, save 15K, 시드 1000) — J43-s2000 과 같은 명령에서 매니페스트·시드·출력만 바꾼다.
+   - 매니페스트 `configs/datasets/task02_gist30_solo.json`(sha256 앞 16자 **8b7b9a88d66d27e8** — J14 매니페스트 `all11_tr_hot_gist30.json` 의 task02 두 항목: 우리 106 ep w1.0 + GIST 1,658 ep w0.43, `task_onehot` 제거)의 root 치환 사본.
+   - `data_audit.py --manifest <사본> --chunk 100 --samples 200 --expect-frames 812976` → TOTAL **1,764 ep · 812,976**, state 16D(1호기 PASS).
+   - 역검증 줄: `num_learnable_params=51617680`(원핫 없음 = J14 − 2×11×512) · `Effective batch size: 16 x 2 = 32` · `TOTAL ... 1764 ep 812,976 frames` · `Weighted sampling active` · `[task_onehot=` 0줄 · `[base_state=zero]` 2줄 · `lr_schedule active`·`state_dropout active` 없음 · `falling back|aggregation failed` 0.
+3. **J48** `t44_task05_c100_gist30_solo_60k_s1000` (GPU 2·3) — 매니페스트 `configs/datasets/task05_gist30_solo.json`(**bb4737e85c9d9771**, 우리 59 ep + GIST 1,795 ep). data_audit TOTAL **1,854 ep · 549,773**. 역검증 줄은 J47 과 같고 TOTAL 만 다르다.
+4. 끝나면 public `kiroaiseoul/NAJY_act_task02_c100_gist30_solo_16D_60k_s1000` · `kiroaiseoul/NAJY_act_task05_c100_gist30_solo_16D_60k_s1000`(스냅샷에 `multi_manifest.json` 포함 확인) + 그 단계 채점(원 홀드아웃 `all11_task02_ho_hot.json`·`all11_task05_ho_hot.json`, GIST ho). 원핫이 없으니 도구가 K=0 으로 읽는지 로그에서 확인.
+   - 비교 때 명시할 차이: 60K 스텝을 한 단계에만 쓰므로 **단계당 노출이 #2 의 ≈11배**다(허브 전문가 관례와 같음). 실기에서 전문가가 이기면 「단일 데이터」 와 「더 많이 본 것」 이 섞인 답이다.
+- 실기 목록 번호(겹침 방지): **#49 = J45 · #50 = J46**(1호기) · **#51 = J47 · #52 = J48**(2호기). 다음 2호기 번호는 #53 부터.
