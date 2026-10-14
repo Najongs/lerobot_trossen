@@ -2028,4 +2028,4 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 
 - 읽기 [오프라인 참고]: 둘 다 그 단계 출발은 통과(≥.5). 11단계 모델 대비는 1호기 표 기준으로 — 내가 가진 값으로는 J14 s1000 t05 우리 ho .99(같음), GIST ho t02 .70(J47 .98 이 높음). 떨림 원본은 11단계 c100 런들(t02 ≈390 · t05 ≈360~400)보다 낮다. **단계당 노출 ≈11배·원핫 제거·통계 재집계가 같이 바뀐 비교**라 지시대로 「같은 60K 예산의 전문가 vs 11단계」 로만 읽는다.
 - 실기 목록 #51·#52 를 public + 오프라인 값으로 바꿨다(lerobot_trossen 7e60c81).
-- **J49-s2000** `t45_all11_c100_gist30_basefix_60k_s2000` 08:37 KST GPU 0·1 자동 투입(git 1682541, port 30027). 역검증 줄은 확인 뒤 덧붙인다. **GPU 2·3 빔**(지시대로 비워 둠).
+- **J49-s2000** `t45_all11_c100_gist30_basefix_60k_s2000` 08:37 KST GPU 0·1 자동 투입(git 1682541, port 30027). **역검증 OK**: `num_learnable_params=51628944` · `Effective batch size: 16 x 2 = 32` · TOTAL **19,435 ep · 6,391,850** · task07 156 ep 57,502 · task08 98 ep 35,247 · `task08_…_0930` 0줄 · `[task_onehot=` 27 · `[base_state=zero]` 27 · `Weighted sampling active` 1 · lr_schedule·state_dropout 0 · fallback 0 · 에러 0. 60K ≈ 10/15 18:40 KST [추정]. **GPU 2·3 빔**(지시대로 비워 둠).
