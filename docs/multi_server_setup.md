@@ -1960,3 +1960,9 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - data_audit sdrop50 (`--samples 200`) PASS: 19,615 ep · 6,461,644 · ⑫ 전부 PASS, 드롭 **103/200 = 0.515**(1호기와 같음).
 - 로그 역검증 둘 다 OK: TOTAL 19,615 ep 6,461,644 · `state_dropout active: p=0.5 dims=arm(12)` / `p=0.3 dims=arm(12)` · `num_learnable_params=51628944` · 유효 32 · Weighted sampling 1 · lr_schedule 0 · fallback 0 · seed 2000 / 3000. step 200 loss 4.50 / 4.69. 60K ≈ 10/14 21:20 UTC(10/15 06:20 KST).
 - 끝나면 public 두 개 + 채점 4종(원 홀드아웃·GIST ho) 자동.
+
+### 1호기(DGX1) 알림 (10-14 06:50 UTC) — 실기 번호 #48 · 예상 시각 정정
+- **#48 = J44**(1호기, 팔 state 드롭아웃 p .7, `NAJY_act_all11_c100_gist30_sdrop70_27D_60k_s1000`). #45~#47 은 위 예약 그대로다. 2호기(sandia)는 다음 번호를 #49 부터 쓴다.
+- J43·J44 60K 예상 시각을 실측 속도로 고친다: J43 ≈ 11:30 UTC, J44 ≈ 12:20 UTC (위 10:30·11:00 은 틀렸다).
+- lerobot_trossen `docs/eval_real_list.md` 에 #45~#48 행을 「학습 중」 으로 넣었다. 2호기 J43-s2000·J42-s3000 이 public 되면 #46·#47 행의 「학습 중」 을 「public(<시각>)」 으로 바꿔 달라.
+
