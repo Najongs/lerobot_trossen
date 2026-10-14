@@ -31,7 +31,7 @@ seed=1000; d=exp_all11_${tag}_s${seed}
 # data_audit·codex 가 본 파일의 해시로 고정
 [ "$(sha256sum configs/datasets/$man.json | cut -c1-16)" = "$hash" ] || { echo "매니페스트 해시가 $hash 가 아니다 — 검토한 파일이 아니다"; exit 1; }
 # codex(10/14): 검토한 train_multi.py 고정 — 2c313ed 와 다르면 거부
-git diff --quiet 2c313ed HEAD -- scripts/train_multi.py || { echo "scripts/train_multi.py 가 검토본(2c313ed)과 다르다"; exit 1; }
+git diff --quiet 2c313ed -- scripts/train_multi.py || { echo "scripts/train_multi.py(작업 트리)가 검토본(2c313ed)과 다르다"; exit 1; }   # codex(10/14): HEAD 가 아니라 실제로 돌 파일
 # 매니페스트의 항목 수·base_state 를 직접 확인한다 (로그 표기와 별개로)
 python3 -c "import json,sys; m=json.load(open('configs/datasets/$man.json')); sys.exit(0 if len(m)==$nent and all(e.get('base_state')=='zero' for e in m) else 1)" \
   || { echo "$man 이 $nent 항목 전부 base_state zero 가 아니다"; exit 1; }
@@ -57,6 +57,11 @@ grep -q "Weighted sampling active" $L || { echo "!! $d 가중 샘플링이 안 �
 grep -q "lr_schedule active" $L && { echo "!! $d lr_schedule 이 켜졌다 — J14 짝은 스케줄 없음"; ok=0; }
 grep -q "state_dropout active" $L && { echo "!! $d state_dropout 이 켜졌다 — J14 짝은 드롭아웃 없음"; ok=0; }
 grep -qE "falling back|aggregation failed" $L && { echo "!! $d 정규화 stats 폴백"; ok=0; }
+# codex(10/14): 합계만이 아니라 바뀐 데이터셋 줄을 직접 — 제외가 t08 에 먹었나(98 ep), J50 은 0930 72 ep 가 들어갔나
+grep -qE "task08_takeout_and_put_beaker +98 ep +35,247 frames" $L || { echo "!! $d task08 이 98 ep / 35,247 이 아니다"; ok=0; }
+grep -qE "task07_open_refrigerator +156 ep +57,502 frames" $L || { echo "!! $d task07 이 156 ep / 57,502 가 아니다"; ok=0; }
+if [ "$1" = t08add ]; then grep -qE "task08_takeout_and_put_beaker_0930 +72 ep +29,453 frames" $L || { echo "!! $d 0930 이 72 ep / 29,453 이 아니다"; ok=0; }
+else grep -q "task08_takeout_and_put_beaker_0930" $L && { echo "!! $d J49 에 0930 이 들어갔다"; ok=0; }; fi
 n=$(grep -c "\[base_state=zero\]" $L || true); [ "$n" = $nent ] || { echo "!! $d base_state=zero 항목이 $n 개 ($nent 이어야)"; ok=0; }
 n=$(grep -c "\[task_onehot=" $L || true); [ "$n" = $nent ] || { echo "!! $d 원핫 항목이 $n 개 ($nent 이어야)"; ok=0; }
 [ $ok = 1 ] || { echo "!! 역검증 실패 — $d 를 죽인다 (pid $pid)"; pkill -f "output_dir=/raid/kiro-ai/outputs/act/$d" || true; exit 1; }
