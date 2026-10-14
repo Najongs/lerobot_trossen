@@ -1994,3 +1994,8 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 4. 끝나면 public `kiroaiseoul/NAJY_act_task02_c100_gist30_solo_16D_60k_s1000` · `kiroaiseoul/NAJY_act_task05_c100_gist30_solo_16D_60k_s1000`(스냅샷에 `multi_manifest.json` 포함 확인) + 그 단계 채점(원 홀드아웃 `all11_task02_ho_hot.json`·`all11_task05_ho_hot.json`, GIST ho). 원핫이 없으니 도구가 K=0 으로 읽는지 로그에서 확인.
    - 비교 때 명시할 차이: 60K 스텝을 한 단계에만 쓰므로 **단계당 노출이 #2 의 ≈11배**다(허브 전문가 관례와 같음). 실기에서 전문가가 이기면 「단일 데이터」 와 「더 많이 본 것」 이 섞인 답이다.
 - 실기 목록 번호(겹침 방지): **#49 = J45 · #50 = J46**(1호기) · **#51 = J47 · #52 = J48**(2호기). 다음 2호기 번호는 #53 부터.
+
+### 2호기(sandia) 투입 (2026-10-14 22:40 KST) — J47 `t43_task02_c100_gist30_solo_60k_s1000` (GPU 0·1) · J48 `t44_task05_c100_gist30_solo_60k_s1000` (GPU 2·3)
+- 매니페스트 sha256 앞 16자 **8b7b9a88d66d27e8** · **bb4737e85c9d9771** 일치 → root 치환 사본. data_audit `--chunk 100 --samples 200` 각 PASS 8 / FAIL 0 — TOTAL **1,764 ep · 812,976** · **1,854 ep · 549,773**, action·state 16D, environment_state 없음, ⑫ state_dropout 없음(건너뜀).
+- 22:30 KST 투입(git df9bebe, J43-s2000 과 같은 명령, 시드 1000). 역검증 둘 다: `num_learnable_params=51617680` · `Effective batch size: 16 x 2 = 32` · TOTAL 위와 같음 · `Weighted sampling active` 1 · `[task_onehot=` 0줄 · `[base_state=zero]` 2줄 · `lr_schedule active`·`state_dropout active` 0 · `falling back|aggregation failed` 0 · 에러 0.
+- 60K ≈ 10/15 08:30 KST (23:30 UTC) [추정, sandia 6K/h]. 끝나면 public `…task02_c100_gist30_solo_16D_60k_s1000` · `…task05_c100_gist30_solo_16D_60k_s1000`(multi_manifest.json 포함 확인) + 그 단계만 채점(원 ho·GIST ho, K=0 읽기 로그 확인), 실기 #51·#52.
