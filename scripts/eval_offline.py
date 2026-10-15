@@ -207,8 +207,19 @@ def _install_action_query_hook():
     return mod
 
 
+def _install_stage_heads_hook():
+    """ACT 단계 헤드(§94.63) 체크포인트를 읽을 때 헤드·쿼리 오프셋을 붙인다. 헤드가 3차원이 아닌 체크포인트에는 무동작."""
+    import importlib.util as _ilu
+    spec = _ilu.spec_from_file_location("act_stage_heads", Path(__file__).with_name("act_stage_heads.py"))
+    mod = _ilu.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    mod.install_load_hook()
+    return mod
+
+
 def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
     aq = _install_action_query_hook()
+    sh = _install_stage_heads_hook()
     cfg = PreTrainedConfig.from_pretrained(checkpoint)
     cfg.device = device
     if num_steps is not None:
@@ -217,6 +228,7 @@ def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
         cfg.num_steps = num_steps
     policy = get_policy_class(cfg.type).from_pretrained(checkpoint, config=cfg)
     aq.verify(policy, checkpoint)  # 파일에 쿼리가 있는데 안 실렸으면 여기서 멈춘다 (§94.50)
+    sh.verify(policy, checkpoint)  # 단계 헤드 체크포인트가 헤드·쿼리 오프셋 없이 실렸으면 멈춘다 (§94.63)
     policy.to(device).eval()
     preprocessor, postprocessor = make_pre_post_processors(cfg, pretrained_path=checkpoint)
     return cfg, policy, preprocessor, postprocessor

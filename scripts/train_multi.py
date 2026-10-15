@@ -801,6 +801,40 @@ def _install_action_query_guard() -> None:
     lerobot_train.make_policy = make_policy
 
 
+def _load_stage_heads_module():
+    spec = importlib.util.spec_from_file_location("act_stage_heads", Path(__file__).with_name("act_stage_heads.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def _install_stage_heads(k: int) -> None:
+    """§94.63 단계별 출력 헤드 + 쿼리 오프셋 (``scripts/act_stage_heads.py``). ``k`` 가 0 이면 load hook 만 건다 --
+    그래야 플래그 없이 단계 헤드 체크포인트를 resume 해도 헤드가 실리고(훅), 안 실렸으면 멈춘다(verify)."""
+    sh = _load_stage_heads_module()
+    sh.install_load_hook()
+    if not k:
+        return
+    orig = lerobot_train.make_policy
+
+    def make_policy(*a, **kw):
+        policy = orig(*a, **kw)
+        act = getattr(policy, "model", None)
+        if act is None or not hasattr(act, "decoder_pos_embed"):
+            raise SystemExit("--multi.stage-heads 는 ACT 에만 쓴다")
+        fresh = sh.attach(act, k)
+        for prm in (act.action_head.weight, act.action_head.bias, act.stage_query_offset):
+            if not prm.requires_grad or prm.dtype != torch.float32:
+                raise SystemExit(f"stage_heads: 학습 fp32 파라미터가 아니다 ({prm.dtype}, grad={prm.requires_grad})")
+        src = getattr(getattr(policy, "config", None), "pretrained_path", None)
+        logging.info(f"stage_heads active: K={k} · head {tuple(act.action_head.weight.shape)} · "
+                     f"query offset {tuple(act.stage_query_offset.shape)} · +{sh.extra_params(act):,} params · "
+                     f"{'새로 붙임 -- 원 헤드 복사·오프셋 0' if fresh else '체크포인트에서 실음'} (pretrained {src})")
+        return policy
+
+    lerobot_train.make_policy = make_policy
+
+
 def _install_policy_hooks(policy_fp32: bool, vlm_lr: float | None, action_queries: int = 0) -> None:
     """``lerobot_train.make_policy``·``make_optimizer_and_scheduler`` 를 감싼다 (§94.49).
 
@@ -2355,6 +2389,8 @@ def main() -> None:
         raise SystemExit(f"--multi.vlm-lr 는 유한한 양수여야 한다 (받은 값 {vlm_lr_raw!r})")
     # §94.50 (J38) SmolVLA ActionQuery -- scripts/smolvla_action_query.py. 0 이면 꺼짐.
     action_queries = int(_pop_arg("--multi.action-queries", "0"))
+    # §94.63 ACT 단계별 출력 헤드 -- scripts/act_stage_heads.py. 매니페스트 task_onehot 의 K 를 쓴다.
+    stage_heads = _pop_arg("--multi.stage-heads", "false").lower() in ("1", "true", "yes")
     # §94.51 (J39) lr 스케줄 -- 정책 기본 옵티마이저(ACT 는 백본 1e-5 그룹 포함)를 **그대로** 두고 스케줄러만 바꾼다.
     # `--use_policy_training_preset=false` 는 lerobot 이 policy.parameters() 로 옵티마이저를 만들어 백본 그룹이 사라지므로 쓰지 않는다.
     # 형식: cosine:<최종 배수>[:<warmup step>]  예) cosine:0.1  → 60K 에 걸쳐 기준 lr 의 1.0 → 0.1 배
@@ -2428,6 +2464,15 @@ def main() -> None:
     # ActionQuery 안전망은 플래그와 무관하게 늘 건다 -- 플래그 없이 J38 체크포인트를 resume 해도 쿼리가 실리고(훅),
     # 실리지 않았으면 멈춘다(verify). 쿼리 키가 없는 체크포인트에는 무동작 (codex 10/12, §94.50).
     _install_action_query_guard()
+    sh_k = 0
+    if stage_heads:
+        ks = {int(e["task_onehot"][1]) for e in entries if e.get("task_onehot")}
+        if len(ks) != 1 or not all(e.get("task_onehot") for e in entries):
+            raise SystemExit("--multi.stage-heads 는 모든 항목에 같은 K 의 task_onehot 이 필요하다 (단계를 원핫 칸에서 읽는다)")
+        if any(e.get("env_stage_token") or e.get("boundary_hold") for e in entries):
+            raise SystemExit("--multi.stage-heads 는 env_stage_token·boundary_hold 와 같이 검증하지 않았다")
+        sh_k = ks.pop()
+    _install_stage_heads(sh_k)  # 플래그 없이도 load hook 은 건다 (resume·채점 안전망)
     if policy_fp32 or vlm_lr is not None or action_queries:
         _install_policy_hooks(policy_fp32, vlm_lr, action_queries)
     if lr_schedule is not None:
