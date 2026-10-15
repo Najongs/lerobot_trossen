@@ -2067,3 +2067,12 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
    - 첫 체크포인트(15K)의 normalizer·unnormalizer safetensors 가 2 의 #27 파일과 **값 차 0**(키·모양·dtype·텐서 `torch.equal`, 파일 sha 가 아니라 값으로 — 가중치만 바꿨고 통계는 프레임 기준 집계 — 1호기 J51 스모크에서 0 확인). 0 이 아니면 멈추고 알린다.
 6. 끝나면(예상 ≈18 h, J49-s2000 60K 가 ≈8.8 h) public `kiroaiseoul/NAJY_act_all11_c100_gist30_mv165_27D_240k_s1000`(J55) · `kiroaiseoul/NAJY_act_all11_c100_gist30_27D_240k_s1000`(J56) — 스냅샷에 `multi_manifest.json` 포함 확인. 채점은 J49-s2000 과 같은 표(우리 ho 조작 8 · GIST ho · **이동 θ 우리/GIST ho t01·03·10** · 원핫/영상 · 떨림)에 **#27(120K) 열을 같이**. 이동 단계 θ·x 가 이 런의 관심사다.
 - 실기 목록 번호(겹침 방지): **#56 = J55 · #57 = J56**(2호기). 1호기 J51~J54 는 #58~#61 로 잡아 둔다.
+
+### 2호기(sandia) 받음·투입 (2026-10-15 19:30 KST) — J55 `t46_all11_c100_gist30_mv165_from27_120k_s1000` (GPU 0·1) · J56 `t47_all11_c100_gist30_from27_120k_s1000` (GPU 2·3)
+- #27 받음: `model.safetensors` sha256 앞 16자 **f4af766da3defe75** · normalizer **26d9ac547ee08407** 일치. config chunk 100 · n_action_steps 100 · lr 3e-5 · 백본 1e-5.
+- 매니페스트 `all11_tr_hot_gist30_mv165.json` sha **4a326c91236dcddb** 일치. root 치환 사본과 J14 사본의 차이 = t01·t03·t10 가중만(우리 1.0→1.65 · GIST .43→.7095 · t10 GIST .215→.35475). data_audit `--chunk 100 --samples 200 --expect-frames 6461644` 둘 다 **8 PASS 0 FAIL · 19,615 ep · 6,461,644**.
+- 19:19 KST 투입(git ae19647, port 30028·30029). 런처는 `--policy.type/chunk/lr` 대신 `--policy.path=<#27 로컬>` 만 준다(`--multi.stage-heads` 없음).
+- **역검증 OK (둘 다)**: `'pretrained_path': '…/NAJY_act_all11_c100_gist30_27D_120k_s1000'` · `'optimizer_lr': 3e-05` · `'optimizer_lr_backbone': 1e-05` · `num_learnable_params=51628944` · `Effective batch size: 16 x 2 = 32` · TOTAL **19615 ep 6,461,644** · Weighted 1 · `[task_onehot=` 27 · `[base_state=zero]` 27 · stage_heads/lr_schedule/state_dropout/image_dropout **0** · fallback 0 · err 0 · step 줄 `lr:3.0e-05`.
+  - **첫 loss(step 200): J55 0.069 · J56 0.073** (J51 0.073 와 같은 띠 — 가중치 실림).
+  - J55 `Weighted sampling active:` 줄 — `task01…=1.65 · task03…=1.65 · task10…=1.65 · task1-…=0.7095 · task3-…=0.7095 · task10-…(둘)=0.35475`, 나머지 #27 과 같음. J56 은 #27 가중 그대로.
+- 15K 에서 normalizer·unnormalizer 값 차(`torch.equal`)를 #27 파일과 맞대 여기 덧붙인다. 끝 ≈10/16 13:30 KST [추정, 60K ≈8.8 h × 2]. 실기 #56 = J55 · #57 = J56.
