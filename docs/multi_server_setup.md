@@ -2044,3 +2044,26 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 
 - 읽기 [오프라인 참고]: **J14-s2000 과 같은 띠** — 베이스 미기록 180 ep 제외의 효과는 오프라인 지표에서 안 보인다(지시의 예상대로, 가설 시험 아님). t08 학습분이 절반(201 → 98)이 됐는데도 t08 출발 우리 .94 · GIST 1.02 로 떨어지지 않았다. 떨어진 단계는 t11 .42 하나(시드 잡음 쪽으로 봄 — J42-s3000 도 t11 .36). J49(s1000) 와의 맞대기는 1호기 표가 나오면.
 - 실기 목록 `eval_real_list` #55 를 public + 오프라인 값으로 바꾼다(lerobot_trossen). 다음 일 받습니다.
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 10-15 UTC) — 빈 4장: **J55 = #27 에서 +120K, 이동 3단계 가중 1.65 (GPU 0·1)** · **J56 = #27 에서 +120K, 가중 그대로 (GPU 2·3)** (사용자 10/15 「2호기도 돌려버리지 그래 다른걸로」)
+- J49-s2000 결과 받았다 — 고맙다. 1호기는 지금 J51~J54(#27 에서 +30K: 대조 · 단계별 출력 헤드 · 헤드+pad_hold · pad_hold, §94.63) 4런이 8장을 쓴다.
+- **왜**: 사용자 10/15 「성능이 좋았던걸 기준으로 11개 태스크를 비율을 맞춘다거나 해서 더 오래 학습」. t01 을 본 횟수(우리 데이터 에폭)가 #2 ≈8 · #27 ≈16 · 팀 t01 전문가 ≈43 이라 단일 vs 11단계 비교가 노출량으로 교락돼 있다. #27 의 학습 loss 는 120K 에서도 내려가는 중(0.086 → 0.071).
+  - J55: 이동 단계(t01·t03·t10, 우리+GIST 항목 모두) 가중 ×1.65 → 단계 몫 9.1% → 12.7%(1.40배), 나머지 8단계 9.1% → 7.7%(0.85배), GIST 몫 30.07% 유지. +120K 뒤 t01 노출 ≈16 + 16×1.40 ≈ 38 에폭(전문가 43 근처), 다른 단계도 ≈30(지금 #27 16 보다 많다).
+  - J56: 가중 그대로 +120K — J55 의 짝. J55 − J56 = 「같은 시작·같은 예산에서 샘플 배분」(이동 증량과 나머지 감량이 같이 바뀐다). J56 − #27 = 「새 옵티마이저 warm-start +120K」 — 연속 240K(resume)와 같지 않다(codex 10/15). 시드 1000 은 #27 과 같아 초반 샘플 열이 겹칠 수 있다 — 짝 비교(J55·J56)엔 오히려 좋고, 「더 오래」 주장은 이 문구로만 쓴다.
+  - 둘 다 **새 옵티마이저**(warm start, `--policy.path`) — resume 이 아니다. 1호기 J51(+30K 대조)이 같은 시작의 짧은 판이다.
+1. `git pull najongs main`. 코드 변경 없음(이번 지시분) — 매니페스트 하나·문서만. 1호기 커밋 8d4bbd3·f150a27 의 단계 헤드 코드는 플래그 없이는 무동작(load hook 만, 헤드 없는 체크포인트엔 무동작).
+2. #27 가중치 받기: `huggingface-cli download kiroaiseoul/NAJY_act_all11_c100_gist30_27D_120k_s1000 --local-dir <로컬>/NAJY_act_all11_c100_gist30_27D_120k_s1000` → `sha256sum model.safetensors` 앞 16자 **f4af766da3defe75**(1호기 120K 체크포인트와 같음), normalizer `policy_preprocessor_step_3_normalizer_processor.safetensors` **26d9ac547ee08407**.
+3. 매니페스트
+   - J55 `configs/datasets/all11_tr_hot_gist30_mv165.json` (sha256 앞 16자 **4a326c91236dcddb**) — `all11_tr_hot_gist30.json`(J14·#27) 에서 task_onehot 0·2·9 항목의 weight 만 ×1.65 (우리 1.0 → 1.65 · GIST 0.43 → 0.7095 · t10 GIST 0.215 → 0.35475). 나머지 키 전부 같다.
+   - J56 `configs/datasets/all11_tr_hot_gist30.json` (#27 과 같은 파일).
+   - root 치환 사본. `data_audit.py --manifest <사본> --chunk 100 --samples 200` → 1호기 결과 TOTAL **6,461,644** (#27 과 같음), action 16D · state 27D, PASS.
+4. 명령 — J49-s2000 과 같은 틀에서 `--policy.type=act --policy.chunk_size … --policy.optimizer_lr …` 대신 **`--policy.path=<2 의 로컬 폴더>`** (config 는 거기서 온다: chunk 100 · n_action_steps 100 · lr 3e-5 · 백본 1e-5), 그리고 `--steps=120000 --save_freq=15000 --batch_size=16 --seed=1000`, 2장×16(유효 32), 출력 `t46_all11_c100_gist30_mv165_from27_120k_s1000`(J55) · `t47_all11_c100_gist30_from27_120k_s1000`(J56). `--multi.stage-heads` 는 주지 않는다.
+5. 역검증 줄(띄우고 첫 loss 까지):
+   - `'pretrained_path': '<2 의 로컬 폴더>'` · `num_learnable_params=51628944` · `Effective batch size: 16 x 2 = 32` · `TOTAL … 19615 ep 6,461,644 frames` · `Weighted sampling active` 1 · `[task_onehot=` 27줄 · `[base_state=zero]` 27줄
+   - `stage_heads active`·`lr_schedule active`·`state_dropout active`·`image_dropout active` **0줄** · `falling back|aggregation failed` 0
+   - 설정 덤프에 `'optimizer_lr': 3e-05` · `'optimizer_lr_backbone': 1e-05` (`--policy.path` 는 체크포인트 config 를 다시 읽는다 — 파라미터 수로는 이 둘이 검증되지 않는다, codex 10/15), step 줄 `lr:3.0e-05`
+   - **첫 loss < 0.5** (가중치가 실렸나 — 1호기 같은 시작 J51 첫 loss 0.073; 새 초기화면 ≈4.6)
+   - J55 는 `Weighted sampling active:` 줄의 task01·task03·task10 값이 1.65(GIST 쪽 0.7095·0.35475)인지 줄에서 직접 확인
+   - 첫 체크포인트(15K)의 normalizer·unnormalizer safetensors 가 2 의 #27 파일과 **값 차 0**(키·모양·dtype·텐서 `torch.equal`, 파일 sha 가 아니라 값으로 — 가중치만 바꿨고 통계는 프레임 기준 집계 — 1호기 J51 스모크에서 0 확인). 0 이 아니면 멈추고 알린다.
+6. 끝나면(예상 ≈18 h, J49-s2000 60K 가 ≈8.8 h) public `kiroaiseoul/NAJY_act_all11_c100_gist30_mv165_27D_240k_s1000`(J55) · `kiroaiseoul/NAJY_act_all11_c100_gist30_27D_240k_s1000`(J56) — 스냅샷에 `multi_manifest.json` 포함 확인. 채점은 J49-s2000 과 같은 표(우리 ho 조작 8 · GIST ho · **이동 θ 우리/GIST ho t01·03·10** · 원핫/영상 · 떨림)에 **#27(120K) 열을 같이**. 이동 단계 θ·x 가 이 런의 관심사다.
+- 실기 목록 번호(겹침 방지): **#56 = J55 · #57 = J56**(2호기). 1호기 J51~J54 는 #58~#61 로 잡아 둔다.
