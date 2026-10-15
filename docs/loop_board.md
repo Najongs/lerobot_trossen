@@ -42,6 +42,10 @@
 ## 큐 (대기·진행) — 비면 위에서부터
 | # | 머신 | 런 | 무엇을 가르나 | 상태 | 끝 예상 | 그 뒤 자동 |
 |---|---|---|---|---|---|---|
+| **J51** | DGX1 0·1 | `c100_gist30_sh_ctrl_s1000` — #27(J30 120K) `--policy.path` 에서 그대로 +30K (2장×16·lr 3e-5·10K 저장) | 대조: 이어 학습·새 옵티마이저만의 효과 | 투입 10/15 (사용자 「①이랑 ① + pad_hold 먼저 구현해서 돌려봐」) | ≈4 h (스모크 0.47 s/step) | 끝나면 §2 채점 + 경계 교환 방향 시험 |
+| **J52** | DGX1 2·3 | `c100_gist30_sh_heads_s1000` — 같은 시작 + **단계별 출력 헤드 + 쿼리 오프셋**(`--multi.stage-heads`, `act_stage_heads.py`, +645,280 params, 복사·0 초기화) | 단계가 파라미터를 고르면 공유 장면 경계(t03→04·04→05·07→08·10→11)에서 맞는 단계 쪽으로 가나 | 〃 | 〃 | 〃 |
+| **J53** | DGX1 4·5 | `c100_gist30_sh_headspad_s1000` — J52 + `pad_hold` (매니페스트 `all11_tr_hot_gist30_padhold.json`, 그 키만 다름) | 헤드가 있으면 끝 머물기(pad_hold)가 k+1 출발과 충돌하지 않나(§94.6 의 실패 원인) — 끝 정지율 ↑·출발 유지 | 〃 | 〃 | 〃 |
+| **J54** | DGX1 6·7 | `c100_gist30_sh_pad_s1000` — pad_hold 만 | J53 의 짝 — 헤드 없이 pad_hold 만이면 출발이 깎이나 | 〃 | 〃 | 〃 |
 | J14 | DGX1 0~7 | gist30 c100 60K ×2 | GIST 혼합이 60K 에서도 우리 홀드아웃 유지 + GIST ho ↑ 인지 | 진행 58K | 10/10 02:20 UTC | waiter → public + 우리/GIST 홀드아웃 표 → `/raid/kiro-ai/eval/c100_gist_long_status.txt` |
 | J18 | DGX1 0~7 | `sv_all11_gist30_s1000` SmolVLA 팔 (smolvla_base → `all11_tr_nohot_gist30.json`, 8장×4·60K·fp32·증강 끔·decay 60K) — 런처 `scripts/launch_sv_gist30.sh` | **정책 선정 맞대기**(ACT J14 s1000 vs SmolVLA) — lerobot_trossen `docs/model_selection_1009.md` | **끝 11:29 UTC** — public `NAJY_smolvla_all11_gist30_60k_s1000`(manifest 사본 포함), loss 1.22→0.029 | — | **자동 public 아님** — 60K 뒤 수동 `hub_upload_ckpt.py sv_all11_gist30_s1000 60000 --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public`, 스냅샷에 `multi_manifest.json` 확인 |
 | J21 | sandia 2·3 | c150 drop_prog 60K s1000 | 체인 레시피도 150 으로 t01 담나, 진행도 유지되나 | 진행 15K | 06:00 UTC | sandia 채점·push |
