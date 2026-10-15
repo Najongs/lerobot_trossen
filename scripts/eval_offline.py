@@ -217,6 +217,11 @@ def _install_stage_heads_hook():
     return mod
 
 
+# codex(10/15): 직접 from_pretrained 하는 도구(eval_rollout_ens·gripper_open_check 등)도 이 모듈을 import 하므로
+# import 시점에 훅을 건다 -- 단계 헤드 체크포인트가 그 경로에서 모양 불일치로 죽지 않게. 헤드 없는 체크포인트에는 무동작.
+_install_stage_heads_hook()
+
+
 def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
     aq = _install_action_query_hook()
     sh = _install_stage_heads_hook()
