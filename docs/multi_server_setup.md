@@ -2076,3 +2076,4 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
   - **첫 loss(step 200): J55 0.069 · J56 0.073** (J51 0.073 와 같은 띠 — 가중치 실림).
   - J55 `Weighted sampling active:` 줄 — `task01…=1.65 · task03…=1.65 · task10…=1.65 · task1-…=0.7095 · task3-…=0.7095 · task10-…(둘)=0.35475`, 나머지 #27 과 같음. J56 은 #27 가중 그대로.
 - 15K 에서 normalizer·unnormalizer 값 차(`torch.equal`)를 #27 파일과 맞대 여기 덧붙인다. 끝 ≈10/16 13:30 KST [추정, 60K ≈8.8 h × 2]. 실기 #56 = J55 · #57 = J56.
+- **15K normalizer 확인 (2026-10-15 21:58 KST)**: J55·J56 둘 다 `checkpoints/015000/pretrained_model` 의 `policy_preprocessor_step_3_normalizer_processor` · `policy_postprocessor_step_0_unnormalizer_processor` 가 #27 파일과 **키 50 · 모양·dtype·`torch.equal` 차 0** (둘 다). 15K 학습 loss J55 .065 · J56 .069. 속도 ≈5.8K/h → 120K ≈10/16 16:00 KST [추정].
