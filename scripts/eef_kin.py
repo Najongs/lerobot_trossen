@@ -82,7 +82,8 @@ def fk(q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
 
 
 def rotvec_from_matrix(R: np.ndarray) -> np.ndarray:
-    """(..., 3, 3) -> (..., 3). Exact for angles < pi; the data stays below 2 rad (gate0)."""
+    """(..., 3, 3) -> (..., 3). Exact for angles < pi. Chunk-relative rotations in the 27 training
+    sets stay <= 140.5 deg except one GIST task2 wrist glitch (ep1325, 178.2 deg; adversary 10/17)."""
     cos = np.clip((np.trace(R, axis1=-2, axis2=-1) - 1.0) / 2.0, -1.0, 1.0)
     ang = np.arccos(cos)
     w = np.stack([R[..., 2, 1] - R[..., 1, 2], R[..., 0, 2] - R[..., 2, 0],
