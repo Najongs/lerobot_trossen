@@ -40,6 +40,10 @@ JOINT_LIMITS = np.array([
     [-3.05433, 3.05433], [0.0, 3.14159], [0.0, 2.35619],
     [-1.5708, 1.5708], [-1.5708, 1.5708], [-3.14159, 3.14159],
 ])
+# The recorded data runs past these by up to 0.063 rad (j4 1.5837; ≤0.04 % of frames, coder 10/16),
+# so IK clamps to the limits widened by this much -- clamping at the XML value turned a 0 mm
+# round trip into 7 mm / 0.16 rad. The arm's own controller still enforces its real limits.
+IK_LIMIT_MARGIN = 0.1
 # 16D action layout [left7, right7, x.vel, theta.vel]; arm joints of each arm
 ARM_SLICES = ((0, 6), (7, 13))
 
@@ -168,7 +172,7 @@ def ik(R_t: np.ndarray, p_t: np.ndarray, seed: np.ndarray, iters: int = 30,
             break
         e = np.concatenate([e_p, e_r])
         dq = J.T @ np.linalg.solve(J @ J.T + eye, e)
-        q = np.clip(q + dq, JOINT_LIMITS[:, 0], JOINT_LIMITS[:, 1])
+        q = np.clip(q + dq, JOINT_LIMITS[:, 0] - IK_LIMIT_MARGIN, JOINT_LIMITS[:, 1] + IK_LIMIT_MARGIN)
     R, p, _ = fk_jacobian(q)
     return q, float(np.linalg.norm(p_t - p)), float(np.linalg.norm(rotvec_from_matrix(R.T @ R_t)))
 
