@@ -175,7 +175,7 @@ def choose_episodes(spans, n_episodes):
 
 @torch.no_grad()
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed, max_frames,
-            skip_head=0, self_base=False, base_action="vel", cfg_dir=None, dump=None):
+            skip_head=0, self_base=False, base_action="vel", cfg_dir=None, dump=None, action_space="joint"):
     kwargs = {}
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
@@ -225,6 +225,7 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     odom_table = tm.odometry_table(ds)[0] if (mode == "odom" and not self_base) else None
 
     rows = []
+    ik_err = [0.0, 0.0]                 # rel_eef → 관절 IK 잔차 최대 (위치 m, 회전 rad)
     for ei, ep in enumerate(chosen):
         lo, hi = spans[ep]
         if max_frames:
@@ -256,6 +257,8 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                     if key in item:
                         item[key] = item[key] * torch.as_tensor(vec, dtype=item[key].dtype)
 
+            # 상대 EEF 청크를 관절로 되돌릴 참조 = 질의 순간의 **녹화 관절** (원핫·베이스 처리 전, 학습의 q0 와 같은 자리)
+            q_obs = item[tm.STATE_KEY].numpy().copy() if action_space == "rel_eef" else None
             state = item.get(tm.STATE_KEY)
             if state is not None and self_base:
                 done = np.concatenate(pred_seq) if pred_seq else np.zeros((0, 16))
@@ -314,6 +317,10 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
             chunk = post(chunk)[0].float().cpu().numpy()
             # 위생: progress 학습 모델은 17D 를 낸다. 정답(item["action"]) 폭으로 자른다.
             chunk = chunk[:, :item["action"].shape[-1]]
+            if action_space == "rel_eef":
+                # 팔 12칸은 청크 시작 EEF 기준 [dp, rotvec] 이다 -- 관절로 되돌려야 아래 지표(관절 MAE)가 뜻을 갖는다
+                chunk, e_p, e_r = tm.rel_chunk_to_joint(chunk, q_obs, return_err=True)
+                ik_err[0], ik_err[1] = max(ik_err[0], e_p), max(ik_err[1], e_r)
 
             if base_action == "odom":
                 # 정책이 낸 것은 누적 목표다. 직전까지 실행한 속도의 적분을 시작점으로 줘야
@@ -353,6 +360,9 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
                          "pred": P[:, [BASE_X, BASE_TH]].tolist(),
                          "true": T[:, [BASE_X, BASE_TH]].tolist()})
         rows.append(row)
+    if action_space == "rel_eef":
+        print(f"  {entry['repo_id']}: rel_eef → 관절 IK 잔차 최대 위치 {ik_err[0] * 1000:.2f} mm · 회전 "
+              f"{np.degrees(ik_err[1]):.3f}°", flush=True)
     return rows
 
 
@@ -389,7 +399,10 @@ def main():
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
-    cfg, policy, pre, post = _eo.load_policy(args.checkpoint, args.device)
+    # rel_eef·state_free 체크포인트를 받는다 -- 청크를 rel_chunk_to_joint 로 관절로 되돌려 채점한다.
+    # state_free 도 배치에 state 를 그대로 넣는다: 정책 features 에 없어 normalizer 가 건너뛰고 모델은 값을 안 읽는다.
+    cfg, policy, pre, post = _eo.load_policy(args.checkpoint, args.device, allow_rel_eef=True)
+    action_space, state_free = tm.checkpoint_action_space(args.checkpoint, cfg, allow_rel_eef=True)
     exec_steps = args.exec_steps or getattr(cfg, "n_action_steps", None) or cfg.chunk_size
 
     manifest = json.loads(Path(args.manifest).read_text())
@@ -399,7 +412,9 @@ def main():
     print(f"체크포인트: {args.checkpoint}")
     print(f"chunk_size={cfg.chunk_size}  실행 {exec_steps} 스텝마다 재질의  seed={args.seed}"
           + (f"  청크 앞 {args.skip_head} 스텝 제외" if args.skip_head else "")
-          + ("  베이스 state=자기 명령" if args.self_base else "  베이스 state=녹화값"))
+          + ("  베이스 state=자기 명령" if args.self_base else "  베이스 state=녹화값")
+          + (f"  action_space={action_space} (관절로 되돌려 채점)" if action_space != "joint" else "")
+          + ("  state_free" if state_free else ""))
 
     PROBE.update(image_mode=args.image_mode, odom_offset_deg=args.odom_offset,
                  odom_scale=args.odom_scale, odom_delay=args.odom_delay)
@@ -414,7 +429,7 @@ def main():
             rows = rollout(entry, cfg, policy, pre, post, args.device,
                            args.episodes, exec_steps, args.seed, args.max_frames,
                            args.skip_head, args.self_base, args.base_action,
-                           args.checkpoint, dump)
+                           args.checkpoint, dump, action_space)
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
             continue

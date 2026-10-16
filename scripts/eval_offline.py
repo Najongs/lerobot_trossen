@@ -222,10 +222,16 @@ def _install_stage_heads_hook():
 _install_stage_heads_hook()
 
 
-def load_policy(checkpoint: str, device: str, num_steps: int | None = None):
+def load_policy(checkpoint: str, device: str, num_steps: int | None = None, allow_rel_eef: bool = False):
+    """``allow_rel_eef``: 상대 EEF·state_free 체크포인트를 받을지 (``tm.checkpoint_action_space`` 관문).
+
+    기본 ``False`` -- 이 함수를 쓰는 도구 대부분은 정책 출력을 관절로 읽고 state 를 입력으로 가정하므로 rel_eef
+    체크포인트에서 조용히 틀린다. 변환을 아는 도구(``eval_rollout``·``start_chunk_check``)만 ``True``.
+    """
     aq = _install_action_query_hook()
     sh = _install_stage_heads_hook()
     cfg = PreTrainedConfig.from_pretrained(checkpoint)
+    tm.checkpoint_action_space(checkpoint, cfg, allow_rel_eef)
     cfg.device = device
     if num_steps is not None:
         # 체크포인트가 저장한 값을 덮어쓴다. 실기 추론에서 --policy.num_steps 로 하는 것과

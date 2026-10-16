@@ -44,6 +44,13 @@
      원핫 칸과 state 밖 키(action·pad·ENV…)는 **끈 것과 동일** · state_dropout 이 ``_rng`` 를 소비하지 않음 ·
      끔 읽기가 전용 동전 RNG 를 건드리지 않음 · 영상도 동일(image_affine 이 없을 때만 -- 증강 카운터가 밀린다).
      전용 동전 RNG 는 감사 재현성을 위해 고정 시드로 다시 만든다 (플래그가 꺼져 있으면 ⑫ 를 건너뛴다고 표시한다)
+  ⑬ ``action_space=rel_eef`` / ``state_free`` 가 켜졌으면: features action [16] · state 키 **없음**(state_free) ·
+     ENV [K] · 저장될 action 통계에 NaN 없음·std ≥ floor(1e-6) · 팔 칸 통계가 관절 통계와 다르고 그리퍼·베이스 칸은
+     같음 · 데이터셋 0 의 상대 EEF 통계를 다른 stride 로 독립 재계산해 대조. 고정 시드 샘플 ``--reef-samples`` 개
+     (기본 40)를 켠 채로 읽고 **같은 데이터셋에서 두 플래그만 끄고** (``_rng`` 를 되돌려) 같은 index 를 다시 읽어 --
+     켬 action 팔 == ``apply_rel_eef_action(끔 action, 끔 state)`` · 그리퍼·베이스 칸 동일 · ``action[0, 팔]`` 이
+     작은 값 (|dp| < ``--reef-dp0`` m, |rotvec| < ``--reef-rot0`` rad) · ``chunk_to_joints`` 로 되돌린 관절이 끔
+     action 과 ``--reef-tol`` rad 안 · state_free 면 샘플 state == (1,) 0 자리표시 · 나머지 키(영상·pad·ENV…) 동일
 
 **출력만 하는 것(사람이 대조)**: 데이터셋별 트림 전/후 프레임·드롭 에피소드 목록·총 프레임·
 원 state/action 차원·항목별 ``progress_start``·p[0] 히스토그램. 총 프레임은 데이터셋이 바뀌면
@@ -130,6 +137,12 @@ def main() -> None:
                     help="⑫ state_dropout 비율을 역검증할 샘플 수 (영상을 두 번 디코딩한다)")
     ap.add_argument("--sdrop-tol", type=float, default=0.1,
                     help="⑫ 팔 칸이 바뀐 비율 허용 오차 (기본 ±0.1 -- n=200, p=0.3 이면 약 3σ)")
+    ap.add_argument("--reef-samples", type=int, default=40,
+                    help="⑬ rel_eef/state_free 를 역검증할 샘플 수 (영상을 두 번 디코딩한다)")
+    ap.add_argument("--reef-tol", type=float, default=1e-2,
+                    help="⑬ chunk_to_joints 로 되돌린 관절과 원 action 의 허용 최대 |차| (rad)")
+    ap.add_argument("--reef-dp0", type=float, default=0.05, help="⑬ action[0] 팔 변위 상한 (m)")
+    ap.add_argument("--reef-rot0", type=float, default=0.3, help="⑬ action[0] 팔 회전 상한 (rad)")
     args = ap.parse_args()
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -140,6 +153,8 @@ def main() -> None:
     hold = bool(flags.get("pad_hold"))
     envtok = bool(getattr(ds, "env_stage_token", False))
     K = int(ds.onehots[0][1]) if ds.onehots[0] else 0
+    space = getattr(ds, "action_space", "joint")
+    sfree = bool(getattr(ds, "state_free", False))
     print(f"\n매니페스트 {args.manifest}  항목 {len(entries)}개  chunk {args.chunk}")
     print(f"플래그  trim_idle={trim}  pad_hold={hold}  progress={prog}  task_onehot K={K or '없음'}")
     drop = getattr(ds, "image_dropout", None)
@@ -150,6 +165,8 @@ def main() -> None:
     hold_cnt = [int(x) for x in getattr(ds, "hold_counts", [0] * len(entries))]
     if envtok:
         print(f"플래그  env_stage_token=True → {tm.ENV_STATE_KEY} ({K},)")
+    if space != "joint" or sfree:
+        print(f"플래그  action_space={space}  state_free={sfree}")
     if drop:
         print(f"플래그  image_dropout={drop}  (영상 키 {ds.image_keys})")
     sdrop = getattr(ds, "state_dropout", None)
@@ -210,9 +227,14 @@ def main() -> None:
     print("\n② feature 모양 · 정규화 통계")
     feats = ds.meta.info["features"]
     a_shape = list(feats[tm.ACTION_KEY]["shape"])
-    s_shape = list(feats[tm.STATE_KEY]["shape"])
+    s_shape = list(feats[tm.STATE_KEY]["shape"]) if tm.STATE_KEY in feats else None
     check(a_shape == [16 + int(prog)], f"features[action].shape == [{16 + int(prog)}]", f"{a_shape}")
-    check(s_shape == [16 + K], f"features[state].shape == [{16 + K}]", f"{s_shape}")
+    if sfree:
+        check(tm.STATE_KEY not in feats, f"features 에 {tm.STATE_KEY} 가 **없다** (state_free)")
+        check(tm.STATE_KEY not in ds.meta.stats, f"stats 에 {tm.STATE_KEY} 가 **없다** (state_free)")
+        s_shape = [16 + K]            # 아래 검사는 샘플러 쪽 원래 폭으로 (state_free 샘플은 자리표시)
+    else:
+        check(s_shape == [16 + K], f"features[state].shape == [{16 + K}]", f"{s_shape}")
     a_names = feats[tm.ACTION_KEY].get("names")
     if prog and isinstance(a_names, list):
         check(a_names[-1] == "progress", "action names 끝이 'progress'", f"{a_names[-1]}")
@@ -221,7 +243,8 @@ def main() -> None:
               f"features[{tm.ENV_STATE_KEY}].shape == [{K}]",
               f"{feats.get(tm.ENV_STATE_KEY, {}).get('shape')}")
         check(tm.ENV_STATE_KEY in ds.meta.stats, f"stats 에 {tm.ENV_STATE_KEY} 키가 있다")
-        check(s_shape == [16 + K], "state 폭은 그대로 16+K (ENV 는 별도 키다)", f"{s_shape}")
+        if not sfree:
+            check(s_shape == [16 + K], "state 폭은 그대로 16+K (ENV 는 별도 키다)", f"{s_shape}")
     else:
         check(tm.ENV_STATE_KEY not in feats,
               f"features 에 {tm.ENV_STATE_KEY} 가 **없다** (플래그 꺼짐)")
@@ -252,8 +275,13 @@ def main() -> None:
     act = item0[tm.ACTION_KEY]
     check(tuple(act.shape) == (args.chunk, 16 + int(prog)),
           f"샘플 action shape == ({args.chunk}, {16 + int(prog)})", f"{tuple(act.shape)}")
-    check(tuple(item0[tm.STATE_KEY].shape) == (16 + K,),
-          f"샘플 state shape == ({16 + K},)", f"{tuple(item0[tm.STATE_KEY].shape)}")
+    if sfree:
+        check(tuple(item0[tm.STATE_KEY].shape) == (1,) and not item0[tm.STATE_KEY].any(),
+              "샘플 state == (1,) 0 자리표시 (state_free -- ACT 0.4.1 .device 용)",
+              f"{tuple(item0[tm.STATE_KEY].shape)}")
+    else:
+        check(tuple(item0[tm.STATE_KEY].shape) == (16 + K,),
+              f"샘플 state shape == ({16 + K},)", f"{tuple(item0[tm.STATE_KEY].shape)}")
 
     if envtok:
         check(tuple(item0[tm.ENV_STATE_KEY].shape) == (K,),
@@ -275,8 +303,9 @@ def main() -> None:
                 env_bad.append((i, which, "키 없음"))
             elif tuple(ev.shape) != (K,):
                 env_bad.append((i, which, f"shape {tuple(ev.shape)}"))
-            elif not torch.equal(ev, it[tm.STATE_KEY][-K:]):
-                env_bad.append((i, which, f"state 뒤 {K}칸과 다름"))
+            elif not torch.equal(ev, (tm.apply_task_onehot(torch.zeros(0, dtype=ev.dtype), ds.onehots[i]) if sfree
+                                      else it[tm.STATE_KEY][-K:])):
+                env_bad.append((i, which, f"{'원핫' if sfree else f'state 뒤 {K}칸'}과 다름"))
             elif int(ev.argmax()) != want_i or float(ev.sum()) != 1.0:
                 env_bad.append((i, which, f"argmax {int(ev.argmax())} != {want_i} / sum {float(ev.sum())}"))
         pads[(i, which)] = bool(it[f"{tm.ACTION_KEY}_is_pad"].any())
@@ -683,6 +712,133 @@ def main() -> None:
             check(not bad_img, "⑫ 영상은 플래그 끈 것과 바이트 동일", f"어긋남 {bad_img[:5]}" if bad_img else "")
         else:
             print("    영상 비교 생략 -- image_affine 이 켜져 있어 증강 카운터가 읽을 때마다 밀린다")
+
+    # ── ⑬ rel_eef / state_free 역검증 ─────────────────────────────────────────────
+    if space == "joint" and not sfree:
+        print("\n⑬ action_space=joint · state_free 없음 -- 건너뜀")
+    else:
+        kin = tm._eef_kin()
+        print(f"\n⑬ action_space={space} state_free={sfree} 역검증")
+        check(a_shape == [16], "⑬ features[action].shape == [16]", f"{a_shape}")
+        if envtok:
+            check(list(feats.get(tm.ENV_STATE_KEY, {}).get("shape") or []) == [K], f"⑬ features[{tm.ENV_STATE_KEY}] == [{K}]")
+        if sfree and bhold:
+            check(False, "⑬ state_free + boundary_hold 는 이 감사가 다루지 않는다 (⑩ 이 state 원핫을 읽는다)")
+        ast = ds.meta.stats[tm.ACTION_KEY]
+        nan = [k for k, v in ast.items() if not np.all(np.isfinite(np.asarray(v, dtype=np.float64)))]
+        check(not nan, "⑬ action 통계에 NaN/inf 없음", f"{nan}" if nan else "")
+        std = np.asarray(ast["std"], dtype=np.float64)
+        check(bool((std >= 1e-6).all()), "⑬ action std ≥ floor 1e-6 (전 칸)",
+              f"min {std.min():.3g} @ {int(std.argmin())}")
+        print(f"    통계 키 {sorted(ast)}")
+        print(f"    action mean {np.array2string(np.asarray(ast['mean']), precision=4, max_line_width=200)}")
+        print(f"    action std  {np.array2string(std, precision=4, max_line_width=200)}")
+        if space == "rel_eef":
+            js = ds.joint_action_stats
+            rest = [c for c in range(16) if c not in tm.ARM]
+            check(js is not None, "⑬ joint_action_stats 가 있다 (joint_action_stats.json 재료)")
+            print(f"    joint mean  {np.array2string(np.asarray(js['mean']), precision=4, max_line_width=200)}")
+            print(f"    joint std   {np.array2string(np.asarray(js['std']), precision=4, max_line_width=200)}")
+            check(not np.allclose(np.asarray(ast["mean"])[tm.ARM], np.asarray(js["mean"])[tm.ARM]),
+                  "⑬ 팔 12칸 통계가 관절 통계와 다르다 (재계산됨)")
+            check(all(np.allclose(np.asarray(ast[k])[rest], np.asarray(js[k])[rest]) for k in ("mean", "std", "min", "max")),
+                  "⑬ 그리퍼·베이스 칸 통계는 관절 통계와 같다")
+            print(f"    {'항목':<4} {'t 수':>7} {'stride':>6} {'값':>11} {'초':>6} {'회전최대°':>9} {'변위최대m':>9}  repo_id")
+            for i, r in enumerate(ds.rel_eef_info):
+                print(f"    {i:<4} {r['n_t']:>7,} {r['stride']:>6} {r['n_values']:>11,} {r['seconds']:>6.1f} "
+                      f"{r['max_rot_deg']:>9.1f} {r['max_dp_m']:>9.3f}  {entries[i]['repo_id']}")
+            tot = sum(r["seconds"] for r in ds.rel_eef_info)
+            print(f"    통계 패스 합계 {tot:.1f} s ({len(ds.rel_eef_info)} 데이터셋)")
+            # 독립 재계산: 데이터셋 0 을 다른 stride(약 3000 t)로 다시 재서 저장된 데이터셋 0 값과 대조한다.
+            frames0 = ds.index_maps[0][:core_len[0]] if ds.index_maps[0] is not None else np.arange(len(ds.datasets[0]))
+            r0 = ds.rel_eef_info[0]
+            r1 = tm.rel_eef_action_values(ds.datasets[0], frames0, args.chunk, n_target=3000)
+            dm = np.abs(r1["mean"] - r0["mean"]) / np.maximum(r0["std"], 1e-9)
+            sr = r1["std"] / np.maximum(r0["std"], 1e-9)
+            check(bool((dm < 0.1).all() and (sr > 0.8).all() and (sr < 1.25).all()),
+                  "⑬ 데이터셋 0 상대 EEF 통계를 다른 stride 로 재계산해도 같다 (|Δmean| < 0.1σ, std 비 0.8~1.25)",
+                  f"|Δmean|/σ 최대 {dm.max():.3f}, std 비 {sr.min():.3f}~{sr.max():.3f} (t {r1['n_t']} vs {r0['n_t']})")
+        # 샘플: 켬/끔 두 번 읽는다 (끔 = 두 플래그를 내린 같은 데이터셋 -- 통계는 그대로라 샘플 경로만 바뀐다).
+        n_r = min(int(args.reef_samples), int(ds.num_frames))
+        idxs = np.random.default_rng(5).choice(int(ds.num_frames), size=n_r, replace=False)
+        img_keys = set(ds.image_keys)
+        cmp_img = not getattr(ds, "image_affine", None)
+        bad_rel, bad_keep, bad_first, bad_back, bad_ph, bad_other = [], [], [], [], [], []
+        back_max = dp0_max = rot0_max = 0.0
+        # eef_kin.JOINT_LIMITS 밖 관절이 청크·q0 에 있으면 IK 가 한계로 클램프해 그 자세에 못 간다 -- 표현의 오류가
+        # 아니라 한계 표와 데이터의 불일치라 따로 센다 (10/16 실측: gist task2 j4 1.5837 > 1.5708, IK 잔차 7 mm)
+        oob, oob_max = [], 0.0
+        lim = kin.JOINT_LIMITS
+        arm = [c for a0, a1 in kin.ARM_SLICES for c in range(a0, a1)]
+        keep_c = [c for c in range(16) if c not in arm]
+        for j in idxs:
+            j = int(j)
+            rs = ds._rng.getstate()
+            it = ds[j]
+            after = ds._rng.getstate()
+            ds.action_space, ds.state_free = "joint", False
+            ds._rng.setstate(rs)
+            try:
+                base = ds[j]
+            finally:
+                ds.action_space, ds.state_free = space, sfree
+            ds._rng.setstate(after)
+            a, b = it[tm.ACTION_KEY], base[tm.ACTION_KEY]
+            q = base[tm.STATE_KEY][:16]
+            if space == "rel_eef":
+                want = tm.apply_rel_eef_action(b, q)
+                if not torch.equal(a, want):
+                    bad_rel.append(j)
+                if not torch.equal(a[:, keep_c], b[:, keep_c]):
+                    bad_keep.append(j)
+                an = a.double().numpy()
+                for a0, a1 in kin.ARM_SLICES:
+                    dp0_max = max(dp0_max, float(np.linalg.norm(an[0, a0:a0 + 3])))
+                    rot0_max = max(rot0_max, float(np.linalg.norm(an[0, a0 + 3:a1])))
+                back = tm.rel_chunk_to_joint(an, q.double().numpy())
+                err = float(np.abs(back[:, arm] - b.double().numpy()[:, arm]).max())
+                qq = np.concatenate([b.double().numpy()[:, arm], q.double().numpy()[None, arm]])
+                outside = bool(((qq < np.tile(lim[:, 0], 2)) | (qq > np.tile(lim[:, 1], 2))).any())
+                if outside:
+                    oob.append((j, round(err, 4)))
+                    oob_max = max(oob_max, err)
+                    continue
+                back_max = max(back_max, err)
+                if err > args.reef_tol:
+                    bad_back.append((j, round(err, 4)))
+            elif not torch.equal(a, b):
+                bad_rel.append(j)
+            if sfree:
+                s_ = it[tm.STATE_KEY]
+                if tuple(s_.shape) != (1,) or s_.any():
+                    bad_ph.append((j, tuple(s_.shape)))
+            elif not torch.equal(it[tm.STATE_KEY], base[tm.STATE_KEY]):
+                bad_ph.append((j, "state 가 바뀌었다"))
+            for k in base:
+                if k in (tm.ACTION_KEY, tm.STATE_KEY) or (k in img_keys and not cmp_img):
+                    continue
+                v, w = it.get(k), base[k]
+                same = (torch.equal(v, w) if torch.is_tensor(w) and torch.is_tensor(v) else v == w)
+                if not same:
+                    bad_other.append((j, k))
+        if space == "rel_eef":
+            check(not bad_rel, f"⑬ 켬 action == apply_rel_eef_action(끔 action, 끔 state) ({n_r} 샘플)",
+                  f"어긋남 {bad_rel[:5]}" if bad_rel else "")
+            check(not bad_keep, "⑬ 그리퍼·베이스 칸 action 은 끔과 동일", f"어긋남 {bad_keep[:5]}" if bad_keep else "")
+            check(dp0_max < args.reef_dp0 and rot0_max < args.reef_rot0,
+                  f"⑬ action[0, 팔] 이 작은 값 (|dp| < {args.reef_dp0} m, |rotvec| < {args.reef_rot0} rad)",
+                  f"최대 |dp| {dp0_max:.4f} m · |rotvec| {rot0_max:.4f} rad")
+            check(not bad_back, f"⑬ chunk_to_joints 로 되돌린 관절이 원 action 과 {args.reef_tol} rad 안 "
+                  f"(관절 한계 안 샘플 {n_r - len(oob)}개)",
+                  f"최대 |차| {back_max:.5f} rad" + (f" 어긋남 {bad_back[:5]}" if bad_back else ""))
+            print(f"    참고: eef_kin.JOINT_LIMITS 밖 관절이 청크·q0 에 있는 샘플 {len(oob)}/{n_r} -- IK 가 한계로 클램프해 "
+                  f"되돌린 관절이 어긋난다 (최대 |차| {oob_max:.4f} rad) {oob[:5]}. 학습 경로(FK 만)에는 영향 없음, "
+                  f"배포 IK 의 한계 표 문제")
+        else:
+            check(not bad_rel, "⑬ action 은 끔과 동일 (action_space=joint)", f"어긋남 {bad_rel[:5]}" if bad_rel else "")
+        check(not bad_ph, "⑬ state: state_free 면 (1,) 0 자리표시, 아니면 끔과 동일",
+              f"어긋남 {bad_ph[:5]}" if bad_ph else "")
+        check(not bad_other, "⑬ 나머지 키(영상·pad·ENV·index…)는 끔과 동일", f"어긋남 {bad_other[:5]}" if bad_other else "")
 
     print("\n" + ("=" * 70))
     if FAILS:

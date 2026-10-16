@@ -200,6 +200,38 @@ Two per-dataset knobs live in the manifest:
       가 디코드 실패 때 다른 위치를 돌려줄 수 있는데, 정지 프레임은 트림으로 빠져 있어
       index_map 에 hold 로만 들어오므로 index 만으로 유일하게 갈린다.
 
+``action_space`` / ``state_free``
+    실기 병목: 모델이 카메라로 물체 자리 어긋남을 보정하지 않고 시연 관절 자세로 그대로 간다
+    (lerobot_trossen ``docs/najy_attempts_insights_1014.md`` 인사이트 1). 팔 state 드롭아웃(J42~J44)은
+    행동이 절대 관절 그대로라 이득이 없었다. arXiv 2509.18644 (State-free Policy): state 를 빼면서
+    **상대 EEF** 행동을 써야 공간 일반화가 생긴다. 두 키 모두 **항목 전부 같은 값**이어야 한다
+    (빠진 항목은 ``"joint"``/``false`` 로 센다 -- ``env_stage_token`` 과 같은 규칙).
+
+    - ``action_space: "rel_eef"`` (기본 ``"joint"``): action 청크의 팔 6칸씩(``eef_kin.ARM_SLICES``)을
+      **청크 시작 EEF 좌표계 기준 변위** ``[dp, rotvec]`` 로 바꾼다 (``eef_kin.relative``). 참조
+      ``q0`` 는 그 샘플의 ``observation.state`` 팔 칸(라디안, 원핫 붙이기 전). 그리퍼 6·13 과 베이스
+      14·15 는 그대로. 위치는 ``apply_base_action`` 뒤·원핫 앞 (16 레이아웃). action 정규화 통계의
+      팔 12칸은 상대 EEF 값으로 다시 잰다 (``rel_eef_action_stats`` -- 데이터셋마다 parquet 1회,
+      샘플러가 보는 프레임에서 결정적 stride 로 약 ``REL_EEF_STATS_T`` 개 t, t 마다 k=0..K-1 전부).
+      원래 관절 공간 action 통계는 체크포인트 옆 ``joint_action_stats.json`` 에 남긴다 (로봇 어댑터용).
+      거부: ``state_dropout`` (참조 자세가 오염된다) · ``progress`` · ``boundary_hold`` (머물기 action
+      복제가 절대 관절을 가정한다) · ``action_perm``/``state_select``/``scale`` 등 열 변환 (통계 패스가
+      원 parquet 열을 읽는다).
+    - ``state_free: true``: ``observation.state`` 를 정책 입력에서 뺀다 -- ``_build_meta`` 가 features·stats
+      에서 지워 ``robot_state_feature`` 가 없는 ACT 가 생긴다 (robot_state 투영층·토큰 없음). **샘플에서
+      키를 지우지는 않는다**: lerobot 0.4.1 ``modeling_act.py:430,454`` (로봇 PC 0.4.4 도 :431,455) 가
+      ``batch[OBS_STATE].device`` 를 robot_state_feature 와 무관하게 읽어 키가 없으면 KeyError 다
+      (CPU 재현 10/16). 그래서 ENV 토큰까지 다 붙인 뒤 ``__getitem__`` 끝에서 **(1,) 0 자리표시**로
+      바꾼다 -- normalizer 는 features 에 없는 키를 건드리지 않고(``normalize_processor.py:254-260``)
+      모델은 그 값을 읽지 않는다. 배포·채점에서도 배치에 state 키는 **있어야** 한다 (값은 무시된다).
+      거부: 원핫이 있는데 ``env_stage_token`` 이 없음 (단계 정보가 사라진다) · ``state_dropout`` ·
+      ``mask_state_dims`` (state 통계가 없다) · ``--multi.stage-heads`` (state 꼬리에서 단계를 읽는다) ·
+      ACT 아닌 정책 (자리표시 동작을 확인한 것은 ACT 뿐).
+    - ``--policy.path``/``--resume`` 의 체크포인트 사본 매니페스트와 두 값이 다르면 거부한다
+      (``lerobot_train`` 이 그 경로에서 매니페스트 쪽 통계로 덮어써 뜻이 조용히 바뀐다).
+      의도한 warm start 면 ``ALLOW_ACTION_SPACE_CHANGE=1``.
+    - 두 키가 없으면 이 파일의 동작은 도입 전과 바이트 단위로 같다 (RNG 도 안 쓴다).
+
 ``base_state``
     What the two base slots of ``observation.state`` (dims 14, 15) carry. The state stays
     16-D either way, so a checkpoint's shapes do not change -- only the meaning of the slots:
@@ -317,6 +349,111 @@ IMAGE_DROPOUT_ALL = "all"
 
 # ── §94.62: 팔 state 드롭아웃. ``dims`` 이름 → 16D state 칸 (원핫 꼬리 16~ 은 넣을 수 없다).
 STATE_DROPOUT_DIMS = {"arm": ARM}
+
+# ── 상대 EEF 행동공간 · state 입력 제거 (arXiv 2509.18644, 모듈 docstring ``action_space``) ──────
+ACTION_SPACES = ("joint", "rel_eef")
+REL_EEF_STATS_T = 20000          # 데이터셋당 상대 EEF 통계에 쓰는 청크 시작 프레임 수 (stride 로 대략 맞춘다)
+REL_EEF_MAX_ABS_RAD = 3.5        # 통계 패스의 「팔 칸이 라디안인가」 검사 (관절 한계 ±π 남짓)
+JOINT_ACTION_STATS_FILE = "joint_action_stats.json"
+_EEF_KIN = None
+
+
+def _eef_kin():
+    """``scripts/eef_kin.py`` 를 **플래그가 켜졌을 때만** 읽는다 (플래그 없으면 import 부작용 없음)."""
+    global _EEF_KIN
+    if _EEF_KIN is None:
+        spec = importlib.util.spec_from_file_location("eef_kin", Path(__file__).with_name("eef_kin.py"))
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _EEF_KIN = mod
+    return _EEF_KIN
+
+
+def apply_rel_eef_action(action: torch.Tensor, state: torch.Tensor) -> torch.Tensor:
+    """절대 관절 청크 ``(K, 16)`` → 팔 6칸씩 청크 시작 EEF 기준 ``[dp, rotvec]`` (``eef_kin.relative``).
+
+    ``state`` 는 그 샘플의 16D(또는 14D) state -- 팔 칸 ``ARM_SLICES`` 가 참조 자세 ``q0`` 다 (라디안).
+    float64 numpy 로 계산하고 원래 dtype 으로 돌려놓는다. 그리퍼(6·13)·베이스(14·15)는 그대로.
+    ``action_is_pad`` 꼬리는 lerobot 이 마지막 action 으로 클램프해 둔 값이라 손대지 않는다.
+    """
+    if action.ndim != 2 or state.ndim != 1 or state.shape[-1] < 13 or action.shape[-1] < 13:
+        raise ValueError(f"rel_eef: action (K, ≥13)·state (≥13,) 이어야 한다 "
+                         f"(받은 것 {tuple(action.shape)}, {tuple(state.shape)})")
+    kin = _eef_kin()
+    q0 = state.detach().cpu().numpy().astype(np.float64)
+    act = action.detach().cpu().numpy().astype(np.float64)
+    out = act.copy()
+    for a0, a1 in kin.ARM_SLICES:
+        out[:, a0:a1] = kin.relative(q0[a0:a1], act[:, a0:a1])
+    return torch.as_tensor(out, dtype=action.dtype)
+
+
+def rel_chunk_to_joint(chunk: np.ndarray, q_obs: np.ndarray, return_err: bool = False):
+    """정책이 낸 **역정규화된** 상대 EEF 청크 ``(K, 16)`` 를 절대 관절 청크 ``(K, 16)`` 로 되돌린다.
+
+    ``q_obs`` 는 청크를 질의한 순간의 측정 관절 (16D 또는 14D, 원핫 붙이기 전) -- 학습의 ``q0`` 와
+    같은 자리다. 팔 6칸씩 ``eef_kin.chunk_to_joints`` (IK, 스텝마다 앞 해를 시드로). 그리퍼·베이스는
+    그대로 복사. ``return_err=True`` 면 ``(q, 위치 잔차 최대 m, 회전 잔차 최대 rad)``.
+    """
+    kin = _eef_kin()
+    chunk = np.asarray(chunk, dtype=np.float64)
+    q_obs = np.asarray(q_obs, dtype=np.float64).reshape(-1)
+    if chunk.ndim != 2 or chunk.shape[-1] < 13 or q_obs.shape[0] < 13:
+        raise ValueError(f"rel_chunk_to_joint: chunk (K, ≥13)·q_obs (≥13,) (받은 것 {chunk.shape}, {q_obs.shape})")
+    out = chunk.copy()
+    ep = er = 0.0
+    for a0, a1 in kin.ARM_SLICES:
+        q, pe, re = kin.chunk_to_joints(q_obs[a0:a1], chunk[:, a0:a1])
+        out[:, a0:a1] = q
+        ep, er = max(ep, float(pe.max())), max(er, float(re.max()))
+    return (out, ep, er) if return_err else out
+
+
+def trained_action_space(ckpt) -> tuple[str | None, bool | None]:
+    """체크포인트(``pretrained_model`` 또는 그 위) → 학습 매니페스트 사본의 ``(action_space, state_free)``.
+
+    사본은 ``<output_dir>/multi_manifest.json`` (학습 런은 세 단계 위, 배포·허브 사본은 같은 폴더) --
+    ``eval_offline.trained_manifest`` 와 같은 탐색. 사본이 없으면 ``(None, None)`` (사본을 남기기 전의
+    옛 관절 체크포인트). 단 같은 자리에 ``joint_action_stats.json`` 이 있으면 rel_eef 런인데 사본만 빠진
+    것이므로 ``SystemExit`` -- 관절로 가정하면 조용히 틀린다.
+    """
+    ckpt = Path(ckpt)
+    for d in (ckpt, *ckpt.resolve().parents[:4]):
+        p = d / "multi_manifest.json"
+        if p.exists():
+            man = json.loads(p.read_text())
+            if not man:
+                break
+            return str(man[0].get("action_space", "joint")), bool(man[0].get("state_free", False))
+        if (d / JOINT_ACTION_STATS_FILE).exists():
+            raise SystemExit(f"{d}: {JOINT_ACTION_STATS_FILE} 는 있는데 multi_manifest.json 이 없다 -- "
+                             f"rel_eef 체크포인트로 보인다. 사본 매니페스트를 체크포인트 옆에 두라")
+    return None, None
+
+
+def checkpoint_action_space(ckpt, cfg, allow_rel_eef: bool = False) -> tuple[str, bool]:
+    """채점 도구 공용 관문 -- ``(action_space, state_free)`` 를 돌려주고, 모르는 도구면 rel_eef 를 막는다.
+
+    ``state_free`` 는 **정책 설정**(``cfg.input_features`` 에 state 가 없음)으로 판정하고 사본 매니페스트와
+    대조한다 (``policy_has_env_token`` 과 같은 이유 -- 채점 매니페스트는 학습 플래그를 안 든다).
+    ``allow_rel_eef=False`` 인 도구에서 rel_eef·state_free 체크포인트를 만나면 ``SystemExit``: 상대 EEF
+    출력을 관절로 읽어 MAE 를 내면 조용히 틀린다. 변환을 아는 도구(``eval_rollout``·``start_chunk_check``)만
+    ``True`` 를 넘기고 ``rel_chunk_to_joint`` 로 되돌려 채점한다.
+    """
+    space, sf_man = trained_action_space(ckpt)
+    feats = getattr(cfg, "input_features", None) or {}
+    sf_cfg = STATE_KEY not in feats
+    if sf_man is not None and bool(sf_man) != sf_cfg:
+        raise SystemExit(f"{ckpt}: 사본 매니페스트 state_free={sf_man} 인데 정책 input_features 에 state 가 "
+                         f"{'없다' if sf_cfg else '있다'} -- 사본이 다른 런의 것이다")
+    space = space or "joint"
+    if space not in ACTION_SPACES:
+        raise SystemExit(f"{ckpt}: 모르는 action_space {space!r}")
+    if (space != "joint" or sf_cfg) and not allow_rel_eef:
+        raise SystemExit(f"{ckpt}: action_space={space} state_free={sf_cfg} 체크포인트다 -- 이 도구는 상대 EEF 를 "
+                         f"관절로 되돌리지 않아(또는 state 를 입력으로 가정해) 조용히 틀린다. "
+                         f"eval_rollout.py·start_chunk_check.py 를 써라")
+    return space, sf_cfg
 
 
 def odometry_table(dataset: LeRobotDataset) -> tuple[np.ndarray, np.ndarray]:
@@ -1200,6 +1337,119 @@ def _subset_stats(dataset: LeRobotDataset, episodes: list[int]) -> dict:
         return dataset.meta.stats
 
 
+def rel_eef_action_values(dataset: LeRobotDataset, frames: np.ndarray, chunk: int,
+                          n_target: int = REL_EEF_STATS_T, want_values: bool = False) -> dict:
+    """상대 EEF action 팔 12칸 ``[left 6, right 6]`` 의 통계 (``action_space="rel_eef"`` 정규화용).
+
+    parquet 1회 패스 (``odometry_table``·``motion_table`` 과 같은 방식). ``frames`` 는 샘플러가 보는 전역
+    index (``index_maps`` 코어) -- 그 중 결정적 stride 로 약 ``n_target`` 개 t 를 고르고 (난수 없음), t 마다
+    k=0..chunk-1 의 목표 ``action[min(t+k, ep_to−1)]`` 를 ``q0 = state[t]`` 기준으로 바꿔 전부 모은다
+    (lerobot 의 에피소드 끝 클램프와 같은 규칙 -- ``lerobot_dataset.py:911-925``). 행이 겹쳐 녹화된 에피소드
+    (GIST task4 ep1045) 때문에 **전역 index 로 중복을 지운다**. 반환: mean/std/min/max (12,) float64,
+    ``n_t``·``stride``·``max_rot_deg``·``max_dp_m``·``seconds``, ``want_values`` 면 ``values`` (N·K, 12) float32.
+    """
+    t0 = time.time()
+    kin = _eef_kin()
+    files = sorted(glob.glob(str(Path(dataset.root) / "data" / "**" / "*.parquet"), recursive=True))
+    df = pd.concat([pd.read_parquet(f, columns=["index", STATE_KEY, ACTION_KEY]) for f in files])
+    df = df.drop_duplicates("index").sort_values("index")
+    gi = df["index"].to_numpy().astype(np.int64)
+    n = int(gi.max()) + 1
+    S = np.full((n, 13), np.nan)
+    A = np.full((n, 13), np.nan)
+    S[gi] = np.stack(df[STATE_KEY].to_numpy())[:, :13].astype(np.float64)
+    A[gi] = np.stack(df[ACTION_KEY].to_numpy())[:, :13].astype(np.float64)
+    del df
+    ep_to = np.zeros(n, dtype=np.int64)
+    rows = _episode_rows(dataset)
+    for a, b in zip(rows["dataset_from_index"], rows["dataset_to_index"], strict=True):
+        ep_to[int(a):int(b)] = int(b)
+    frames = np.asarray(frames, dtype=np.int64)
+    stride = max(1, len(frames) // max(int(n_target), 1))
+    ts = frames[::stride]
+    if len(ts) == 0 or ts.max() >= n or (ep_to[ts] <= ts).any():
+        raise SystemExit(f"{dataset.repo_id}: rel_eef 통계 -- 프레임 index 가 에피소드 표 밖이다")
+    tk = np.minimum(ts[:, None] + np.arange(int(chunk), dtype=np.int64)[None, :], ep_to[ts][:, None] - 1)
+    arm_cols = [c for a0, a1 in kin.ARM_SLICES for c in range(a0, a1)]
+    q0_all, qk_all = S[ts][:, arm_cols], A[tk][..., arm_cols]
+    if not (np.isfinite(q0_all).all() and np.isfinite(qk_all).all()):
+        raise SystemExit(f"{dataset.repo_id}: rel_eef 통계 -- parquet 에 빈 index 가 있다 (state/action NaN)")
+    worst = float(max(np.abs(q0_all).max(), np.abs(qk_all).max()))
+    if worst > REL_EEF_MAX_ABS_RAD:
+        raise SystemExit(f"{dataset.repo_id}: rel_eef -- 팔 관절 |값| 최대 {worst:.3f} > {REL_EEF_MAX_ABS_RAD} "
+                         f"(라디안이 아니다? eef_kin 은 라디안 FK 다)")
+    # 청크가 겹쳐 같은 목표 프레임이 ~K/stride 번 나온다 -- FK 를 **목표 프레임마다 한 번만** 하고 합친다
+    # (kin.relative 를 (t, k) 쌍마다 부르면 데이터셋당 ~20 s, 27셋 ~10 분 × 랭크 2회). 합치는 식은
+    # kin.relative 와 같은 [R0ᵀ(p_k − p0), rotvec(R0ᵀ R_k)] 이고, 첫 배치를 kin.relative 와 직접 대조한다.
+    uniq, inv = np.unique(tk, return_inverse=True)
+    inv = inv.reshape(tk.shape)
+    fk0 = [kin.fk(q0_all[:, 6 * j:6 * j + 6]) for j in range(len(kin.ARM_SLICES))]
+    fkk = [kin.fk(A[uniq][:, [c for c in range(a0, a1)]]) for a0, a1 in kin.ARM_SLICES]
+    s1 = np.zeros(12)
+    s2 = np.zeros(12)
+    lo = np.full(12, np.inf)
+    hi = np.full(12, -np.inf)
+    cnt = 0
+    max_rot = max_dp = 0.0
+    keep = [] if want_values else None
+    for b0 in range(0, len(ts), 1024):
+        parts = []
+        sl = slice(b0, b0 + 1024)
+        for j in range(len(kin.ARM_SLICES)):
+            R0, p0 = fk0[j][0][sl], fk0[j][1][sl]
+            Rk, pk = fkk[j][0][inv[sl]], fkk[j][1][inv[sl]]           # (B, K, 3, 3), (B, K, 3)
+            R0t = np.swapaxes(R0, -1, -2)[:, None, :, :]
+            dp = np.einsum("...ij,...j->...i", R0t, pk - p0[:, None, :])
+            parts.append(np.concatenate([dp, kin.rotvec_from_matrix(R0t @ Rk)], -1))
+            if b0 == 0:
+                ref = kin.relative(q0_all[sl, 6 * j:6 * j + 6], qk_all[sl, :, 6 * j:6 * j + 6])
+                if not np.allclose(parts[-1], ref, rtol=0.0, atol=1e-9):
+                    raise SystemExit(f"{dataset.repo_id}: rel_eef 통계 -- FK 재사용 경로가 eef_kin.relative 와 다르다 "
+                                     f"(최대 |차| {np.abs(parts[-1] - ref).max():.3g})")
+        v = np.concatenate(parts, -1).reshape(-1, 12)
+        s1 += v.sum(0)
+        s2 += (v * v).sum(0)
+        lo = np.minimum(lo, v.min(0))
+        hi = np.maximum(hi, v.max(0))
+        cnt += len(v)
+        max_rot = max(max_rot, float(np.linalg.norm(v[:, 3:6], axis=-1).max()),
+                      float(np.linalg.norm(v[:, 9:12], axis=-1).max()))
+        max_dp = max(max_dp, float(np.linalg.norm(v[:, 0:3], axis=-1).max()),
+                     float(np.linalg.norm(v[:, 6:9], axis=-1).max()))
+        if keep is not None:
+            keep.append(v.astype(np.float32))
+    mean = s1 / cnt
+    std = np.sqrt(np.maximum(s2 / cnt - mean * mean, 0.0))
+    out = {"mean": mean, "std": std, "min": lo, "max": hi, "n_t": int(len(ts)), "stride": int(stride),
+           "n_values": int(cnt), "max_rot_deg": float(np.degrees(max_rot)), "max_dp_m": max_dp,
+           "seconds": time.time() - t0}
+    if keep is not None:
+        out["values"] = np.concatenate(keep)
+    return out
+
+
+def _rel_eef_action_stats(stats: dict, rel: dict) -> dict:
+    """action 통계의 팔 12칸(``ARM``)을 상대 EEF 값으로 바꾼다. ``count``·그리퍼·베이스 칸은 그대로.
+
+    ``count`` 를 바꾸지 않는 이유: ``aggregate_stats`` 가 그 count 로 데이터셋을 가중하므로, 바꾸면 그리퍼·
+    베이스 칸의 집계 가중까지 달라진다 (``stats_by_weight`` 의 ``_share_counts`` 는 이 뒤에 걸린다).
+    ``q*`` 키가 있으면 같이 바꾼다 (``rel`` 에 ``values`` 가 있어야 한다) -- 남겨 두면 관절 분위수가 된다.
+    """
+    out = copy.deepcopy(stats)
+    st = out[ACTION_KEY]
+    new = {k: rel[k] for k in ("mean", "std", "min", "max")}
+    for q in [k for k in st if k.startswith("q") and k[1:].isdigit()]:
+        if "values" not in rel:
+            raise SystemExit(f"rel_eef: action 통계에 {q} 가 있는데 분위수를 계산할 값이 없다")
+        new[q] = np.quantile(rel["values"], float(q[1:]) / 100.0, axis=0)
+    for key, vec in new.items():
+        if key in st:
+            arr = np.asarray(st[key], dtype=np.float64).copy()
+            arr[ARM] = vec
+            st[key] = arr
+    return out
+
+
 class ConcatLeRobotDataset(torch_data.Dataset):
     """Several ``LeRobotDataset`` objects presented as one, with per-dataset column fixes.
 
@@ -1226,8 +1476,16 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         boundary_hold: list[float] | None = None,
         stat_shares: list[float] | None = None,
         state_dropout: dict | None = None,
+        action_space: str = "joint",
+        state_free: bool = False,
     ):
         self.datasets = datasets
+        # 상대 EEF 행동공간 · state 입력 제거 (모듈 docstring ``action_space``). ``_build_meta`` 가 __init__ 끝에서
+        # 돌기 때문에 생성자로 받는다. 기본값이면 아래 분기가 전부 꺼져 동작이 도입 전과 같다.
+        self.action_space = str(action_space)
+        self.state_free = bool(state_free)
+        self.joint_action_stats: dict | None = None
+        self.rel_eef_info: list[dict] = []
         # §94.62 팔 state 드롭아웃. ``DATA_FLAGS`` 에 넣지 않는 이유는 아래 env_stage_token 과 같다.
         # 채움 벡터는 통계가 생긴 뒤(``_build_meta``) __init__ 끝에서 만든다.
         self.state_dropout = dict(state_dropout) if state_dropout else None
@@ -1408,6 +1666,7 @@ class ConcatLeRobotDataset(torch_data.Dataset):
         # Shallow copy: assigning here must not disturb datasets[0]'s own lookups.
         meta = copy.copy(self.datasets[0].meta)
         stats = []
+        joint_stats = []
         for i, (d, p, eps) in enumerate(
             zip(self.datasets, self.perms, self.episode_sets, strict=True)
         ):
@@ -1433,10 +1692,27 @@ class ConcatLeRobotDataset(torch_data.Dataset):
                 # action 목표는 odom[t] + vel[t]/fps 이므로 분포가 odom 과 거의 같다.
                 # 한 스텝(최대 0.037 rad)만큼 차이 나는데 std 대비 작아 odom 통계를 쓴다.
                 st = _base_action_stats(st, "odom", self.odom[i][rows])
+            if self.action_space == "rel_eef":
+                # 관절 공간 원본은 joint_action_stats.json 용으로 따로 둔다 (같은 count·share 가중).
+                joint_stats.append({ACTION_KEY: copy.deepcopy(st[ACTION_KEY])})
+                frames = (self.index_maps[i][:self.core_lengths[i]] if self.index_maps[i] is not None
+                          else np.arange(len(d), dtype=np.int64))
+                chunk = len(d.delta_indices[ACTION_KEY])
+                if list(d.delta_indices[ACTION_KEY]) != list(range(chunk)):
+                    raise SystemExit(f"{d.repo_id}: rel_eef 는 action delta 가 0..K-1 이어야 한다 "
+                                     f"({list(d.delta_indices[ACTION_KEY])[:5]}...)")
+                rel = rel_eef_action_values(d, frames, chunk, want_values=any(
+                    k.startswith("q") and k[1:].isdigit() for k in st[ACTION_KEY]))
+                self.rel_eef_info.append({k: v for k, v in rel.items() if k != "values"})
+                st = _rel_eef_action_stats(st, rel)
             if self.stat_shares is not None:
                 st = _share_counts(st, self.stat_shares[i] * self.num_frames)
+                if self.action_space == "rel_eef":
+                    joint_stats[-1] = _share_counts(joint_stats[-1], self.stat_shares[i] * self.num_frames)
             stats.append(st)
         meta.stats = _floor_std(aggregate_stats(stats))
+        if self.action_space == "rel_eef":
+            self.joint_action_stats = _floor_std(aggregate_stats(joint_stats))[ACTION_KEY]
         if self.stat_shares is not None:
             logging.info("stats_by_weight active: 정규화 통계 count = 샘플링 몫 × 총 프레임 "
                          "(옛 count 몫 → 기대 샘플 몫) " + " ".join(
@@ -1455,6 +1731,13 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             meta = _extend_feature_meta(meta, ACTION_KEY, ["progress"], PROGRESS_FILL)
         if self.env_stage_token:
             meta = _env_stage_meta(meta, int(self.onehots[0][1]))
+        if self.state_free:
+            # **맨 마지막** -- ``_env_stage_meta`` 가 state 통계의 count 를 복사해 간다.
+            # features 에서 빠지면 ``make_policy`` 가 robot_state_feature 없는 ACT 를 만든다 (투영층·토큰 없음).
+            info = copy.deepcopy(meta.info)
+            info["features"].pop(STATE_KEY, None)
+            meta.info = info
+            meta.stats = {k: v for k, v in meta.stats.items() if k != STATE_KEY}
         return meta
 
     def _concat_episodes(self):
@@ -1559,6 +1842,10 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             rows = self.odom[ds_idx][t: min(t + k, end + 1)]
             item[ACTION_KEY] = apply_base_action(
                 item[ACTION_KEY], amode, rows, float(self.datasets[ds_idx].meta.fps))
+        # ── 상대 EEF 행동공간. base_action 뒤(16 레이아웃·라디안)·원핫 앞 -- 참조 q0 는 지금 state 의 팔 칸이다
+        # (state_dropout 은 같이 못 쓰므로 드롭아웃 전 원래 값). 그리퍼·베이스·pad 꼬리는 그대로.
+        if self.action_space == "rel_eef" and ACTION_KEY in item:
+            item[ACTION_KEY] = apply_rel_eef_action(item[ACTION_KEY], item[STATE_KEY])
         if self.onehots[ds_idx] and STATE_KEY in item:
             item[STATE_KEY] = apply_task_onehot(item[STATE_KEY], self.onehots[ds_idx])
 
@@ -1650,6 +1937,11 @@ class ConcatLeRobotDataset(torch_data.Dataset):
             for key, p in self._drop_keys:
                 if self._rng.random() < p and not is_hold and key in item:
                     item[key] = torch.zeros_like(item[key])
+        # ── state 입력 제거는 **가장 마지막** (ENV 토큰·boundary_hold 재라벨이 state 를 읽은 뒤). 키를 지우지 않고
+        # (1,) 0 자리표시로 -- ACT 0.4.1 이 ``batch[OBS_STATE].device`` 만 읽는다 (모듈 docstring ``state_free``).
+        if self.state_free and STATE_KEY in item:
+            st = item[STATE_KEY]
+            item[STATE_KEY] = torch.zeros(*st.shape[:-1], 1, dtype=st.dtype)
         return item
 
     def _get_with_retry(self, ds_idx: int, local: int, attempts: int = 12):
@@ -1771,6 +2063,75 @@ def _check_state_dropout(entries: list[dict]) -> dict | None:
     if not isinstance(dims, str) or dims not in STATE_DROPOUT_DIMS:
         raise SystemExit(f"state_dropout['dims'] = {dims!r}: 가능한 값 {sorted(STATE_DROPOUT_DIMS)}")
     return dict(spec)
+
+
+def _check_action_space(entries: list[dict]) -> tuple[str, bool]:
+    """``action_space``·``state_free`` 를 검사해 ``(action_space, state_free)`` 로 돌려준다 (없으면 ``("joint", False)``).
+
+    ``env_stage_token`` 과 같은 규칙으로 **항목 전부 같은 값** (빠진 항목은 기본값으로 센다). 데이터셋을 로드하기
+    전에 끝나는 검사라 ``build_dataset`` 맨 앞에서 부른다. 깨지는 조합은 모듈 docstring ``action_space`` 참조.
+    """
+    spaces = [e.get("action_space", "joint") for e in entries]
+    frees = [e.get("state_free", False) for e in entries]
+    if all(s == "joint" for s in spaces) and all(v is False for v in frees):
+        return "joint", False
+    bad = [s for s in spaces if s not in ACTION_SPACES]
+    if bad:
+        raise SystemExit(f"action_space = {bad[0]!r}: 가능한 값 {list(ACTION_SPACES)}")
+    bad = [v for v in frees if not isinstance(v, bool)]
+    if bad:
+        raise SystemExit(f"state_free = {bad[0]!r}: true/false 여야 한다")
+    for name, vals in (("action_space", spaces), ("state_free", frees)):
+        odd = [entries[i].get("repo_id", i) for i, v in enumerate(vals) if v != vals[0]]
+        if odd:
+            raise SystemExit(f"{name} 은 모든 항목에 같은 값으로 있어야 한다 (다른 항목: {odd})")
+    space, free = spaces[0], frees[0]
+
+    def _any(key):
+        return [e.get("repo_id", i) for i, e in enumerate(entries) if e.get(key)]
+
+    if space == "rel_eef":
+        for key, why in (("state_dropout", "참조 자세 q0 = state 팔 칸이 오염된다"),
+                         ("progress", "action 17번째 칸과 같이 검증하지 않았다"),
+                         ("boundary_hold", "hold 샘플의 머물기 action 복제는 절대 관절을 가정한다")):
+            if _any(key):
+                raise SystemExit(f"action_space=rel_eef 는 {key} 와 같이 못 쓴다 -- {why} ({_any(key)[:3]})")
+        for key in ("action_perm", "state_perm", "state_select", "layout", "scale"):
+            if any(e.get(key) is not None for e in entries):
+                raise SystemExit(f"action_space=rel_eef 는 {key!r} 와 같이 못 쓴다 -- 통계 패스가 원 parquet 열"
+                                 f"(팔 0:6·7:13, 라디안)을 읽으므로 열 변환이 있으면 통계가 샘플과 어긋난다")
+    if free:
+        if any(e.get("task_onehot") for e in entries) and not all(e.get("env_stage_token") for e in entries):
+            raise SystemExit("state_free 는 task_onehot 이 있으면 env_stage_token 이 필요하다 -- 원핫이 state 꼬리에만 "
+                             "있으므로 state 를 빼면 단계 정보가 사라진다")
+        for key in ("state_dropout", "mask_state_dims"):
+            if _any(key):
+                raise SystemExit(f"state_free 는 {key} 와 같이 못 쓴다 -- state 통계가 없다 ({_any(key)[:3]})")
+    return space, free
+
+
+def _check_action_space_resume(cfg, space: str, free: bool) -> None:
+    """``--policy.path``/``--resume`` 체크포인트의 사본 매니페스트와 ``(action_space, state_free)`` 가 같은지 본다.
+
+    ``lerobot_train.py:219-237`` 이 그 경로에서 매니페스트 쪽 통계로 덮어쓰므로 다르면 action 의 뜻이 조용히
+    바뀐다 (``_check_state_mask_resume`` 과 같은 이유). 같으면 아무것도 찍지 않는다 (플래그 없는 기존 경로 불변).
+    """
+    pre = getattr(getattr(cfg, "policy", None), "pretrained_path", None)
+    if not pre:
+        return
+    path = Path(str(pre))
+    got = trained_action_space(path) if path.is_dir() else (None, None)
+    if got[0] is None:
+        if space != "joint" or free:
+            logging.warning(f"pretrained_path {pre} 에서 사본 매니페스트를 못 찾아 action_space/state_free 를 "
+                            f"대조하지 못했다 (매니페스트 {space}/{free})")
+        return
+    if got != (space, free):
+        msg = (f"resume/warm start: 체크포인트 {path} 는 action_space={got[0]} state_free={got[1]} 인데 매니페스트는 "
+               f"{space}/{free} -- lerobot_train 이 매니페스트 쪽 통계로 덮어써 action 의 뜻이 조용히 바뀐다")
+        if os.environ.get("ALLOW_ACTION_SPACE_CHANGE") != "1":
+            raise SystemExit(msg + ". 의도한 warm start 면 ALLOW_ACTION_SPACE_CHANGE=1")
+        logging.warning(msg + " (ALLOW_ACTION_SPACE_CHANGE=1 로 허용)")
 
 
 def _share_counts(stats: dict, count: float) -> dict:
@@ -2053,6 +2414,14 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                              f"(지금 {mode!r}) -- std 트릭이 무효가 된다")
     # 마스크가 없는 매니페스트라도 마스크된 체크포인트에서 이어 돌리면 마스크가 사라지므로 항상 대조한다.
     _check_state_mask_resume(cfg, state_mask)
+    action_space, state_free = _check_action_space(entries)
+    if state_free:
+        ptype = str(getattr(getattr(cfg, "policy", None), "type", "") or "")
+        if ptype != "act":
+            raise SystemExit(f"state_free 는 ACT 에서만 확인했다 (policy.type={ptype!r}) -- 자리표시 state 를 다른 "
+                             f"정책이 어떻게 읽는지 모른다")
+    # 플래그가 없어도 대조한다 (rel_eef 체크포인트에서 관절 매니페스트로 이어 돌리는 경우). 같으면 조용하다.
+    _check_action_space_resume(cfg, action_space, state_free)
     image_transforms = (
         ImageTransforms(cfg.dataset.image_transforms) if cfg.dataset.image_transforms.enable else None
     )
@@ -2167,7 +2536,8 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
                                   flags if any_flag else None,
                                   progress_starts if any(progress_starts) else None,
                                   env_stage_token, image_dropout, boundary_hold,
-                                  stat_shares=stat_shares, state_dropout=state_dropout)
+                                  stat_shares=stat_shares, state_dropout=state_dropout,
+                                  action_space=action_space, state_free=state_free)
     # 5라운드 후보 기하 증강 (§94.30). 생성자 인자를 늘리지 않고 속성으로 붙인다 -- DataLoader 워커는
     # 이 객체가 만들어진 뒤 fork 되므로 그대로 따라간다. 플래그가 없으면 속성이 None 이라 __getitem__ 이
     # 한 줄도 다르게 돌지 않는다.
@@ -2229,6 +2599,12 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             note += "  [progress → action 17D]"
             if progress_starts[i]:
                 note += f"  [progress_start={progress_starts[i]:g}]"
+        if action_space != "joint":
+            r = concat.rel_eef_info[i]
+            note += (f"  [action_space={action_space}: 통계 t {r['n_t']:,}×K (stride {r['stride']}) "
+                     f"{r['seconds']:.1f}s 회전 최대 {r['max_rot_deg']:.1f}°]")
+        if state_free:
+            note += "  [state_free]"
         if boundary_hold is not None:
             # 플래그가 켜진 런에서는 **12항목 전부** 한 줄씩 찍는다 (끈 항목은 f=0 → +0).
             # 그래야 「어디에 몇 개 들어갔나」 를 로그만 보고 셀 수 있다.
@@ -2284,6 +2660,26 @@ def build_dataset(cfg, entries: list[dict]) -> ConcatLeRobotDataset:
             f"+{n_hold:,} 샘플 (코어 {core:,} → 총 {concat.num_frames:,}, {n_hold / core * 100:.1f}%) "
             f"-- 트림이 버린 앞쪽 정지 프레임을 **직전 단계 원핫**으로 되살린 「머물기」 샘플. "
             f"영상 드롭아웃은 이 샘플에 적용하지 않는다. **추론·채점은 바뀌지 않는다**")
+    if action_space == "rel_eef":
+        # 「줬다」 가 아니라 「먹었다」: 저장될 통계의 팔 칸이 관절 통계와 실제로 다른지, 그리퍼·베이스 칸은 같은지 본다.
+        a_st = concat.meta.stats[ACTION_KEY]
+        j_st = concat.joint_action_stats
+        rest = [c for c in range(16) if c not in ARM]
+        assert not np.allclose(np.asarray(a_st["mean"])[ARM], np.asarray(j_st["mean"])[ARM]), "팔 통계가 그대로다"
+        assert np.allclose(np.asarray(a_st["mean"])[rest], np.asarray(j_st["mean"])[rest]), "그리퍼·베이스 통계가 바뀌었다"
+        info = concat.rel_eef_info
+        logging.info(
+            f"  action_space=rel_eef active: action 팔 12칸 = 청크 시작 EEF 기준 [dp, rotvec] (eef_kin.relative), "
+            f"그리퍼·베이스는 절대 그대로. 통계 재계산 {sum(r['n_t'] for r in info):,} t × K "
+            f"({sum(r['n_values'] for r in info):,} 값) {sum(r['seconds'] for r in info):.1f}s · "
+            f"상대 회전 최대 {max(r['max_rot_deg'] for r in info):.1f}° · 변위 최대 {max(r['max_dp_m'] for r in info):.3f} m · "
+            f"mean[팔] [{', '.join(f'{v:.4f}' for v in np.asarray(a_st['mean'])[ARM])}] · "
+            f"std[팔] [{', '.join(f'{v:.4f}' for v in np.asarray(a_st['std'])[ARM])}] -- 관절 통계는 {JOINT_ACTION_STATS_FILE}")
+    if state_free:
+        assert STATE_KEY not in concat.meta.info["features"] and STATE_KEY not in concat.meta.stats, \
+            "state_free 인데 state 가 features/stats 에 남았다"
+        logging.info(f"  state_free active: {STATE_KEY} 를 features·stats 에서 뺐다 -- 정책 입력에 state 없음 "
+                     f"(robot_state 투영층·토큰 없음). 샘플의 {STATE_KEY} 는 (1,) 0 자리표시 (ACT .device 용, 값은 안 읽힌다)")
     if state_mask is not None:
         _apply_state_mask(concat.meta, state_mask)
         std = np.asarray(concat.meta.stats[STATE_KEY]["std"], dtype=np.float64)
@@ -2446,6 +2842,7 @@ def main() -> None:
                 try:
                     if d.exists():
                         (d / "multi_manifest.json").write_text(payload, encoding="utf-8")
+                        _write_joint_stats(d)
                         return
                 except OSError as exc:
                     logging.warning(f"매니페스트 사본을 못 남겼다: {exc}")
@@ -2453,6 +2850,23 @@ def main() -> None:
                 time.sleep(30)
 
         threading.Thread(target=_write_when_ready, daemon=True).start()
+
+    def _write_joint_stats(d: Path) -> None:
+        """rel_eef 런이면 관절 공간 action 통계(16D)를 ``<output_dir>/joint_action_stats.json`` 에 남긴다.
+
+        로봇 어댑터가 쓴다. 정규화 통계(체크포인트 전처리기)는 상대 EEF 라 관절 범위를 알 수 없다.
+        플래그가 없으면 ``joint_action_stats`` 가 None 이라 아무것도 쓰지 않는다.
+        """
+        ds = holder.get("dataset")
+        js = getattr(ds, "joint_action_stats", None)
+        if js is None:
+            return
+        names = ds.datasets[0].meta.features[ACTION_KEY].get("names")
+        payload = {"action_space": ds.action_space, "state_free": ds.state_free,
+                   "note": "관절 공간 action 통계 (rel_eef 정규화 전, 같은 count·stats_by_weight 가중, std floor 적용)",
+                   "names": list(names) if isinstance(names, list) else names,
+                   **{k: np.asarray(js[k], dtype=np.float64).tolist() for k in ("mean", "std", "min", "max")}}
+        (d / JOINT_ACTION_STATS_FILE).write_text(json.dumps(payload, indent=1, ensure_ascii=False), encoding="utf-8")
 
     _orig_make_dataset = make_dataset
 
@@ -2471,6 +2885,8 @@ def main() -> None:
             raise SystemExit("--multi.stage-heads 는 모든 항목에 같은 K 의 task_onehot 이 필요하다 (단계를 원핫 칸에서 읽는다)")
         if any(e.get("env_stage_token") or e.get("boundary_hold") for e in entries):
             raise SystemExit("--multi.stage-heads 는 env_stage_token·boundary_hold 와 같이 검증하지 않았다")
+        if any(e.get("state_free") for e in entries):
+            raise SystemExit("--multi.stage-heads 는 state_free 와 같이 못 쓴다 -- 단계를 state 마지막 K 칸에서 읽는다")
         sh_k = ks.pop()
     _install_stage_heads(sh_k)  # 플래그 없이도 load hook 은 건다 (resume·채점 안전망)
     if policy_fp32 or vlm_lr is not None or action_queries:
@@ -2527,6 +2943,11 @@ def main() -> None:
                 logging.info(f"매니페스트 사본을 종료 시점에 남겼다: {d / 'multi_manifest.json'}")
             except OSError as exc:
                 logging.warning(f"매니페스트 사본을 못 남겼다: {exc}")
+        if d is not None and d.exists() and not (d / JOINT_ACTION_STATS_FILE).exists():
+            try:
+                _write_joint_stats(d)
+            except OSError as exc:
+                logging.warning(f"{JOINT_ACTION_STATS_FILE} 를 못 남겼다: {exc}")
         dataset = holder.get("dataset")
         if dataset is not None:
             logging.info(dataset.skip_report())

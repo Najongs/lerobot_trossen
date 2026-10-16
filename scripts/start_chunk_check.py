@@ -42,11 +42,14 @@ def main():
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     ckpt = Path(a.checkpoint); K = ssc._trained_K(ckpt)
-    cfg, pol, pre, post = _eo.load_policy(str(ckpt), a.device); dev = torch.device(a.device)
+    # rel_eef·state_free 체크포인트를 받는다 -- 예측 청크를 rel_chunk_to_joint 로 관절로 되돌려 잰다
+    cfg, pol, pre, post = _eo.load_policy(str(ckpt), a.device, allow_rel_eef=True); dev = torch.device(a.device)
+    space, sfree = tm.checkpoint_action_space(ckpt, cfg, allow_rel_eef=True)
     if _eo.policy_has_lang(cfg, pre) is not None:
         raise SystemExit("언어 조건 모델은 이 도구가 다루지 않는다 (stage_start_check 를 써라)")
     env_k = tm.policy_has_env_token(cfg); CH = int(cfg.chunk_size)
-    sd = int(cfg.input_features["observation.state"].shape[0])
+    # state_free 면 정책에 state feature 가 없다 -- 배치에는 원핫 붙인 state 를 그대로 넣는다(값은 안 읽힌다, ENV 토큰 모양 참조용)
+    sd = None if sfree else int(cfg.input_features["observation.state"].shape[0])
     hs = [30] + ([100] if CH >= 100 else []) + ([150] if CH >= 150 else [])
     want = None if a.stages is None else {int(s) - 1 for s in a.stages.split(",")}
     entries = {}
@@ -55,7 +58,9 @@ def main():
         if a.data_root: e["root"] = str(Path(a.data_root) / e["repo_id"].split("/")[1])
         k = int(e["task_onehot"][0])
         if want is None or k in want: entries[k] = e
-    print(f"체크포인트 {ckpt}  K={K}  ENV={env_k}  chunk {CH}  state {sd}D  지평 {hs}  기준 프레임 {a.anchor}")
+    print(f"체크포인트 {ckpt}  K={K}  ENV={env_k}  chunk {CH}  state {sd}D  지평 {hs}  기준 프레임 {a.anchor}"
+          + (f"  action_space={space} (관절로 되돌려 잰다)" if space != "joint" else "") + ("  state_free" if sfree else ""))
+    ik_err = [0.0, 0.0]
     print("단계 | ep | 시연 출발 틱 중앙 | " + " | ".join(f"h{h}: 예측 팔 / 시연 팔 (비 중앙, 비<0.5 비율) · 베이스 θ 예측/시연" for h in hs))
     out = {"checkpoint": str(ckpt), "chunk": CH, "horizons": hs, "anchor": a.anchor, "stages": {}}
     for k in sorted(entries):
@@ -73,12 +78,16 @@ def main():
                 st = tm.apply_task_onehot(st, (k, K))
             elif sd == 14:
                 st = st[:14]
-            assert st.shape[0] == sd, (st.shape, sd)
+            assert sd is None or st.shape[0] == sd, (st.shape, sd)
             b = {c: item[c].unsqueeze(0).to(dev) for c in item if c.startswith("observation.images")}
             b["observation.state"] = st.unsqueeze(0).to(dev)
             tm.apply_env_stage_token(b, k, env_k)
             with torch.no_grad():
                 pred = post(_eo.chunk_with_noise(pol, pre(b), None))[0].float().cpu().numpy()
+            if space == "rel_eef":
+                # 참조 = 그 프레임의 녹화 관절 (원핫 전) -- 학습의 q0 와 같은 자리
+                pred, e_p, e_r = tm.rel_chunk_to_joint(pred[:, :16], item["observation.state"].numpy(), return_err=True)
+                ik_err[0], ik_err[1] = max(ik_err[0], e_p), max(ik_err[1], e_r)
             r = dict(ep=int(ep), t0=int(t0), t_arm=int(t_arm), t_base=int(t_base))
             for h in hs:
                 j = min(h, len(S)) - 1
@@ -96,6 +105,9 @@ def main():
             parts.append(f"{md(f'p{h}'):.2f} / {md(f'd{h}'):.2f} ({rs}) · θ {md(f'pth{h}'):+.2f}/{md(f'dth{h}'):+.2f}")
         print(f"t{k + 1:02d} | {len(rows):3d} | {md('t_arm'):4.0f} | " + " | ".join(parts), flush=True)
         out["stages"][f"t{k + 1:02d}"] = rows
+    if space == "rel_eef":
+        print(f"rel_eef → 관절 IK 잔차 최대 위치 {ik_err[0] * 1000:.2f} mm · 회전 {np.degrees(ik_err[1]):.3f}°")
+        out["ik_err_max"] = {"pos_m": ik_err[0], "rot_rad": ik_err[1]}
     if a.out:
         Path(a.out).write_text(json.dumps(out, indent=1)); print(f"→ {a.out}")
 

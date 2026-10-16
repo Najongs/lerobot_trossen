@@ -65,6 +65,7 @@ def load_with_ensemble(checkpoint: str, device: str, coeff: float | None):
     """
     aq = _eo._install_action_query_hook()  # SmolVLA ActionQuery 체크포인트가 들어오면 쿼리를 싣고 확인한다 (§94.50)
     cfg = PreTrainedConfig.from_pretrained(checkpoint)
+    tm.checkpoint_action_space(checkpoint, cfg)  # rel_eef·state_free 체크포인트는 여기서 멈춘다 (관절로 채점하면 조용히 틀린다)
     cfg.device = device
     if coeff is not None:
         cfg.n_action_steps = 1

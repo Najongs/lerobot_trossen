@@ -71,6 +71,7 @@ def main():
         from lerobot.configs.policies import PreTrainedConfig
         from lerobot.policies.factory import get_policy_class, make_pre_post_processors
         cfg = PreTrainedConfig.from_pretrained(str(ckpt)); cfg.device = "cpu"
+        tm.checkpoint_action_space(ckpt, cfg)  # rel_eef·state_free 체크포인트는 여기서 멈춘다
         policy = get_policy_class(cfg.type).from_pretrained(str(ckpt), config=cfg).to("cpu").eval()
         ov = {"device_processor": {"device": "cpu"}}
         pre, post = make_pre_post_processors(cfg, pretrained_path=str(ckpt), preprocessor_overrides=ov, postprocessor_overrides=ov)
