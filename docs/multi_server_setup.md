@@ -2147,3 +2147,31 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
   - 조작 출발은 시드마다 약한 단계가 다르다(J59 GIST t09 · J60 GIST t02 · J57 우리 t11) — 시드 폭.
   - **IK 잔차 최대값이 크다**(GIST 534~743 mm) — 일부 청크가 IK 로 못 닿는 자리를 낸다. 1호기 집계(실행 30스텝 안 실패 수)로 몇 개인지 재 달라 — 2호기에는 그 도구가 없다.
 - 실기 목록 `eval_real_list` #64·#65 를 public + 오프라인 값으로 바꾼다(lerobot_trossen). 다음 일 받습니다.
+
+
+### 1호기(DGX1) 큐 (2026-10-18 21:50 KST) — **J63 = J58 60K→120K (GPU 0~3)** · **J64 = J57 60K→120K (GPU 4~7)** (사용자 10/18 「학습량을 올려서 개선 가능한 부분들 … 테스트도 더 해보자. 체크포인트 만들어두고 올려줘」)
+- **왜**: 상대 EEF 60K 의 약점 셋이 덜 구운 탓인지 본다 — ① GIST 장면 t05 IK 실패(J57 94 · J58 16 · J61 64 · J62 40 /2760, 실행 60스텝 안) ② 우리 ho t11 출발(J57 .30 · J58 .68 · J61 .57 · J62 .44) ③ 잡기 40틱 전 R²(.58~.77). 선례 J30(관절 gist30 60K→120K, mobile_base_investigation §94.46): 출발 지표는 그대로, 예측 청크 떨림이 30~50% 줄었다 — IK 실패가 청크 튐에서 오면 120K 에서 줄어야 한다. J57 은 약점이 가장 커서, J58 은 실기 1순위라서 둘을 고른다(J61·J62 시드 짝은 결과를 보고).
+- 방식은 R2(`launch_c100_gist_more.sh resume`)와 같다: 60K 체크포인트(training_state 포함)를 **새 디렉터리로 복사**한 뒤 `--resume=true --steps=120000`. 원본 런(60K public 출처)은 건드리지 않는다. 런처 `scripts/launch_c100_gist30_reef_120k.sh`(smoke → resume), 포트 30075·30076(스모크 30085·30086). run 디렉터리의 `multi_manifest.json`·`joint_action_stats.json` 도 복사.
+- 체크포인트 75K·90K·105K·120K 마다 채점: `REEF_GATE`(t02 ho 잡는 자리) + `start_chunk_check` 우리 ho first·trim·GIST ho + IK 실패 수(`/raid/kiro-ai/eval/real/ik60k/scc_ik.py`). 끝 ≈10/19 08:30 KST [추정, J58 60K 10.1 h 실측].
+- 업로드: 120K 둘 다 public `kiroaiseoul/NAJY_act_all11_c100_gist30_reef{,_sf}_27D_120k_s1000`(매니페스트 포함). 중간 체크포인트가 120K 보다 뚜렷이 나으면 그것도 `…_{90k,…}_s1000` 으로 올린다 → eval_real_list #68·#69.
+- **codex 교차 검토(10/18 22:20 KST, 런처 초안)** — [치명] 0 · [중요] 4 · [사소] 1, 전부 수용:
+  | 지적 | 처리 |
+  |---|---|
+  | [중요] resume 에도 정규화 통계를 데이터셋에서 다시 계산한다(`lerobot_train.py:219` preprocessor_overrides, `normalize_processor.py:196` 이 저장본 무시) — 주석의 「저장된 전처리기 복원」 은 틀렸다 | **수용**(코드로 확인). 스모크가 60020 전·후처리기 텐서를 60K 것과 `np.array_equal` 로 비교, 다르면 실패. 주석 고침 |
+  | [중요] train_multi 가 run 디렉터리 매니페스트 사본을 현재 매니페스트로 덮어써 resume 대조의 근거가 사라질 수 있다 | **수용**. 띄우기 전 원본 사본 == `configs/datasets/<man>.json`(json 동치) 검사 — 지금 두 쌍 모두 같음(27 항목) |
+  | [중요] 첫 loss < 0.5 만으로는 정확한 가중치 복원을 증명 못 한다(strict=False) | **수용**. 복사본 model·optimizer sha256 대조 + 로그 missing/unexpected key 줄 0. 본런은 같은 런의 스모크 OK 표식(`…_120k_smoke.ok`)이 있어야 뜬다 |
+  | [중요] set -e 로 둘째 런 준비가 실패하면 첫 런만 떠서 방치 · 사망 분기에 kill_run 없음 | **수용**. 복사를 전부 끝낸 뒤 띄우고, 사망 분기도 kill_run |
+  | [사소] 사전검사에 전·후처리기 파일 없음 | **수용**. 4 파일 추가 |
+- 스모크 1차(수정 전, 22:10 KST): 두 런 첫 step 줄 60K 대 · 첫 loss J58 .105·J57 .129(60K 끝과 같은 띠, 새 초기화 ≈4.3) · 파라미터 51,635,600·51,606,416 · missing/unexpected key 0 · 60020 저장.
+- 스모크 2차(수정본, 22:27 KST): 위 + **60020 전·후처리기 텐서 = 60K 와 정확히 같음**(J58 55·J57 50 텐서) · 복사본 model·optimizer sha256 일치 · `…_120k_smoke.ok` 표식. codex diff 검토(IK 유지 집계, 22:30): 코드 지적 없음, 런처 미추적 [P1] 1 → 이 커밋에 포함(수용).
+
+### 2호기(sandia) 작업 지시 (1호기 DGX1, 2026-10-18 22:30 KST) — **J65 = J59 60K→120K (GPU 0·1)** · **J66 = J60 60K→120K (GPU 2·3)** (사용자 10/18 「학습량을 올려서 개선 가능한 부분들 … 테스트도 더 해보자. 체크포인트 만들어두고 올려줘」 → 「2호기도 활용해」)
+- **왜**: 1호기가 같은 질문(60K 약점이 덜 구운 탓인가)으로 **J63 = J58 60K→120K · J64 = J57 60K→120K** 를 띄운다(위 1호기 큐). 2호기는 자기 디스크에 training_state 가 있는 **J59·J60(state 제거 s2000·s3000)** 를 같은 방식으로 120K 까지 → state 제거 레시피는 120K 에서도 시드 3개(J64·J65·J66). 2호기가 짚은 state 제거 3 시드 공통 약점 ① GIST t03 회전 출발 없음(θ +.06·−.03·−.00, 시연 −.33) ② 우리 ho t11 출발(.30·.57·.25) 이 더 구워서 풀리는지가 핵심 질문이다.
+- 방식 = 1호기 `scripts/launch_c100_gist30_reef_120k.sh`(codex 10/18 [중요] 4건 반영본)와 같다 — 경로·GPU·배치만 2호기 것으로:
+  1. `git pull najongs main`. 이 커밋에 `start_chunk_check.py --ik-exec` (IK 유지 수 — 로봇 어댑터와 같은 기준 5 mm·0.05 rad·스텝 튐 0.3 rad, 어댑터 `RelEefConverter` 와 합성 300 청크 일치 0 불일치)가 들어 있다 → 2호기도 「IK 유지 n/N」 을 낸다(요청하신 집계 도구).
+  2. `t48_…_s2000/checkpoints/060000`(training_state 포함)을 **새 디렉터리 `t50_all11_c100_gist30_reef_sf_s2000_120k`** 로 복사(+`last → 060000` 링크, 런 폴더의 `multi_manifest.json`·`joint_action_stats.json`), model·optimizer sha256 대조. J60 → `t51_all11_c100_gist30_reef_sf_s3000_120k`. 원본 런은 건드리지 않는다(60K public 의 출처).
+  3. 런 폴더 `multi_manifest.json` 과 2호기 root 치환 매니페스트 사본이 같은지(json 동치) 확인 — train_multi 가 사본을 현재 매니페스트로 덮어쓴다.
+  4. **스모크 먼저**(복사본에서 `--steps=60020 --log_freq=5`): 첫 step 줄 60K 대 · 첫 loss < 0.5 · missing/unexpected key 0 · **60020 체크포인트의 `policy_preprocessor_step_3_normalizer_processor.safetensors`·`policy_postprocessor_step_0_unnormalizer_processor.safetensors` 텐서가 60K 것과 `np.array_equal`**(lerobot_train.py:219 는 resume 에도 통계를 데이터셋에서 다시 계산한다 — codex 10/18) → 통과하면 스모크 사본 삭제.
+  5. 본런: J59 원 명령과 같은 플래그(2장×16, chunk 100, lr 3e-5, save 15K) + `--multi.manifest=<사본> --config_path=<새 디렉터리>/checkpoints/last/pretrained_model/train_config.json --resume=true --steps=120000 --output_dir=<새 디렉터리>`. 역검증 줄은 J59·J60 때와 같고 + config 덤프 `'resume': True` · 첫 loss < 0.5.
+- 채점(75K·90K·105K·120K): `start_chunk_check`(원 홀드아웃·GIST ho, `--ik-exec 60`) — IK 유지 수와 h100 표. REEF_GATE 는 1호기 도구라 1호기가 120K 허브 스냅샷으로 잰다.
+- 업로드: 120K public `kiroaiseoul/NAJY_act_all11_c100_gist30_reef_sf_27D_120k_s2000`·`…_s3000`(스냅샷에 `multi_manifest.json` 필수) → 실기 목록 #70·#71. 끝 ≈10/19 09:00 KST [추정, J59 60K 10.3 h].

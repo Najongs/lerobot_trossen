@@ -39,6 +39,7 @@ def main():
     ap.add_argument("--stages", default=None, help="1-based 쉼표 목록 (기본 전부)")
     ap.add_argument("--anchor", choices=("first", "trim"), default="first", help="first = 프레임 0, trim = max(0, t_on − TRIM_LEAD)")
     ap.add_argument("--device", default="cuda")
+    ap.add_argument("--ik-exec", type=int, default=60, help="rel_eef: IK 유지(로봇 어댑터 기준)를 실행 스텝 몇 개 안에서 세나 (실기 exec 60)")
     ap.add_argument("--out", default=None)
     a = ap.parse_args()
     ckpt = Path(a.checkpoint); K = ssc._trained_K(ckpt)
@@ -86,9 +87,12 @@ def main():
                 pred = post(_eo.chunk_with_noise(pol, pre(b), None))[0].float().cpu().numpy()
             if space == "rel_eef":
                 # 참조 = 그 프레임의 녹화 관절 (원핫 전) -- 학습의 q0 와 같은 자리
-                pred, e_p, e_r = tm.rel_chunk_to_joint(pred[:, :16], item["observation.state"].numpy(), return_err=True)
+                hold = {}
+                pred, e_p, e_r = tm.rel_chunk_to_joint(pred[:, :16], item["observation.state"].numpy(), return_err=True, hold_from=hold)
                 ik_err[0], ik_err[1] = max(ik_err[0], e_p), max(ik_err[1], e_r)
             r = dict(ep=int(ep), t0=int(t0), t_arm=int(t_arm), t_base=int(t_base))
+            if space == "rel_eef":
+                r["ik_hold_left"], r["ik_hold_right"] = hold["left"], hold["right"]
             for h in hs:
                 j = min(h, len(S)) - 1
                 r[f"p{h}"] = float(np.linalg.norm(pred[h - 1, ARM] - s0[ARM]))
@@ -108,6 +112,12 @@ def main():
     if space == "rel_eef":
         print(f"rel_eef → 관절 IK 잔차 최대 위치 {ik_err[0] * 1000:.2f} mm · 회전 {np.degrees(ik_err[1]):.3f}°")
         out["ik_err_max"] = {"pos_m": ik_err[0], "rot_rad": ik_err[1]}
+        # 실기 어댑터는 실행 스텝(n_action_steps)만 IK 로 풀고 첫 실패 스텝부터 그 팔·그리퍼를 청크 끝까지 멈춘다
+        cnt = {t: sum(0 <= x[f"ik_hold_{s}"] < a.ik_exec for x in rows_ for s in ("left", "right")) for t, rows_ in out["stages"].items()}
+        tot = sum(2 * len(v) for v in out["stages"].values())
+        print(f"rel_eef → IK 유지(실행 {a.ik_exec} 스텝 안, 팔-청크) {sum(cnt.values())}/{tot} · "
+              + " ".join(f"{t}:{c}" for t, c in cnt.items() if c))
+        out["ik_hold"] = {"exec": a.ik_exec, "count": int(sum(cnt.values())), "total": tot, "by_stage": cnt}
     if a.out:
         Path(a.out).write_text(json.dumps(out, indent=1)); print(f"→ {a.out}")
 

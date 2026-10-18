@@ -388,12 +388,18 @@ def apply_rel_eef_action(action: torch.Tensor, state: torch.Tensor) -> torch.Ten
     return torch.as_tensor(out, dtype=action.dtype)
 
 
-def rel_chunk_to_joint(chunk: np.ndarray, q_obs: np.ndarray, return_err: bool = False):
+# 로봇 어댑터(lerobot_trossen rel_eef_patch.py POS_TOL_M·ROT_TOL_RAD·STEP_JUMP_RAD)가 그 팔을 멈추는 IK 기준 -- 값을 같이 바꾼다
+IK_HOLD_POS_M, IK_HOLD_ROT_RAD, IK_HOLD_JUMP_RAD = 5e-3, 0.05, 0.3
+
+
+def rel_chunk_to_joint(chunk: np.ndarray, q_obs: np.ndarray, return_err: bool = False, hold_from: dict | None = None):
     """정책이 낸 **역정규화된** 상대 EEF 청크 ``(K, 16)`` 를 절대 관절 청크 ``(K, 16)`` 로 되돌린다.
 
     ``q_obs`` 는 청크를 질의한 순간의 측정 관절 (16D 또는 14D, 원핫 붙이기 전) -- 학습의 ``q0`` 와
     같은 자리다. 팔 6칸씩 ``eef_kin.chunk_to_joints`` (IK, 스텝마다 앞 해를 시드로). 그리퍼·베이스는
     그대로 복사. ``return_err=True`` 면 ``(q, 위치 잔차 최대 m, 회전 잔차 최대 rad)``.
+    ``hold_from`` 에 dict 를 주면 팔마다(``"left"``·``"right"``) 로봇 어댑터가 그 팔을 멈출 첫 스텝을 채운다
+    (``IK_HOLD_*`` 기준: 비유한 · 위치 잔차 · 회전 잔차 · 앞 해에서 한 관절이라도 튐; 없으면 -1). 반환 청크는 바꾸지 않는다.
     """
     kin = _eef_kin()
     chunk = np.asarray(chunk, dtype=np.float64)
@@ -402,10 +408,15 @@ def rel_chunk_to_joint(chunk: np.ndarray, q_obs: np.ndarray, return_err: bool = 
         raise ValueError(f"rel_chunk_to_joint: chunk (K, ≥13)·q_obs (≥13,) (받은 것 {chunk.shape}, {q_obs.shape})")
     out = chunk.copy()
     ep = er = 0.0
-    for a0, a1 in kin.ARM_SLICES:
+    for side, (a0, a1) in zip(("left", "right"), kin.ARM_SLICES):
         q, pe, re = kin.chunk_to_joints(q_obs[a0:a1], chunk[:, a0:a1])
         out[:, a0:a1] = q
         ep, er = max(ep, float(pe.max())), max(er, float(re.max()))
+        if hold_from is not None:
+            prev = np.vstack([q_obs[a0:a1][None], q[:-1]])  # 각 스텝의 IK 시드 = 앞 스텝 해 (첫 스텝은 측정 관절)
+            bad = (~np.all(np.isfinite(q), axis=1) | ~np.isfinite(pe) | ~np.isfinite(re) | (pe > IK_HOLD_POS_M)
+                   | (re > IK_HOLD_ROT_RAD) | (np.max(np.abs(q - prev), axis=1) > IK_HOLD_JUMP_RAD))
+            hold_from[side] = int(np.argmax(bad)) if bad.any() else -1
     return (out, ep, er) if return_err else out
 
 
