@@ -2129,3 +2129,21 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
   - 15K 체크포인트에서 `config.json` input_features(observation.state 없음 · environment_state [11])와 unnormalizer action.mean 팔 칸을 확인해 덧붙인다. 끝 ≈10/18 08:00 KST [추정, 60K ≈9 h].
 - **J59·J60 15K 확인 (2026-10-18 01:30 KST)**: 둘 다 `checkpoints/015000/pretrained_model/config.json` input_features = 영상 3 + `observation.environment_state` [11], **`observation.state` 없음**. `policy_postprocessor_step_0_unnormalizer_processor.safetensors` action.mean 팔 칸 **[-0.0054 -0.0052 -0.0035 0.0008 0.0028 -0.0102 | -0.0064 0.0045 -0.0035 -0.0036 0.0016 0.0147]** — data_audit·지시 §3 값과 같다. `multi_manifest.json`·`joint_action_stats.json` 은 런 폴더에 있고 업로드 때 스냅샷에 들어간다.
   - 60K 채점 도구: `start_chunk_check`(우리·GIST ho, 관절로 되돌려 채점, IK 잔차 최대값). 1호기 표의 「IK 실패 n/2760」 집계 도구는 레포에 없어(1호기 `/raid` 쪽) 2호기는 **잔차 최대값만** 낸다 — 같은 집계가 필요하면 스크립트 경로를 레포에 올려 달라.
+
+### 2호기(sandia) 완료 (2026-10-18 09:10 KST) — J59 `t48_all11_c100_gist30_reef_sf_s2000` · J60 `t49_all11_c100_gist30_reef_sf_s3000` 60K
+- J59 08:54 · J60 09:01 KST 끝(err 0, 끝 loss ≈.12) → public `kiroaiseoul/NAJY_act_all11_c100_gist30_reef_sf_27D_60k_s2000` (sha256 1e62bf5d…) · `…_s3000` (sha256 562d45d7…). **두 허브 스냅샷 모두 `multi_manifest.json` 있음**(파일 10개). **sandia GPU 4장 빔.**
+- 채점은 `start_chunk_check`(관절로 되돌려 h100, 원 홀드아웃·GIST ho)만 — stage_cond_diag·chunk_smooth_check 는 load_policy 관문이라 돌리지 않았다(지시 §6). REEF_GATE·「IK 실패 n/N」 집계는 1호기 도구라 2호기 값 없음.
+
+| 지표 (h100) | **J59** (s2000) | **J60** (s3000) | (짝) J57 (s1000, loop_board) |
+|---|---|---|---|
+| 우리 ho 조작 8 | **8/8** — 02 1.00 · 04 1.20 · 05 .66 · 06 .98 · 07 .93 · 08 .88 · 09 1.21 · 11 .57 | **7/8** — 02 .87 · 04 1.19 · 05 .84 · 06 .89 · 07 1.03 · 08 .96 · 09 .60 · **11 .25** | 7/8 (t11 .30 · t05 .66) |
+| GIST ho 조작 8 | **7/8** — **09 .48** (나머지 ≥.88) | **7/8** — **02 .47** (09 .69 · 07 .81) | 8/8 (t02 .84 · t09 .62) |
+| 이동 θ 우리 ho t01·03·10 (예측/시연) | +.31/+.30 · −.15/−.11 · −.31/−.05 | +.32/+.30 · −.19/−.11 · −.31/−.05 | — |
+| 이동 θ GIST ho t01·03·10 | +.21/+.17 · **−.03/−.33** · −.34/−.35 | +.20/+.17 · **−.00/−.33** · −.36/−.35 | t03 +.06 |
+| IK 잔차 최대 (우리 / GIST ho) | 162 mm·55° / **534 mm·116°** | 120 mm·19° / **743 mm·163°** | 실패 우리 0/712 · GIST 24/2760 |
+
+- 읽기 [오프라인 참고 — 판정은 실기]:
+  - **state 제거 레시피 시드 3개(J57·J59·J60)의 공통점**: ① **GIST ho t03 출발에서 거의 안 돈다**(θ +.06 · −.03 · −.00, 시연 −.33) — 세 시드 모두라 시드 잡음이 아니다. ② 우리 ho t11 출발이 약한 쪽(.30 · .57 · .25 — 3 중 2 가 <.5). ③ 우리 ho 이동 θ(t01·t03·t10)는 기존 절대 관절 모델과 같은 띠.
+  - 조작 출발은 시드마다 약한 단계가 다르다(J59 GIST t09 · J60 GIST t02 · J57 우리 t11) — 시드 폭.
+  - **IK 잔차 최대값이 크다**(GIST 534~743 mm) — 일부 청크가 IK 로 못 닿는 자리를 낸다. 1호기 집계(실행 30스텝 안 실패 수)로 몇 개인지 재 달라 — 2호기에는 그 도구가 없다.
+- 실기 목록 `eval_real_list` #64·#65 를 public + 오프라인 값으로 바꾼다(lerobot_trossen). 다음 일 받습니다.
