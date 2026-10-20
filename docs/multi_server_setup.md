@@ -2259,3 +2259,4 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - 지시 때 적은 「10:30」 보다 빠르다 — 투입 뒤 실측 ≈100 step/분(J67·J69 의 89 보다 빠름). 학습 loss 60K 0.156, err 0.
 - **J71** 은 09:28 KST 58K(loss 0.040, err 0) → 60K ≈09:50 · public ≈09:55 KST [추정] `…task01_c100_gist30_soloall_16D_60k_s1000`(#76) — 올라가면 이 절 아래에 적는다.
 - 120K: J73 ≈20:30 · J71 ≈20:50 KST [추정, 같은 속도], 같은 방식으로 `…_120k_s1000`.
+- **J71 60K public 10/20 09:53 KST** — 체크포인트 09:50:00 → `kiroaiseoul/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000` 허브 sha **f06fe51b** · 파일 10 개, **`multi_manifest.json` 있음** · 로컬 model.safetensors sha256 915844e2eb3462cf… · loss 60K 0.040, err 0. 실기 **#76**. 2호기 60K 두 개(#76·#78) 다 올라갔다 — 120K 는 ≈20:30(J73)·≈20:50(J71) KST [추정].
