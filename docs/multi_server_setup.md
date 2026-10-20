@@ -2253,3 +2253,9 @@ sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 
 - **역검증 OK**: 51,617,680 둘 다 · 16 x 2 = 32 · 가중 `task01_move_to_tube_rack=1, task1-move-to-tube-rack=0.43` / `task02_pickup_tubes=1, task2-pick-two-tubes-from-rack=0.43` · `[task_onehot=` 0 · base_state=zero 2 · rel_eef J71 0 · **J73 1** · env/state_free/state_dropout 0 · fallback 0 · **`lr_schedule active` 0** · err 0 · step 200 loss 4.42 / 4.59 · lr 3.0e-05.
 - **끝 시각 — 「투입 + 10 h」 보다 늦다**: 같은 2호기에서 J67·J69 실측 4K / 45 분(≈89 step/분, 0.67 s/step) → **60K ≈10/20 10:30 KST · 120K ≈10/20 21:45 KST** [추정, 실측 속도]. 10/20 오전 실기 첫 목록(#76·#78)이면 10:30 전에는 허브에 없다.
 - 60K 체크포인트가 생기면 자동 public(`~/NAJY/runs/soloall_pipeline.sh`, 2분 대기 뒤 `hub_upload_ckpt.py … --public` → 허브 `multi_manifest.json` 확인): `kiroaiseoul/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000` · `…_task02_c100_gist30_soloall_reef_16D_60k_s1000`, 120K 도 같은 방식으로 `…_120k_s1000`. 채점 없음(홀드아웃 없음).
+
+### 2호기(sandia) J73 60K public (2026-10-20 09:21 KST) — `kiroaiseoul/NAJY_act_task02_c100_gist30_soloall_reef_16D_60k_s1000` · J71 60K ≈09:55 KST
+- **J73** 60K 체크포인트 09:18:40 KST → 자동 업로드 09:21 KST **public** · 허브 sha **068842c7** · 파일 10 개, **`multi_manifest.json` 있음** · `joint_action_stats.json` 없음(J58·J69 와 같음, 로봇 어댑터는 안 읽는다). 로컬 model.safetensors sha256 d386464a811ac8cf…. 실기 **#78**.
+- 지시 때 적은 「10:30」 보다 빠르다 — 투입 뒤 실측 ≈100 step/분(J67·J69 의 89 보다 빠름). 학습 loss 60K 0.156, err 0.
+- **J71** 은 09:28 KST 58K(loss 0.040, err 0) → 60K ≈09:50 · public ≈09:55 KST [추정] `…task01_c100_gist30_soloall_16D_60k_s1000`(#76) — 올라가면 이 절 아래에 적는다.
+- 120K: J73 ≈20:30 · J71 ≈20:50 KST [추정, 같은 속도], 같은 방식으로 `…_120k_s1000`.
