@@ -1,0 +1,223 @@
+"""정책 구간 도착 판정 — lerobot-record 안에서 정책이 베이스를 모는 동안 「도착」을 정해 에피소드를 끝낸다.
+
+개방루프 정책(ACT)은 도착 개념이 없다: PC1 10/20 #76 9 회는 스스로 멈춘 회차 0, 도착 뒤에도 새 청크가
++9~29° 를 더 돌았다(lerobot_trossen docs/eval_najy_results_1020.md §4). 그래서 보정 층의 첫 단계가 「언제 정책을 끊나」다.
+
+ARRIVE_GATE (빈 값 = 끔, 설치 안 함)
+  time  정책 구간 ARRIVE_TIME_S 초에 끝 — 정책 단독 기준선. 끝나는 시점만 회차마다 같게 한다
+  odom  베이스 실측 속도(get_vel, mobileai._latest_base_velocity) 적분이 목표의 ARRIVE_FRAC 에 닿으면 끝:
+        θ·sign ≥ FRAC·|ARRIVE_TARGET_DEG| 이고 x·sign ≥ FRAC·|ARRIVE_TARGET_M| (목표는 같은 날 재생 도착값을 준다)
+  cam   cam_high RGB 를 ARRIVE_REF(arrive.py teach 폴더, depth 있음) 와 PnP 로 비교해
+        |yaw| ≤ ARRIVE_TOL_DEG 이고 수평 거리 ≤ ARRIVE_TOL_M 이면 끝 — 「보정이 잡을 수 있는 범위에 들어옴」
+모든 모드에 ARRIVE_TIME_S(기본 30) 가 상한으로 걸린다(이유 timeout).
+도착하면 그 틱부터 베이스 명령을 0 으로 잠그고(팔은 그대로) events["exit_early"] 로 에피소드를 끝낸다.
+ARRIVE_LOG=<csv> 틱마다 시각·실측 적분·카메라 잔차·판정을 쓴다.
+"""
+
+import csv
+import logging
+import math
+import os
+import sys
+import threading
+import time
+from pathlib import Path
+
+import numpy as np
+
+logger = logging.getLogger("arrival_gate")
+MODES = ("", "time", "odom", "cam")
+
+
+def _f(env, k, default=None):
+    v = env.get(k, "")
+    if v == "":
+        if default is None:
+            raise ValueError(f"{k} 가 필요하다 (ARRIVE_GATE={env.get('ARRIVE_GATE')})")
+        return default
+    return float(v)
+
+
+class CamEstimator:
+    """기준(teach: gray + depth + K) 대비 현재 RGB 의 자세 — depth 는 기준 쪽에만 있으면 된다."""
+
+    def __init__(self, ref_dir: Path, min_inliers: int = 30):
+        import json
+
+        import cv2
+
+        from depth_yaw import pose_vs_ref
+        self._pose_vs_ref, self._cv2 = pose_vs_ref, cv2
+        self.ref_g = cv2.imread(str(ref_dir / "ref_gray.png"), cv2.IMREAD_GRAYSCALE)
+        if self.ref_g is None:
+            raise FileNotFoundError(f"기준이 없다: {ref_dir} — arrive.py teach 먼저")
+        self.ref_d = np.load(ref_dir / "ref_depth_m.npy")
+        meta = json.loads((ref_dir / "meta.json").read_text())
+        self.K, self.pc = tuple(meta["K"]), meta["pc"]
+        from base_drive import DEPTH_SCALE
+        self.scale = DEPTH_SCALE.get(self.pc, 1.0)
+        self.min_inliers = min_inliers
+
+    def __call__(self, rgb: np.ndarray) -> dict:
+        g = self._cv2.cvtColor(rgb, self._cv2.COLOR_RGB2GRAY)
+        if g.shape != self.ref_g.shape:
+            return {"ok": False, "why": f"해상도 {g.shape} ≠ 기준 {self.ref_g.shape}"}
+        # pose_vs_ref(2D 기준, 3D 현재) 를 뒤집어 쓴다: 2D = 지금 영상, 3D = 기준. 돌려주는 값은 「지금 카메라」 의 기준 대비 자세
+        r = self._pose_vs_ref(g, self.ref_g, self.ref_d, self.K)
+        if r["yaw_deg"] is None or r["inliers"] < self.min_inliers:
+            return {"ok": False, "inliers": r["inliers"]}
+        return {"ok": True, "yaw_deg": r["yaw_deg"], "fwd_m": r["fwd_m"] * self.scale,
+                "left_m": r["left_m"] * self.scale, "inliers": r["inliers"]}
+
+
+class Gate:
+    def __init__(self, env=os.environ, estimator=None):
+        self.mode = env.get("ARRIVE_GATE", "").strip()
+        if self.mode not in MODES:
+            raise ValueError(f"ARRIVE_GATE 는 {MODES[1:]} 또는 빈 값")
+        self.time_s = _f(env, "ARRIVE_TIME_S", 30.0)
+        if self.mode == "odom":
+            self.target_deg, self.target_m = _f(env, "ARRIVE_TARGET_DEG"), _f(env, "ARRIVE_TARGET_M")
+            self.frac = _f(env, "ARRIVE_FRAC", 0.9)
+        if self.mode == "cam":
+            self.tol_deg, self.tol_m = _f(env, "ARRIVE_TOL_DEG", 10.0), _f(env, "ARRIVE_TOL_M", 0.2)
+            self.period = _f(env, "ARRIVE_CAM_PERIOD_S", 0.5)
+            self.estimator = estimator or CamEstimator(Path(env["ARRIVE_REF"]))
+        self.log_path = env.get("ARRIVE_LOG", "")
+        self.events = self.csv = None  # record_loop 래퍼가 에피소드마다 채운다
+        self._lock = threading.Lock()
+        self.active = False
+        self.reset()
+
+    def reset(self):
+        with self._lock:
+            self.t0 = self.t_last = None
+            self.th_deg = self.x_m = 0.0
+            self.fired = None  # (이유, 정책 구간 시각 s)
+            self.cam = None    # 마지막 카메라 판정 (dict, 측정한 프레임의 정책 구간 시각)
+            self.frame = None  # (정책 구간 시각, RGB) — 워커가 가져간다
+
+    def tick(self, now: float, meas_x: float, meas_th: float) -> bool:
+        """send_action 마다 한 번 (정책 구간만). meas_* = 이 틱 시작에 읽은 실측 속도 (m/s, rad/s). True = 베이스 잠금."""
+        with self._lock:
+            if self.t0 is None:
+                self.t0 = self.t_last = now
+            dt = now - self.t_last
+            self.t_last = now
+            self.th_deg += math.degrees(meas_th) * dt
+            self.x_m += meas_x * dt
+            t = now - self.t0
+            if self.fired is None:
+                why = None
+                if t >= self.time_s:
+                    why = "time" if self.mode == "time" else "timeout"
+                elif self.mode == "odom":
+                    sd, sm = math.copysign(1, self.target_deg), math.copysign(1, self.target_m)
+                    if self.th_deg * sd >= self.frac * abs(self.target_deg) and self.x_m * sm >= self.frac * abs(self.target_m):
+                        why = "odom"
+                elif self.mode == "cam" and self.cam is not None and self.cam[0].get("ok"):
+                    c = self.cam[0]
+                    if abs(c["yaw_deg"]) <= self.tol_deg and math.hypot(c["fwd_m"], c["left_m"]) <= self.tol_m:
+                        why = "cam"
+                if why:
+                    self.fired = (why, t)
+                    logger.info(f"[arrive] 도착 판정 {why} · t={t:.2f}s · 실측 θ {self.th_deg:+.1f}° x {self.x_m:+.3f} m · cam {self.cam}")
+            return self.fired is not None
+
+    def row(self) -> list:
+        c = self.cam[0] if self.cam else {}
+        return [round(self.t_last - self.t0, 3), round(self.th_deg, 3), round(self.x_m, 4),
+                c.get("yaw_deg"), c.get("fwd_m"), c.get("left_m"), c.get("inliers"),
+                None if not self.cam else round(self.cam[1], 3), self.fired[0] if self.fired else ""]
+
+    def offer_frame(self, now: float, rgb):
+        if self.mode == "cam" and self.active and self.t0 is not None:
+            with self._lock:
+                self.frame = (now - self.t0, rgb)
+
+    def cam_worker(self, stop: threading.Event):
+        while not stop.wait(self.period):
+            with self._lock:
+                fr, self.frame = self.frame, None
+            if fr is None or self.fired is not None:
+                continue
+            try:
+                res = self.estimator(fr[1])
+            except Exception as e:  # 판정 실패가 정책 루프를 죽이지 않게 — 시간 상한이 남는다
+                res = {"ok": False, "why": repr(e)}
+            with self._lock:
+                self.cam = (res, fr[0])
+
+
+CSV_HEADER = ["t_s", "meas_theta_deg", "meas_x_m", "cam_yaw_deg", "cam_fwd_m", "cam_left_m", "cam_inliers", "cam_frame_t_s", "fired"]
+
+
+def wrap_record_loop(original, gate: Gate):
+    """정책이 있는 record_loop 호출(에피소드) 동안만 판정을 켜고, 도착하면 그 호출의 events 로 끝낸다."""
+
+    def record_loop(*args, **kwargs):
+        if kwargs.get("policy") is None:
+            return original(*args, **kwargs)
+        gate.reset()
+        gate.events = kwargs.get("events", args[1] if len(args) > 1 else None)
+        gate.active = True
+        stop = threading.Event()
+        worker = threading.Thread(target=gate.cam_worker, args=(stop,), daemon=True) if gate.mode == "cam" else None
+        f = open(gate.log_path, "a", newline="") if gate.log_path else None
+        gate.csv = csv.writer(f) if f else None
+        if f and f.tell() == 0:
+            gate.csv.writerow(CSV_HEADER)
+        if worker:
+            worker.start()
+        try:
+            return original(*args, **kwargs)
+        finally:
+            gate.active = False
+            stop.set()
+            if f:
+                f.close()
+            gate.csv = None
+            logger.info(f"[arrive] 정책 구간 끝 · 판정 {gate.fired or '없음'} · 실측 θ {gate.th_deg:+.1f}° x {gate.x_m:+.3f} m")
+
+    return record_loop
+
+
+def wrap_get_observation(original, gate: Gate):
+    def get_observation(self):
+        obs = original(self)
+        if gate.active and "cam_high" in obs:
+            gate.offer_frame(time.perf_counter(), obs["cam_high"])
+        return obs
+
+    return get_observation
+
+
+def wrap_send_action(original, gate: Gate, latest_vel: dict):
+    def send_action(self, action):
+        if gate.active:
+            if gate.tick(time.perf_counter(), latest_vel["x.vel"], latest_vel["theta.vel"]):
+                action = {**action, "x.vel": 0.0, "theta.vel": 0.0}
+                if gate.events is not None:
+                    gate.events["exit_early"] = True
+            if gate.csv:
+                gate.csv.writerow(gate.row())
+        return original(self, action)
+
+    return send_action
+
+
+def install(env=os.environ) -> Gate | None:
+    """lerobot_robot_trossen 을 먼저 import 한 뒤 부른다 (그쪽 record_loop 패치 위에 감싼다)."""
+    gate = Gate(env)
+    if not gate.mode:
+        print("[arrive] ARRIVE_GATE 비어 있음 — 판정 없이 lerobot-record 그대로", file=sys.stderr)
+        return None
+    from lerobot.scripts import lerobot_record
+    from lerobot_robot_trossen import mobileai
+    lerobot_record.record_loop = wrap_record_loop(lerobot_record.record_loop, gate)
+    mobileai.MobileAIRobot.get_observation = wrap_get_observation(mobileai.MobileAIRobot.get_observation, gate)
+    mobileai.MobileAIRobot.send_action = wrap_send_action(mobileai.MobileAIRobot.send_action, gate, mobileai._latest_base_velocity)
+    print(f"[arrive] 판정 설치: {gate.mode} · 상한 {gate.time_s}s"
+          + (f" · 목표 {gate.target_deg}° {gate.target_m} m × {gate.frac}" if gate.mode == "odom" else "")
+          + (f" · 허용 {gate.tol_deg}° {gate.tol_m} m · {gate.period}s 마다" if gate.mode == "cam" else ""), file=sys.stderr)
+    return gate

@@ -11,13 +11,15 @@ ACT 같은 모방학습 정책은 베이스에 속도만 내고(개방루프), �
 
 | 파일 | 하는 일 |
 |---|---|
+| `scripts/run_policy.sh` | 정책 실행 — lerobot_trossen `eval_najy.sh` 복사본 + 도착 판정. `ARRIVE_GATE=time\|odom\|cam` |
+| `scripts/record_arrive.py` · `scripts/arrival_gate.py` | lerobot-record 를 감싸 정책 구간에서 도착을 판정 → 베이스 0 잠금·에피소드 종료 |
 | `scripts/arrive.py` | **보정 층** — `teach`(목표 자세 기준 프레임 저장) · `measure`(잔차만) · `correct`(회전 → 재측정 → 직진 → 재측정) |
 | `scripts/depth_yaw.py` | RGB-D VO `motion()` — ORB + depth + RANSAC Kabsch, 바닥 평면 기준 yaw·앞·옆 |
 | `scripts/base_turn.py` | `CameraTurner` — 바퀴 회전량으로 정지(odom-stop) + 정지 VO 보정, 작은 각은 물러났다 다가감 |
 | `scripts/base_drive.py` | `CameraDriver` — 직진 + 약한 방향 유지 + 도착 뒤 방향 되돌림 |
 | `scripts/marker_yaw.py` | ArUco 마커 PnP — **평가용 독립 측정** (보정에는 안 씀) |
 | `scripts/measure_base.py` · `depth_approach.py` · `depth_probe.py` | 베이스 연결·생존 확인, 카메라 열기·캡처, 카메라 시리얼 |
-| `tests/test_residual.py` | 잔차 부호·배관 검산 (10/28 실기 프레임, 오프라인) |
+| `tests/test_residual.py` · `tests/test_gate.py` | 잔차 부호·배관, 판정(합성 틱·래퍼 배선·카메라 판정) 검산 — 오프라인 |
 
 **출처**: `scripts/` 의 `arrive.py` 외 7개는 `~/NAJY/lerobot_trossen/scripts/` (브랜치 `feat/pc2-replay-test`, HEAD `338695c` + 미커밋 작업)
 에서 2026-10-29 그대로 복사했다. 측정 기록은 그 레포의 `docs/HANDOFF_pc2_1028.md`.
@@ -43,8 +45,15 @@ export TROSSEN_PC=pc1            # 또는 pc2 — 카메라 시리얼·depth 배
 0. **하루 시작**: 베이스 상태 확인 — `./run.sh scripts/base_turn.py --deg ±10 --stop-by odom --creep 8 --min-move 6` 3~4 회를 마커와 대조(10/28 14:45 수준 ≤0.6° 재현되는지).
 1. **기준 자세 1 회**: 로봇을 task01 목표 자세(랙 앞)에 세우고 `./run.sh scripts/arrive.py teach --name t01`. 평가용 마커를 그 자리 cam_high 시야 바닥에 눕혀 둔다.
 2. **출발 자리**: 바닥 표시에 맞춘다.
-3. **정책 실행** (lerobot_trossen 에서, 정지 트리거는 회차마다 같게 — 고정 시간 ESC):
-   `cd ~/NAJY/lerobot_trossen && scripts/eval_najy.sh kiroaiseoul/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000 1 100 1`
+3. **정책 실행 + 도착 판정** (같은 출발 자리에서 조건을 번갈아):
+   ```bash
+   R=kiroaiseoul/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000
+   ARRIVE_GATE=time ARRIVE_TIME_S=12 scripts/run_policy.sh $R 1 100 1                               # 정책 단독 (고정 시간)
+   ARRIVE_GATE=odom ARRIVE_TARGET_DEG=<재생 도착°> ARRIVE_TARGET_M=<재생 도착 m> scripts/run_policy.sh $R 1 100 1   # ② 실측 적분
+   ARRIVE_GATE=cam ARRIVE_REF=outputs/refs/t01 scripts/run_policy.sh $R 1 100 1                     # ③ 카메라
+   ```
+   처음엔 `DRY_RUN=1` 로 명령만 본다. 로그 `~/eval_logs/<회차>.log` 에 `[arrive] 판정 설치`·`[arrive] 도착 판정 …` 줄, 틱 기록은 `<회차>.arrive.csv`.
+   도착하면 베이스 명령이 0 으로 잠기고 에피소드가 끝난다(팔은 정책 그대로). `ARRIVE_TIME_S`(기본 30)는 모든 모드의 상한.
 4. **보정 전 = 정책 단독**: `./run.sh scripts/arrive.py measure --name t01`
 5. **보정**: `./run.sh scripts/arrive.py correct --name t01` (처음은 `--dry-run` 으로 계획만)
 6. 기록: `outputs/arrive/<시각>_*/report.json` — `log[0]` 이 보정 전, 마지막이 보정 후. `marker_deg` 가 독립 측정.
@@ -53,6 +62,7 @@ export TROSSEN_PC=pc1            # 또는 pc2 — 카메라 시리얼·depth 배
 
 ## 알려진 한계
 
+- 카메라 판정(③)은 0.5 s 마다 별도 스레드에서 ORB+PnP 를 돈다 — 정책 루프 Hz 가 떨어지는지 로그로 본다. 판정은 최대 한 주기 늦다(10°/s 면 ≈5°).
 - 옆(left) 오차는 기록만 하고 닫지 않는다 (차동구동은 돌고-가고-돌기가 필요).
 - 잔차 측정은 기준 프레임과 장면이 겹쳐야 한다 — 목표 근처(±45°·수십 cm)에서만 쓴다. 넘으면 멈춘다(`--max-deg`·`--max-m`).
 - 한 번 직진 상한 0.2 m (10/28 사용자 지정). 넘는 잔차는 정책 실패로 보고 멈춘다.
