@@ -7,6 +7,8 @@
 
 잔차 = depth_yaw.motion(현재, 기준): 현재 → 기준으로 가려면 돌 yaw(+ 왼쪽)·앞·옆 이동 (바닥 평면 기준).
 역방향 motion(기준, 현재) 의 yaw 와 합이 --max-yaw-mismatch 를 넘으면 측정 실패로 본다.
+--by rack: 특징점 대신 랙 자체를 depth 로 찾아(rack_pose.py) 기준 대비 랙 자세 차로 잰다 — 흰 책상 장면에서 ORB 인라이어가 모자랄 때.
+측정마다 두 방식을 다 기록한다(report.json 의 alt). 동작은 --by 쪽으로만 한다.
 카메라는 회전 중심에서 떨어져 있어 돌면 카메라 위치도 움직인다 → 동작 하나마다 다시 재고, 회전을 먼저 한다.
 회전 = CameraTurner(바퀴 회전량으로 정지 + 정지 VO 보정, 10/28 PC2), 직진 = CameraDriver(같은 회전기 공유).
 
@@ -14,6 +16,7 @@
   ./run.sh scripts/arrive.py measure --name t01               # 정책이 멈춘 뒤 (보정 전)
   ./run.sh scripts/arrive.py correct --name t01 --dry-run     # 베이스 가짜 — 첫 계획만 출력
   ./run.sh scripts/arrive.py correct --name t01               # 🚨 동작마다 Enter 확인
+  ./run.sh scripts/arrive.py correct --name t01 --by rack     # 🚨 랙 기준으로
 
 정책 eval 이 끝나 로봇·카메라를 놓은 뒤에 실행한다 — 같은 cam_high·베이스 시리얼을 동시에 열지 않는다.
 """
@@ -32,6 +35,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from base_drive import DEPTH_SCALE, DEPTH_SCALE_FIX  # noqa: E402  (TROSSEN_PC 로 고른다)
 from depth_yaw import motion  # noqa: E402
+from rack_pose import rack_pose, rack_residual  # noqa: E402
 
 
 def residual(g, d, ref_g, ref_d, K, min_inliers=30, max_mismatch=1.0) -> dict:
@@ -71,6 +75,7 @@ def main():
     ap.add_argument("--max-iters", type=int, default=5)
     ap.add_argument("--min-inliers", type=int, default=30)
     ap.add_argument("--max-yaw-mismatch", type=float, default=1.0, help="정·역방향 yaw 차 상한 °")
+    ap.add_argument("--by", choices=["orb", "rack"], default="orb", help="동작에 쓸 잔차 — orb(장면 특징점) · rack(랙 depth)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--yes", action="store_true")
     args = ap.parse_args()
@@ -118,21 +123,35 @@ def main():
     if meta["pc"] != args.pc:
         raise SystemExit(f"기준은 {meta['pc']} 에서 찍었다 — 이 PC({args.pc})에서 teach 를 다시 한다")
     up = np.array(meta["up"])
+    rack_ref = rack_pose(ref_g, ref_d, K)
+    if args.by == "rack" and not rack_ref["ok"]:
+        raise SystemExit(f"기준 프레임에서 랙을 못 찾았다: {rack_ref.get('why')}")
     out.mkdir(parents=True, exist_ok=True)
     log = []
 
     def measure(tag):
         g, d = frame()
-        r = residual(g, d, ref_g, ref_d, K, args.min_inliers, args.max_yaw_mismatch)
+        ro = residual(g, d, ref_g, ref_d, K, args.min_inliers, args.max_yaw_mismatch)
+        rr = rack_residual(rack_pose(g, d, K, rack_ref.get("up")), rack_ref)  # 바닥 법선은 기준 것 — 프레임마다 다시 맞추면 yaw 가 흔들린다
+        if rr["ok"]:
+            rr["fwd_m"] *= DEPTH_SCALE_FIX
+            rr["left_m"] *= DEPTH_SCALE_FIX
+        if ro["ok"]:
+            print(f"  [{tag}] orb  yaw {ro['yaw_deg']:+.2f}° (역 {ro['yaw_rev_deg']:+.2f}) · 앞 {ro['fwd_m']:+.3f} m · "
+                  f"옆 {ro['left_m']:+.3f} m · 인라이어 {ro['inliers']}/{ro['inliers_rev']}")
+        else:
+            print(f"  [{tag}] orb  측정 실패 — 인라이어 {ro['inliers']}/{ro['inliers_rev']}, yaw {ro.get('yaw_deg')} / 역 {ro.get('yaw_rev_deg')}")
+        if rr["ok"]:
+            print(f"  [{tag}] rack yaw {rr['yaw_deg']:+.2f}° · 앞 {rr['fwd_m']:+.3f} m · 옆 {rr['left_m']:+.3f} m · 윗면 {rr['n']}/{rr['n_ref']} 점")
+        else:
+            print(f"  [{tag}] rack 측정 실패 — {rr.get('why')}")
+        r, alt = (ro, rr) if args.by == "orb" else (rr, ro)
+        r["alt"] = alt
         r["marker_deg"] = marker_residual(g, d, meta["marker"], up, Kc)
         r["tag"] = tag
+        print(f"  [{tag}] → {args.by} 로 판단 · 마커 {r['marker_deg'] or '없음'}")
         cv2.imwrite(str(out / f"{len(log):02d}_{tag}.png"), g)
         log.append(r)
-        if r["ok"]:
-            print(f"  [{tag}] 잔차 yaw {r['yaw_deg']:+.2f}° (역 {r['yaw_rev_deg']:+.2f}) · 앞 {r['fwd_m']:+.3f} m · "
-                  f"옆 {r['left_m']:+.3f} m · 인라이어 {r['inliers']}/{r['inliers_rev']} · 마커 {r['marker_deg'] or '없음'}")
-        else:
-            print(f"  [{tag}] 측정 실패 — 인라이어 {r['inliers']}/{r['inliers_rev']}, yaw {r.get('yaw_deg')} / 역 {r.get('yaw_rev_deg')}")
         return r
 
     status = "measured"

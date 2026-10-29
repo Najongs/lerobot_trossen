@@ -8,7 +8,10 @@ ARRIVE_GATE (빈 값 = 끔, 설치 안 함)
   odom  베이스 실측 속도(get_vel, mobileai._latest_base_velocity) 적분이 시연 끝점 「언저리」에 들면 끝.
         언저리 = 평균 ± ARRIVE_BAND_SIGMA(기본 1)·표준편차, 회전·전진 따로 — ARRIVE_STATS(demo_endpoints.py --json 의 *_meas).
         출발 자리가 흔들려 시연 끝점도 퍼져 있으므로(task01 100 ep: 78.7 ± 2.3° · 1.62 ± 0.10 m 실측 환산) 한 점이 아니라 띠로 본다.
-        적분은 이동 중 한 방향으로 늘므로 「띠에 들어옴」 = 두 축 모두 아래 끝(평균 − 폭)을 넘음. 판정 때 띠 안인지 지나쳤는지 기록한다.
+        적분은 이동 중 한 방향으로 늘므로 「띠에 들어옴」 = 아래 끝(평균 − 폭)을 넘음. 축마다 따로: 들어온 축은 그 틱부터 그 축 명령만 0(잠금),
+        나머지 축은 정책이 계속 몬다. 끝 = 모든 축이 잠금 또는 정지(평균의 STALL_MIN_FRAC 이상 간 뒤 STALL_S 동안 |속도| < STALL_VEL).
+        PC1 10/29 #76: θ 는 3 s 에 띠에 드는데 x 가 1.43 m(띠 아래)에서 멈추고 그 뒤 θ 만 117° 까지 더 돌았다 — 두 축 동시 조건으로는 못 끊는다.
+        판정 때 축마다 안·지남·정지를 기록한다.
   cam   cam_high RGB 를 ARRIVE_REF(arrive.py teach 폴더, depth 있음) 와 PnP 로 비교해
         |yaw| ≤ ARRIVE_TOL_DEG 이고 수평 거리 ≤ ARRIVE_TOL_M 이면 끝 — 「보정이 잡을 수 있는 범위에 들어옴」
 모든 모드에 ARRIVE_TIME_S(기본 30) 가 상한으로 걸린다(이유 timeout).
@@ -29,6 +32,9 @@ import numpy as np
 
 logger = logging.getLogger("arrival_gate")
 MODES = ("", "time", "odom", "cam")
+AXES = {"theta": "theta.vel", "x": "x.vel"}
+# odom 정지: 회전 중 x 가 ≈−0.02 m/s 로 0 근처라 「아직 안 감」과 구분하려고 평균의 절반 이상 간 뒤에만 센다
+STALL_S, STALL_MIN_FRAC, STALL_VEL = 1.0, 0.5, {"theta": 3.0, "x": 0.02}  # s · 평균 대비 · °/s, m/s
 
 
 def _f(env, k, default=None):
@@ -100,6 +106,8 @@ class Gate:
             self.t0 = self.t_last = None
             self.th_deg = self.x_m = 0.0
             self.fired = None  # (이유, 정책 구간 시각 s)
+            self.locked = set()  # odom: 띠에 든 축 — 그 축 명령만 0
+            self.still = {a: 0.0 for a in AXES}  # odom: 축마다 |속도| < STALL_VEL 이 이어진 시간 s
             self.cam = None    # 마지막 카메라 판정 (dict, 측정한 프레임의 정책 구간 시각)
             self.frame = None  # (정책 구간 시각, RGB) — 워커가 가져간다
 
@@ -119,9 +127,20 @@ class Gate:
                     why = "time" if self.mode == "time" else "timeout"
                 elif self.mode == "odom":
                     pos = {"theta": self.th_deg, "x": self.x_m}
+                    vel = {"theta": math.degrees(meas_th), "x": meas_x}
                     rel = {a: pos[a] * math.copysign(1, m) - abs(m) for a, (m, _) in self.band.items()}  # 평균까지 남은(−)·지난(+) 양
-                    if all(rel[a] >= -b for a, (_, b) in self.band.items()):
-                        why = "odom:" + ",".join(f"{a}{'안' if rel[a] <= self.band[a][1] else '지남'}" for a in self.band)
+                    state = {}
+                    for a, (m, b) in self.band.items():
+                        if a not in self.locked and rel[a] >= -b:
+                            self.locked.add(a)
+                            logger.info(f"[arrive] {a} 잠금 · t={t:.2f}s · 실측 θ {self.th_deg:+.1f}° x {self.x_m:+.3f} m")
+                        self.still[a] = self.still[a] + dt if abs(vel[a]) < STALL_VEL[a] else 0.0
+                        if a in self.locked:
+                            state[a] = "안" if rel[a] <= b else "지남"
+                        elif self.still[a] >= STALL_S and pos[a] * math.copysign(1, m) >= STALL_MIN_FRAC * abs(m):
+                            state[a] = "정지"
+                    if self.locked and len(state) == len(self.band):
+                        why = "odom:" + ",".join(f"{a}{state[a]}" for a in self.band)
                 elif self.mode == "cam" and self.cam is not None and self.cam[0].get("ok"):
                     c = self.cam[0]
                     if abs(c["yaw_deg"]) <= self.tol_deg and math.hypot(c["fwd_m"], c["left_m"]) <= self.tol_m:
@@ -135,7 +154,8 @@ class Gate:
         c = self.cam[0] if self.cam else {}
         return [round(self.t_last - self.t0, 3), round(self.th_deg, 3), round(self.x_m, 4),
                 c.get("yaw_deg"), c.get("fwd_m"), c.get("left_m"), c.get("inliers"),
-                None if not self.cam else round(self.cam[1], 3), self.fired[0] if self.fired else ""]
+                None if not self.cam else round(self.cam[1], 3), self.fired[0] if self.fired else "",
+                "+".join(sorted(self.locked))]
 
     def offer_frame(self, now: float, rgb):
         if self.mode == "cam" and self.active and self.t0 is not None:
@@ -156,7 +176,7 @@ class Gate:
                 self.cam = (res, fr[0])
 
 
-CSV_HEADER = ["t_s", "meas_theta_deg", "meas_x_m", "cam_yaw_deg", "cam_fwd_m", "cam_left_m", "cam_inliers", "cam_frame_t_s", "fired"]
+CSV_HEADER = ["t_s", "meas_theta_deg", "meas_x_m", "cam_yaw_deg", "cam_fwd_m", "cam_left_m", "cam_inliers", "cam_frame_t_s", "fired", "locked"]
 
 
 def wrap_record_loop(original, gate: Gate):
@@ -202,10 +222,12 @@ def wrap_get_observation(original, gate: Gate):
 def wrap_send_action(original, gate: Gate, latest_vel: dict):
     def send_action(self, action):
         if gate.active:
-            if gate.tick(time.perf_counter(), latest_vel["x.vel"], latest_vel["theta.vel"]):
-                action = {**action, "x.vel": 0.0, "theta.vel": 0.0}
-                if gate.events is not None:
-                    gate.events["exit_early"] = True
+            fired = gate.tick(time.perf_counter(), latest_vel["x.vel"], latest_vel["theta.vel"])
+            zero = AXES if fired else gate.locked
+            if zero:
+                action = {**action, **{AXES[a]: 0.0 for a in zero}}
+            if fired and gate.events is not None:
+                gate.events["exit_early"] = True
             if gate.csv:
                 gate.csv.writerow(gate.row())
         return original(self, action)
@@ -225,6 +247,6 @@ def install(env=os.environ) -> Gate | None:
     mobileai.MobileAIRobot.get_observation = wrap_get_observation(mobileai.MobileAIRobot.get_observation, gate)
     mobileai.MobileAIRobot.send_action = wrap_send_action(mobileai.MobileAIRobot.send_action, gate, mobileai._latest_base_velocity)
     print(f"[arrive] 판정 설치: {gate.mode} · 상한 {gate.time_s}s"
-          + (f" · 언저리 θ {gate.band['theta'][0]:.1f}±{gate.band['theta'][1]:.1f}° x {gate.band['x'][0]:.3f}±{gate.band['x'][1]:.3f} m" if gate.mode == "odom" else "")
+          + (f" · 언저리 θ {gate.band['theta'][0]:.1f}±{gate.band['theta'][1]:.1f}° x {gate.band['x'][0]:.3f}±{gate.band['x'][1]:.3f} m · 축별 잠금·정지 {STALL_S}s" if gate.mode == "odom" else "")
           + (f" · 허용 {gate.tol_deg}° {gate.tol_m} m · {gate.period}s 마다" if gate.mode == "cam" else ""), file=sys.stderr)
     return gate

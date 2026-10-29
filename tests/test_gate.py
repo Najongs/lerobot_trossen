@@ -1,4 +1,4 @@
-"""arrival_gate 검산 — 합성 틱(time·odom), 래퍼 배선(베이스 0 잠금·exit_early), 카메라 판정(10/28 PC2 실기 프레임).
+"""arrival_gate 검산 — 합성 틱(time·odom·odom 축별 잠금·정지), 래퍼 배선(베이스 0 잠금·exit_early), 카메라 판정(10/28 PC2 실기 프레임).
 
   ./run.sh tests/test_gate.py
 """
@@ -17,12 +17,21 @@ from depth_yaw import K_PC2_HIGH  # noqa: E402
 
 
 def ticks(gate, n, dt, x, th):
-    """n 틱을 일정 속도(m/s, rad/s)로. 처음 도착한 틱 번호(없으면 None)."""
+    """n 틱을 일정 속도(m/s, rad/s)로 — 잠긴 축은 0 (베이스가 명령대로 선다고 본다). 처음 도착한 틱 번호(없으면 None)."""
     hit = None
     for i in range(n):
-        if gate.tick(i * dt, x, th) and hit is None:
+        vx = 0.0 if "x" in gate.locked else (x(i * dt) if callable(x) else x)
+        vt = 0.0 if "theta" in gate.locked else (th(i * dt) if callable(th) else th)
+        if gate.tick(i * dt, vx, vt) and hit is None:
             hit = i
     return hit
+
+
+def stats_env(**kw):
+    st = {"stats": {"theta_deg_meas": {"mean": 80.0, "std": 2.0}, "x_m_meas": {"mean": 1.6, "std": 0.1}}}
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(st, f)
+    return {"ARRIVE_GATE": "odom", "ARRIVE_STATS": f.name, **kw}
 
 
 def test_time():
@@ -31,22 +40,33 @@ def test_time():
 
 
 def test_odom():
-    import tempfile
-    st = {"stats": {"theta_deg_meas": {"mean": 80.0, "std": 2.0}, "x_m_meas": {"mean": 1.6, "std": 0.1}}}
-    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
-        json.dump(st, f)
-    env = {"ARRIVE_GATE": "odom", "ARRIVE_STATS": f.name}
-    # 10°/s·0.2 m/s: θ 띠 아래 끝 78° 는 7.8 s, x 1.5 m 는 7.5 s → 7.8 s 에 판정, x 는 띠 안(1.56)
+    env = stats_env()
+    # 10°/s·0.2 m/s: x 1.5 m 는 7.5 s 에 잠기고(멈춤), θ 78° 는 7.8 s → 7.8 s 에 판정. x 는 잠긴 1.5 m(띠 안)
     g = ag.Gate(env)
     hit = ticks(g, 400, 0.05, 0.2, np.radians(10.0))
     assert hit is not None and abs(hit * 0.05 - 7.8) < 0.06 and g.fired[0] == "odom:theta안,x안", (hit, g.fired)
-    # 회전이 먼저 띠를 지나쳐도(20°/s) x 가 들어오는 7.5 s 에 판정 — θ 는 「지남」 으로 기록
+    # 20°/s: θ 는 3.9 s 에 잠겨 78° 언저리에 선다 — 잠금 전이면 7.5 s 에 150° 였다
     g = ag.Gate(env)
     hit = ticks(g, 400, 0.05, 0.2, np.radians(20.0))
-    assert abs(hit * 0.05 - 7.5) < 0.06 and g.fired[0] == "odom:theta지남,x안", (hit, g.fired)
+    assert abs(hit * 0.05 - 7.5) < 0.06 and g.fired[0] == "odom:theta안,x안" and g.th_deg < 80, (hit, g.fired, g.th_deg)
     # 반대로 돌면 판정 안 나고 상한
     g = ag.Gate({**env, "ARRIVE_TIME_S": "5"})
     assert ticks(g, 200, 0.05, 0.2, np.radians(-10.0)) == 100 and g.fired[0] == "timeout"
+
+
+def test_odom_stall():
+    """10/29 PC1 회차 모양: 제자리 회전(그동안 x ≈ −0.02 m/s) → 직진하다 1.42 m(띠 아래)에서 멈춤 → 정책이 다시 회전."""
+    g = ag.Gate(stats_env())
+    th = lambda t: np.radians(30.0) if t < 2.7 else np.radians(15.0)  # 잠금 뒤에도 회전 명령은 계속 나온다
+    x = lambda t: -0.02 if t < 2.7 else (0.3 if t < 7.4 else 0.0)  # 7.4 s 에 멈춤: −0.054 + 0.3·4.7 ≈ 1.36 m
+    hit = ticks(g, 400, 0.05, x, th)
+    # θ 는 78° 에 잠겨도(≈2.6 s) 에피소드는 안 끝나고, x 가 멈추고 1 s 뒤(≈8.4 s) 끝 — x 는 「정지」
+    assert hit is not None and abs(hit * 0.05 - 8.45) < 0.11 and g.fired[0] == "odom:theta안,x정지", (hit, g.fired)
+    assert 78 <= g.th_deg < 80 and abs(g.x_m - 1.356) < 0.02, (g.th_deg, g.x_m)
+    # 평균의 절반도 못 가고 멈추면 「정지」 로 안 본다 → 상한
+    g = ag.Gate(stats_env(ARRIVE_TIME_S="10"))
+    hit = ticks(g, 400, 0.05, lambda t: 0.3 if 2.7 <= t < 4.0 else 0.0, np.radians(30.0))
+    assert hit == 200 and g.fired[0] == "timeout", (hit, g.fired)
 
 
 def test_wiring():
@@ -80,6 +100,12 @@ def test_wiring():
         ag.time.perf_counter = orig
     assert [a["x.vel"] for a in sent] == [0.3, 0.3, 0.0, 0.0, 0.0], [a["x.vel"] for a in sent]  # t=0.1 틱부터 잠금
     assert all(a["left_joint_0.pos"] == 1.0 for a in sent) and events["exit_early"]  # 팔 그대로, 에피소드 끝
+    # odom 축별 잠금: θ 만 띠에 들면 θ 명령만 0, x 는 정책 그대로, 에피소드는 계속
+    g = ag.Gate(stats_env())
+    g.active, g.events = True, {"exit_early": False}
+    g.locked.add("theta")
+    out = ag.wrap_send_action(Robot.send_action, g, {"x.vel": 0.1, "theta.vel": 0.0})(Robot(), {"x.vel": 0.3, "theta.vel": 0.4})
+    assert out == {"x.vel": 0.3, "theta.vel": 0.0} and not g.events["exit_early"], out
 
 
 def test_cam():
@@ -104,6 +130,6 @@ def test_cam():
 
 
 if __name__ == "__main__":
-    for t in (test_time, test_odom, test_wiring, test_cam):
+    for t in (test_time, test_odom, test_odom_stall, test_wiring, test_cam):
         t()
         print(f"{t.__name__} 통과")

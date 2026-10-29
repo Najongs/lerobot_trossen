@@ -14,13 +14,14 @@ ACT 같은 모방학습 정책은 베이스에 속도만 내고(개방루프), �
 | `scripts/run_policy.sh` | 정책 실행 — lerobot_trossen `eval_najy.sh` 복사본 + 도착 판정. `ARRIVE_GATE=time\|odom\|cam` |
 | `scripts/record_arrive.py` · `scripts/arrival_gate.py` | lerobot-record 를 감싸 정책 구간에서 도착을 판정 → 베이스 0 잠금·에피소드 종료 |
 | `scripts/arrive.py` | **보정 층** — `teach`(목표 자세 기준 프레임 저장) · `measure`(잔차만) · `correct`(회전 → 재측정 → 직진 → 재측정) |
+| `scripts/rack_pose.py` | **랙 기준 잔차** — 책상 위 검은 덩어리 = 랙, 위치 = 윗면 중심(depth), 방향 = 영상 아래 모서리를 책상 평면에 투영. `arrive.py --by rack` |
 | `scripts/depth_yaw.py` | RGB-D VO `motion()` — ORB + depth + RANSAC Kabsch, 바닥 평면 기준 yaw·앞·옆 |
 | `scripts/base_turn.py` | `CameraTurner` — 바퀴 회전량으로 정지(odom-stop) + 정지 VO 보정, 작은 각은 물러났다 다가감 |
 | `scripts/base_drive.py` | `CameraDriver` — 직진 + 약한 방향 유지 + 도착 뒤 방향 되돌림 |
 | `scripts/marker_yaw.py` | ArUco 마커 PnP — **평가용 독립 측정** (보정에는 안 씀) |
 | `scripts/measure_base.py` · `depth_approach.py` · `depth_probe.py` | 베이스 연결·생존 확인, 카메라 열기·캡처, 카메라 시리얼 |
 | `scripts/demo_endpoints.py` | 시연 끝점 분포(명령 적분 → 실측 환산) — ② 의 언저리 |
-| `tests/test_residual.py` · `tests/test_gate.py` | 잔차 부호·배관, 판정(합성 틱·래퍼 배선·카메라 판정) 검산 — 오프라인 |
+| `tests/test_residual.py` · `tests/test_gate.py` · `tests/test_rack.py` | 잔차 부호·배관, 판정(합성 틱·래퍼 배선·카메라 판정), 랙 자세(레이캐스팅 합성 장면) 검산 — 오프라인 |
 
 **출처**: `scripts/` 의 `arrive.py` 외 7개는 `~/NAJY/lerobot_trossen/scripts/` (브랜치 `feat/pc2-replay-test`, HEAD `338695c` + 미커밋 작업)
 에서 2026-10-29 그대로 복사했다. 측정 기록은 그 레포의 `docs/HANDOFF_pc2_1028.md`.
@@ -55,10 +56,13 @@ export TROSSEN_PC=pc1            # 또는 pc2 — 카메라 시리얼·depth 배
    ```
    ②의 「언저리」 = 시연 100 ep 끝점의 평균 ± 1σ(`ARRIVE_BAND_SIGMA`), 실측 환산: 회전 **78.7 ± 2.3°** · 전진 **1.62 ± 0.10 m**
    (`configs/t01_demo_endpoints.json` ← `./run.sh scripts/demo_endpoints.py kiroaiseoul/task01_move_to_tube_rack --json …`).
+   odom 은 **축마다 따로** 잠근다: 띠 아래 끝에 든 축은 그 축 명령만 0(`[arrive] theta 잠금` 줄), 에피소드는 모든 축이 잠금 또는
+   「정지」(평균의 절반 넘게 간 뒤 1 s 동안 거의 안 움직임)일 때 끝 — 10/29 PC1 은 x 가 1.43 m 에서 멈춰 두 축 동시 조건이 13.5 s·θ 117° 에야 걸렸다.
    처음엔 `DRY_RUN=1` 로 명령만 본다. 로그 `~/eval_logs/<회차>.log` 에 `[arrive] 판정 설치`·`[arrive] 도착 판정 …` 줄, 틱 기록은 `<회차>.arrive.csv`.
    도착하면 베이스 명령이 0 으로 잠기고 에피소드가 끝난다(팔은 정책 그대로). `ARRIVE_TIME_S`(기본 30)는 모든 모드의 상한.
 4. **보정 전 = 정책 단독**: `./run.sh scripts/arrive.py measure --name t01`
-5. **보정**: `./run.sh scripts/arrive.py correct --name t01` (처음은 `--dry-run` 으로 계획만)
+5. **보정**: `./run.sh scripts/arrive.py correct --name t01 --by rack` (처음은 `--dry-run` 으로 계획만). 측정마다 orb·rack 을 둘 다 찍고 기록한다(`alt`).
+   흰 책상 장면에서는 ORB 인라이어가 정지 자리에서 모자라다(10/29 PC1 회차 영상 9~16 < 30) — 랙 방식은 같은 자리 정지 반복에서 orb 대비 yaw +0.4~0.5°·옆 −5 mm.
 6. 기록: `outputs/arrive/<시각>_*/report.json` — `log[0]` 이 보정 전, 마지막이 보정 후. `marker_deg` 가 독립 측정.
 
 3 → 4 → 5 는 같은 cam_high·베이스 시리얼을 쓰므로 **앞 프로세스가 끝난 뒤** 다음을 연다.

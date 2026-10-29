@@ -239,6 +239,8 @@ def main():
         drv = CameraDriver(base, cam, scale, K, speed=args.speed, stop_at=args.stop_at, kp=0.0 if args.no_heading else args.kp,
                            max_rate_deg=args.max_rate, end_turn=not args.no_end_turn, ramp_s=args.ramp)
         g_first, d_first = drv._frame(15)
+        cv2.imwrite(str(out / "first_color.png"), g_first)  # 출발 자리도 남긴다 — 없으면 기준(teach) 대비 이동량을 거꾸로 못 맞춘다(10/29)
+        np.save(out / "first_depth_m.npy", d_first)
         for i, m in enumerate(plan):
             if not args.yes:
                 input(f"\n  [{i + 1}/{len(plan)}] {m:+.2f} m 직진 — 진행 방향 비었으면 Enter: ")
