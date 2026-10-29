@@ -99,9 +99,12 @@ def test_corrector():
     assert c.result == "converged" and abs(p[0]) <= 1.0 and abs(p[1]) <= 0.02, (c.result, p, c.iters)
     c, _ = run(lambda g, d: {"ok": False, "why": "랙 없음"}, [0.0, 0.0])
     assert c.result == "measure_failed"
-    worse = iter([4.0, 9.0])
+    worse = iter([4.0, -5.0])
     c, _ = run(lambda g, d: {"ok": True, "yaw_deg": next(worse), "fwd_m": 0.0, "left_m": 0.0}, [0.0, 0.0], yaw_only=True)
     assert c.result == "diverged" and c.iters == 1, (c.result, c.iters)
+    stuck = iter([3.2, 3.8, 0.3])  # 안 움직이고 잡음만 — 다시 돈다 (10/29 1709 회차)
+    c, _ = run(lambda g, d: {"ok": True, "yaw_deg": next(stuck), "fwd_m": 0.0, "left_m": 0.0}, [0.0, 0.0], yaw_only=True)
+    assert c.result == "converged" and c.iters == 2, (c.result, c.iters)
 
 
 def test_wiring():

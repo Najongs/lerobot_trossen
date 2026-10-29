@@ -64,8 +64,8 @@ class RackCorrector:
             return "converged"
         if self.move:
             k = self.move[0]
-            grew = abs(yaw) > abs(self.last["yaw_deg"]) + DIVERGE_DEG if k == "turn" else abs(fwd) > abs(self.last["fwd_m"]) + DIVERGE_M
-            if grew:
+            new, old, m = (yaw, self.last["yaw_deg"], DIVERGE_DEG) if k == "turn" else (fwd, self.last["fwd_m"], DIVERGE_M)
+            if new * old < 0 and abs(new) > abs(old) + m:  # 목표를 지나쳐 반대쪽에 더 크게 — 왕복. 같은 쪽에 남은 건(안 움직임·잡음) 다시 돈다 (10/29 1709)
                 return "diverged"
         if self.iters >= self.max_iters:
             return "max_iters"
