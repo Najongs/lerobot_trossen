@@ -19,6 +19,7 @@ ACT 같은 모방학습 정책은 베이스에 속도만 내고(개방루프), �
 | `scripts/base_drive.py` | `CameraDriver` — 직진 + 약한 방향 유지 + 도착 뒤 방향 되돌림 |
 | `scripts/marker_yaw.py` | ArUco 마커 PnP — **평가용 독립 측정** (보정에는 안 씀) |
 | `scripts/measure_base.py` · `depth_approach.py` · `depth_probe.py` | 베이스 연결·생존 확인, 카메라 열기·캡처, 카메라 시리얼 |
+| `scripts/demo_endpoints.py` | 시연 끝점 분포(명령 적분 → 실측 환산) — ② 의 언저리 |
 | `tests/test_residual.py` · `tests/test_gate.py` | 잔차 부호·배관, 판정(합성 틱·래퍼 배선·카메라 판정) 검산 — 오프라인 |
 
 **출처**: `scripts/` 의 `arrive.py` 외 7개는 `~/NAJY/lerobot_trossen/scripts/` (브랜치 `feat/pc2-replay-test`, HEAD `338695c` + 미커밋 작업)
@@ -49,9 +50,11 @@ export TROSSEN_PC=pc1            # 또는 pc2 — 카메라 시리얼·depth 배
    ```bash
    R=kiroaiseoul/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000
    ARRIVE_GATE=time ARRIVE_TIME_S=12 scripts/run_policy.sh $R 1 100 1                               # 정책 단독 (고정 시간)
-   ARRIVE_GATE=odom ARRIVE_TARGET_DEG=<재생 도착°> ARRIVE_TARGET_M=<재생 도착 m> scripts/run_policy.sh $R 1 100 1   # ② 실측 적분
+   ARRIVE_GATE=odom ARRIVE_STATS=configs/t01_demo_endpoints.json scripts/run_policy.sh $R 1 100 1  # ② 실측 적분이 시연 끝점 언저리에
    ARRIVE_GATE=cam ARRIVE_REF=outputs/refs/t01 scripts/run_policy.sh $R 1 100 1                     # ③ 카메라
    ```
+   ②의 「언저리」 = 시연 100 ep 끝점의 평균 ± 1σ(`ARRIVE_BAND_SIGMA`), 실측 환산: 회전 **78.7 ± 2.3°** · 전진 **1.62 ± 0.10 m**
+   (`configs/t01_demo_endpoints.json` ← `./run.sh scripts/demo_endpoints.py kiroaiseoul/task01_move_to_tube_rack --json …`).
    처음엔 `DRY_RUN=1` 로 명령만 본다. 로그 `~/eval_logs/<회차>.log` 에 `[arrive] 판정 설치`·`[arrive] 도착 판정 …` 줄, 틱 기록은 `<회차>.arrive.csv`.
    도착하면 베이스 명령이 0 으로 잠기고 에피소드가 끝난다(팔은 정책 그대로). `ARRIVE_TIME_S`(기본 30)는 모든 모드의 상한.
 4. **보정 전 = 정책 단독**: `./run.sh scripts/arrive.py measure --name t01`

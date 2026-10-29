@@ -5,8 +5,10 @@
 
 ARRIVE_GATE (빈 값 = 끔, 설치 안 함)
   time  정책 구간 ARRIVE_TIME_S 초에 끝 — 정책 단독 기준선. 끝나는 시점만 회차마다 같게 한다
-  odom  베이스 실측 속도(get_vel, mobileai._latest_base_velocity) 적분이 목표의 ARRIVE_FRAC 에 닿으면 끝:
-        θ·sign ≥ FRAC·|ARRIVE_TARGET_DEG| 이고 x·sign ≥ FRAC·|ARRIVE_TARGET_M| (목표는 같은 날 재생 도착값을 준다)
+  odom  베이스 실측 속도(get_vel, mobileai._latest_base_velocity) 적분이 시연 끝점 「언저리」에 들면 끝.
+        언저리 = 평균 ± ARRIVE_BAND_SIGMA(기본 1)·표준편차, 회전·전진 따로 — ARRIVE_STATS(demo_endpoints.py --json 의 *_meas).
+        출발 자리가 흔들려 시연 끝점도 퍼져 있으므로(task01 100 ep: 78.7 ± 2.3° · 1.62 ± 0.10 m 실측 환산) 한 점이 아니라 띠로 본다.
+        적분은 이동 중 한 방향으로 늘므로 「띠에 들어옴」 = 두 축 모두 아래 끝(평균 − 폭)을 넘음. 판정 때 띠 안인지 지나쳤는지 기록한다.
   cam   cam_high RGB 를 ARRIVE_REF(arrive.py teach 폴더, depth 있음) 와 PnP 로 비교해
         |yaw| ≤ ARRIVE_TOL_DEG 이고 수평 거리 ≤ ARRIVE_TOL_M 이면 끝 — 「보정이 잡을 수 있는 범위에 들어옴」
 모든 모드에 ARRIVE_TIME_S(기본 30) 가 상한으로 걸린다(이유 timeout).
@@ -77,8 +79,12 @@ class Gate:
             raise ValueError(f"ARRIVE_GATE 는 {MODES[1:]} 또는 빈 값")
         self.time_s = _f(env, "ARRIVE_TIME_S", 30.0)
         if self.mode == "odom":
-            self.target_deg, self.target_m = _f(env, "ARRIVE_TARGET_DEG"), _f(env, "ARRIVE_TARGET_M")
-            self.frac = _f(env, "ARRIVE_FRAC", 0.9)
+            import json
+            st = json.loads(Path(env["ARRIVE_STATS"]).read_text())["stats"]
+            k = _f(env, "ARRIVE_BAND_SIGMA", 1.0)
+            # (평균, 폭) — 부호는 평균의 부호(task01 은 둘 다 +)
+            self.band = {"theta": (st["theta_deg_meas"]["mean"], k * st["theta_deg_meas"]["std"]),
+                         "x": (st["x_m_meas"]["mean"], k * st["x_m_meas"]["std"])}
         if self.mode == "cam":
             self.tol_deg, self.tol_m = _f(env, "ARRIVE_TOL_DEG", 10.0), _f(env, "ARRIVE_TOL_M", 0.2)
             self.period = _f(env, "ARRIVE_CAM_PERIOD_S", 0.5)
@@ -112,9 +118,10 @@ class Gate:
                 if t >= self.time_s:
                     why = "time" if self.mode == "time" else "timeout"
                 elif self.mode == "odom":
-                    sd, sm = math.copysign(1, self.target_deg), math.copysign(1, self.target_m)
-                    if self.th_deg * sd >= self.frac * abs(self.target_deg) and self.x_m * sm >= self.frac * abs(self.target_m):
-                        why = "odom"
+                    pos = {"theta": self.th_deg, "x": self.x_m}
+                    rel = {a: pos[a] * math.copysign(1, m) - abs(m) for a, (m, _) in self.band.items()}  # 평균까지 남은(−)·지난(+) 양
+                    if all(rel[a] >= -b for a, (_, b) in self.band.items()):
+                        why = "odom:" + ",".join(f"{a}{'안' if rel[a] <= self.band[a][1] else '지남'}" for a in self.band)
                 elif self.mode == "cam" and self.cam is not None and self.cam[0].get("ok"):
                     c = self.cam[0]
                     if abs(c["yaw_deg"]) <= self.tol_deg and math.hypot(c["fwd_m"], c["left_m"]) <= self.tol_m:
@@ -218,6 +225,6 @@ def install(env=os.environ) -> Gate | None:
     mobileai.MobileAIRobot.get_observation = wrap_get_observation(mobileai.MobileAIRobot.get_observation, gate)
     mobileai.MobileAIRobot.send_action = wrap_send_action(mobileai.MobileAIRobot.send_action, gate, mobileai._latest_base_velocity)
     print(f"[arrive] 판정 설치: {gate.mode} · 상한 {gate.time_s}s"
-          + (f" · 목표 {gate.target_deg}° {gate.target_m} m × {gate.frac}" if gate.mode == "odom" else "")
+          + (f" · 언저리 θ {gate.band['theta'][0]:.1f}±{gate.band['theta'][1]:.1f}° x {gate.band['x'][0]:.3f}±{gate.band['x'][1]:.3f} m" if gate.mode == "odom" else "")
           + (f" · 허용 {gate.tol_deg}° {gate.tol_m} m · {gate.period}s 마다" if gate.mode == "cam" else ""), file=sys.stderr)
     return gate

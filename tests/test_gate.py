@@ -31,12 +31,22 @@ def test_time():
 
 
 def test_odom():
-    # 10°/s·0.2 m/s 로 가면 θ 90° 는 9 s, x 1.6 m 는 8 s — FRAC 0.9 면 θ 81° 인 8.1 s 에 둘 다 넘는다
-    g = ag.Gate({"ARRIVE_GATE": "odom", "ARRIVE_TARGET_DEG": "90", "ARRIVE_TARGET_M": "1.6", "ARRIVE_FRAC": "0.9"})
+    import tempfile
+    st = {"stats": {"theta_deg_meas": {"mean": 80.0, "std": 2.0}, "x_m_meas": {"mean": 1.6, "std": 0.1}}}
+    with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as f:
+        json.dump(st, f)
+    env = {"ARRIVE_GATE": "odom", "ARRIVE_STATS": f.name}
+    # 10°/s·0.2 m/s: θ 띠 아래 끝 78° 는 7.8 s, x 1.5 m 는 7.5 s → 7.8 s 에 판정, x 는 띠 안(1.56)
+    g = ag.Gate(env)
     hit = ticks(g, 400, 0.05, 0.2, np.radians(10.0))
-    assert hit is not None and abs(hit * 0.05 - 8.1) < 0.06 and g.fired[0] == "odom", hit
-    g = ag.Gate({"ARRIVE_GATE": "odom", "ARRIVE_TARGET_DEG": "90", "ARRIVE_TARGET_M": "1.6", "ARRIVE_TIME_S": "5"})
-    assert ticks(g, 200, 0.05, 0.2, np.radians(-10.0)) == 100 and g.fired[0] == "timeout"  # 반대로 돌면 판정 안 나고 상한
+    assert hit is not None and abs(hit * 0.05 - 7.8) < 0.06 and g.fired[0] == "odom:theta안,x안", (hit, g.fired)
+    # 회전이 먼저 띠를 지나쳐도(20°/s) x 가 들어오는 7.5 s 에 판정 — θ 는 「지남」 으로 기록
+    g = ag.Gate(env)
+    hit = ticks(g, 400, 0.05, 0.2, np.radians(20.0))
+    assert abs(hit * 0.05 - 7.5) < 0.06 and g.fired[0] == "odom:theta지남,x안", (hit, g.fired)
+    # 반대로 돌면 판정 안 나고 상한
+    g = ag.Gate({**env, "ARRIVE_TIME_S": "5"})
+    assert ticks(g, 200, 0.05, 0.2, np.radians(-10.0)) == 100 and g.fired[0] == "timeout"
 
 
 def test_wiring():

@@ -4,9 +4,9 @@
 # ③ lerobot_trossen 체크아웃(LEROBOT_TROSSEN, 기본 ~/NAJY/lerobot_trossen)에서 uv·robot_hw.sh·eval_najy_post.sh 를 쓴다(읽기만).
 #
 #   ARRIVE_GATE=time ARRIVE_TIME_S=12 scripts/run_policy.sh <repo> 1 100 1                       # 정책 단독 (고정 시간)
-#   ARRIVE_GATE=odom ARRIVE_TARGET_DEG=79.6 ARRIVE_TARGET_M=1.63 scripts/run_policy.sh <repo> 1 100 1   # 실측 적분 판정
+#   ARRIVE_GATE=odom ARRIVE_STATS=configs/t01_demo_endpoints.json scripts/run_policy.sh <repo> 1 100 1  # 실측 적분이 시연 끝점 언저리에
 #   ARRIVE_GATE=cam ARRIVE_REF=outputs/refs/t01 scripts/run_policy.sh <repo> 1 100 1            # 카메라 판정 (teach 먼저)
-#   그 밖의 ARRIVE_*: TIME_S(상한, 기본 30) · FRAC(0.9) · TOL_DEG(10) · TOL_M(0.2) · CAM_PERIOD_S(0.5) — scripts/arrival_gate.py
+#   그 밖의 ARRIVE_*: TIME_S(상한, 기본 30) · BAND_SIGMA(1) · TOL_DEG(10) · TOL_M(0.2) · CAM_PERIOD_S(0.5) — scripts/arrival_gate.py
 #
 # 아래는 원본 머리말 그대로.
 # 다단계 ACT 실기 Eval 한 회차 — 모델·단계·exec 만 주면 README §3-3 명령을 조립한다.
@@ -49,6 +49,7 @@ LT=${LEROBOT_TROSSEN:-$HOME/NAJY/lerobot_trossen}
 ARRIVE_GATE=${ARRIVE_GATE:-}
 [[ "$ARRIVE_GATE" =~ ^(time|odom|cam)$ ]] || { echo "ARRIVE_GATE 는 time · odom · cam (판정 없이 돌리려면 lerobot_trossen eval_najy.sh 를 쓴다)" >&2; exit 2; }
 [[ -n "${ARRIVE_REF:-}" && "${ARRIVE_REF:0:1}" != / ]] && ARRIVE_REF="$ARR/$ARRIVE_REF"   # 아래 cd 뒤에도 같은 폴더
+[[ -n "${ARRIVE_STATS:-}" && "${ARRIVE_STATS:0:1}" != / ]] && ARRIVE_STATS="$ARR/$ARRIVE_STATS"
 cd "$LT"
 source scripts/robot_hw.sh   # PC별 팔 IP·카메라 시리얼 (TROSSEN_PC=pc1|pc2)
 
@@ -293,7 +294,7 @@ ENVS+=(LEROBOT_BASE_THETA_BUDGET_DEG="$BASE_BUDGET_DEG" LEROBOT_BASE_THETA_BUDGE
 [[ -n "$BASE_BUDGET_DEG" ]] && ENVS+=(LEROBOT_LOOP_HZ_LOG=1)
 # 도착 판정 — 셸에 남은 값이 섞이지 않게 쓰는 것만 명시해서 넘긴다
 ENVS+=(ARRIVE_GATE="$ARRIVE_GATE" ARRIVE_LOG="$LOGDIR/$RUN.arrive.csv" ARRIVE_TIME_S="${ARRIVE_TIME_S:-}"
-  ARRIVE_TARGET_DEG="${ARRIVE_TARGET_DEG:-}" ARRIVE_TARGET_M="${ARRIVE_TARGET_M:-}" ARRIVE_FRAC="${ARRIVE_FRAC:-}"
+  ARRIVE_STATS="${ARRIVE_STATS:-}" ARRIVE_BAND_SIGMA="${ARRIVE_BAND_SIGMA:-}"
   ARRIVE_REF="${ARRIVE_REF:-}" ARRIVE_TOL_DEG="${ARRIVE_TOL_DEG:-}" ARRIVE_TOL_M="${ARRIVE_TOL_M:-}" ARRIVE_CAM_PERIOD_S="${ARRIVE_CAM_PERIOD_S:-}")
 
 if [[ "$DRY_RUN" == 1 ]]; then
