@@ -100,6 +100,7 @@ class RackCorrector:
         sign = math.copysign(1.0, amt)
         gone = ((th_deg if kind == "turn" else x_m) - o0) * sign
         lead, speed = (LEAD_DEG, SPEED_DEG) if kind == "turn" else (LEAD_M, SPEED_M)
+        lead = min(lead, abs(amt) / 2)  # 작은 각(1.6°)에서 리드를 다 빼면 바퀴 목표 0.4° — 유격 안에서 바퀴만 돌고 몸체는 안 돈다(10/29 17:01)
         if gone >= abs(amt) - lead or now - self.t_phase > abs(amt) / speed + 5.0:  # 뒤는 베이스가 안 움직일 때의 시간 상한
             self.phase, self.t_phase = "settle", now
             return 0.0, 0.0
