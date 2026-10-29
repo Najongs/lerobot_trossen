@@ -6,7 +6,9 @@
 #   ARRIVE_GATE=time ARRIVE_TIME_S=12 scripts/run_policy.sh <repo> 1 100 1                       # 정책 단독 (고정 시간)
 #   ARRIVE_GATE=odom ARRIVE_STATS=configs/t01_demo_endpoints.json scripts/run_policy.sh <repo> 1 100 1  # 실측 적분이 시연 끝점 언저리에
 #   ARRIVE_GATE=cam ARRIVE_REF=outputs/refs/t01 scripts/run_policy.sh <repo> 1 100 1            # 카메라 판정 (teach 먼저)
-#   그 밖의 ARRIVE_*: TIME_S(상한, 기본 30) · BAND_SIGMA(1) · TOL_DEG(10) · TOL_M(0.2) · CAM_PERIOD_S(0.5) — scripts/arrival_gate.py
+#   ARRIVE_GATE=odom ARRIVE_STATS=… ARRIVE_CORRECT=rack ARRIVE_REF=outputs/refs/t01 scripts/run_policy.sh <repo> 1 100 1
+#                                                   # 도착 뒤 같은 루프에서 랙 기준 보정까지 (cam_high depth 켬, 회차 꼬리 _crack). ARRIVE_CORRECT=yaw 면 회전만(_cyaw)
+#   그 밖의 ARRIVE_*: TIME_S(상한, 기본 30) · BAND_SIGMA(1) · TOL_DEG(10 · 보정 땐 1) · TOL_M(0.2 · 보정 땐 0.02) · CAM_PERIOD_S(0.5) · MAX_ITERS(5) — scripts/arrival_gate.py
 #
 # 아래는 원본 머리말 그대로.
 # 다단계 ACT 실기 Eval 한 회차 — 모델·단계·exec 만 주면 README §3-3 명령을 조립한다.
@@ -52,6 +54,12 @@ ARRIVE_GATE=${ARRIVE_GATE:-}
 [[ -n "${ARRIVE_STATS:-}" && "${ARRIVE_STATS:0:1}" != / ]] && ARRIVE_STATS="$ARR/$ARRIVE_STATS"
 cd "$LT"
 source "$ARR/scripts/robot_hw.sh"   # PC별 팔 IP·카메라 시리얼 (TROSSEN_PC=pc1|pc2)
+ARRIVE_CORRECT=${ARRIVE_CORRECT:-}
+if [[ -n "$ARRIVE_CORRECT" ]]; then   # 보정 측정은 cam_high depth 를 쓴다 — 관측(RGB)은 그대로
+  [[ -n "${ARRIVE_REF:-}" ]] || { echo "ARRIVE_CORRECT 에는 ARRIVE_REF(teach 폴더)가 필요하다" >&2; exit 2; }
+  ROBOT_CAMERAS=${ROBOT_CAMERAS/"serial_number_or_name: \"$CAM_HIGH\","/"serial_number_or_name: \"$CAM_HIGH\", use_depth: true,"}
+  [[ "$ROBOT_CAMERAS" == *use_depth* ]] || { echo "cam_high 에 use_depth 를 못 넣었다 (robot_hw.sh 형식 확인)" >&2; exit 2; }
+fi
 
 MODEL=${1:?모델 (M1|M2|M3|<허브 repo id>)}
 STAGE=${2:?단계 1-11}
@@ -118,7 +126,7 @@ fi
 [[ -n "$BASE_BUDGET_DEG" ]] && RUN="${RUN}_bb${BASE_BUDGET_DEG//./p}"
 [[ "$BASE_BUDGET_SRC" == meas ]] && RUN="${RUN}m"
 [[ "$BASE_TORQUE" == 0 ]] && RUN="${RUN}_nobase"
-RUN="${RUN}_g${ARRIVE_GATE}"
+RUN="${RUN}_g${ARRIVE_GATE}${ARRIVE_CORRECT:+_c$ARRIVE_CORRECT}"
 LOGDIR=~/eval_logs; mkdir -p "$LOGDIR"
 
 echo "== $TROSSEN_PC · 모델 $REPO · 단계 task$NN · exec $EXEC · ${EPISODES}ep · 원핫 ${ONEHOT:-없음} · 팔 한 틱 상한 $MAX_REL · 베이스 회전 예산 ${BASE_BUDGET_DEG:-끔}${BASE_BUDGET_DEG:+ (${BASE_BUDGET_SRC:-cmd} 기준)}$([[ "$BASE_TORQUE" == 0 ]] && echo ' · 베이스 토크 끔(진단)')"
@@ -295,7 +303,8 @@ ENVS+=(LEROBOT_BASE_THETA_BUDGET_DEG="$BASE_BUDGET_DEG" LEROBOT_BASE_THETA_BUDGE
 # 도착 판정 — 셸에 남은 값이 섞이지 않게 쓰는 것만 명시해서 넘긴다
 ENVS+=(ARRIVE_GATE="$ARRIVE_GATE" ARRIVE_LOG="$LOGDIR/$RUN.arrive.csv" ARRIVE_TIME_S="${ARRIVE_TIME_S:-}"
   ARRIVE_STATS="${ARRIVE_STATS:-}" ARRIVE_BAND_SIGMA="${ARRIVE_BAND_SIGMA:-}"
-  ARRIVE_REF="${ARRIVE_REF:-}" ARRIVE_TOL_DEG="${ARRIVE_TOL_DEG:-}" ARRIVE_TOL_M="${ARRIVE_TOL_M:-}" ARRIVE_CAM_PERIOD_S="${ARRIVE_CAM_PERIOD_S:-}")
+  ARRIVE_REF="${ARRIVE_REF:-}" ARRIVE_TOL_DEG="${ARRIVE_TOL_DEG:-}" ARRIVE_TOL_M="${ARRIVE_TOL_M:-}" ARRIVE_CAM_PERIOD_S="${ARRIVE_CAM_PERIOD_S:-}"
+  ARRIVE_CORRECT="$ARRIVE_CORRECT" ARRIVE_MAX_ITERS="${ARRIVE_MAX_ITERS:-}")
 
 if [[ "$DRY_RUN" == 1 ]]; then
   echo "-- DRY_RUN: 실행하지 않는다"; printf '%q ' env "${ENVS[@]}" "${CMD[@]}"; echo

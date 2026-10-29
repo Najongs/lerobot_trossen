@@ -16,6 +16,8 @@ ARRIVE_GATE (빈 값 = 끔, 설치 안 함)
         |yaw| ≤ ARRIVE_TOL_DEG 이고 수평 거리 ≤ ARRIVE_TOL_M 이면 끝 — 「보정이 잡을 수 있는 범위에 들어옴」
 모든 모드에 ARRIVE_TIME_S(기본 30) 가 상한으로 걸린다(이유 timeout).
 도착하면 그 틱부터 베이스 명령을 0 으로 잠그고(팔은 그대로) events["exit_early"] 로 에피소드를 끝낸다.
+ARRIVE_CORRECT=rack(회전+직진) · yaw(회전만) 이면 끝내지 않고 같은 루프에서 베이스만 rack_correct.RackCorrector 에 넘긴다(cam_high depth 필요 — run_policy.sh 가
+use_depth 를 켠다): 랙 기준 잔차를 재고 회전·직진으로 닫은 뒤 에피소드를 끝낸다. ARRIVE_REF(teach 폴더)·TOL_DEG(1)·TOL_M(0.02)·MAX_ITERS(5).
 ARRIVE_LOG=<csv> 틱마다 시각·실측 적분·카메라 잔차·판정을 쓴다.
 """
 
@@ -95,6 +97,18 @@ class Gate:
             self.tol_deg, self.tol_m = _f(env, "ARRIVE_TOL_DEG", 10.0), _f(env, "ARRIVE_TOL_M", 0.2)
             self.period = _f(env, "ARRIVE_CAM_PERIOD_S", 0.5)
             self.estimator = estimator or CamEstimator(Path(env["ARRIVE_REF"]))
+        self.correct = env.get("ARRIVE_CORRECT", "").strip()
+        if self.correct:
+            if self.correct not in ("rack", "yaw"):
+                raise ValueError("ARRIVE_CORRECT 는 rack · yaw 또는 빈 값")
+            from base_drive import DEPTH_SCALE
+            from rack_correct import RackCorrector
+            self.corrector = RackCorrector(Path(env["ARRIVE_REF"]), _f(env, "ARRIVE_TOL_DEG", 1.0), _f(env, "ARRIVE_TOL_M", 0.02),
+                                           int(_f(env, "ARRIVE_MAX_ITERS", 5)), depth_scale=DEPTH_SCALE.get(env.get("TROSSEN_PC", "pc1"), 1.0),
+                                           yaw_only=self.correct == "yaw")
+        else:
+            self.corrector = None
+        self._cam_scale = None  # (depth 원시값 → m 배율) — 첫 프레임에서 카메라로부터
         self.log_path = env.get("ARRIVE_LOG", "")
         self.events = self.csv = None  # record_loop 래퍼가 에피소드마다 채운다
         self._lock = threading.Lock()
@@ -110,6 +124,8 @@ class Gate:
             self.still = {a: 0.0 for a in AXES}  # odom: 축마다 |속도| < STALL_VEL 이 이어진 시간 s
             self.cam = None    # 마지막 카메라 판정 (dict, 측정한 프레임의 정책 구간 시각)
             self.frame = None  # (정책 구간 시각, RGB) — 워커가 가져간다
+            if self.corrector:
+                self.corrector.reset()
 
     def tick(self, now: float, meas_x: float, meas_th: float) -> bool:
         """send_action 마다 한 번 (정책 구간만). meas_* = 이 틱 시작에 읽은 실측 속도 (m/s, rad/s). True = 베이스 잠금."""
@@ -155,7 +171,22 @@ class Gate:
         return [round(self.t_last - self.t0, 3), round(self.th_deg, 3), round(self.x_m, 4),
                 c.get("yaw_deg"), c.get("fwd_m"), c.get("left_m"), c.get("inliers"),
                 None if not self.cam else round(self.cam[1], 3), self.fired[0] if self.fired else "",
-                "+".join(sorted(self.locked))]
+                "+".join(sorted(self.locked)), (self.corrector.result or self.corrector.phase) if self.corrector and self.fired else ""]
+
+    def grab(self, robot):
+        """cam_high 의 최신 (gray, depth 원시값) — 보정 측정용. depth 스트림이 꺼져 있으면 None."""
+        cam = robot.cameras.get("cam_high")
+        if cam is None or not getattr(cam, "use_depth", False):
+            return None
+        if self._cam_scale is None:
+            self._cam_scale = cam.rs_profile.get_device().first_depth_sensor().get_depth_scale()
+            self.corrector.depth_scale *= self._cam_scale
+        with cam.frame_lock:
+            color, depth = cam.latest_color_frame, cam.latest_depth_frame
+        if color is None or depth is None:
+            return None
+        import cv2
+        return cv2.cvtColor(color, cv2.COLOR_RGB2GRAY), depth.copy()
 
     def offer_frame(self, now: float, rgb):
         if self.mode == "cam" and self.active and self.t0 is not None:
@@ -176,7 +207,7 @@ class Gate:
                 self.cam = (res, fr[0])
 
 
-CSV_HEADER = ["t_s", "meas_theta_deg", "meas_x_m", "cam_yaw_deg", "cam_fwd_m", "cam_left_m", "cam_inliers", "cam_frame_t_s", "fired", "locked"]
+CSV_HEADER = ["t_s", "meas_theta_deg", "meas_x_m", "cam_yaw_deg", "cam_fwd_m", "cam_left_m", "cam_inliers", "cam_frame_t_s", "fired", "locked", "correct"]
 
 
 def wrap_record_loop(original, gate: Gate):
@@ -204,7 +235,8 @@ def wrap_record_loop(original, gate: Gate):
             if f:
                 f.close()
             gate.csv = None
-            logger.info(f"[arrive] 정책 구간 끝 · 판정 {gate.fired or '없음'} · 실측 θ {gate.th_deg:+.1f}° x {gate.x_m:+.3f} m")
+            logger.info(f"[arrive] 정책 구간 끝 · 판정 {gate.fired or '없음'} · 실측 θ {gate.th_deg:+.1f}° x {gate.x_m:+.3f} m"
+                        + (f" · 보정 {gate.corrector.result or gate.corrector.phase} · 동작 {gate.corrector.iters} 회 · 측정 {gate.corrector.log}" if gate.corrector else ""))
 
     return record_loop
 
@@ -222,12 +254,17 @@ def wrap_get_observation(original, gate: Gate):
 def wrap_send_action(original, gate: Gate, latest_vel: dict):
     def send_action(self, action):
         if gate.active:
-            fired = gate.tick(time.perf_counter(), latest_vel["x.vel"], latest_vel["theta.vel"])
-            zero = AXES if fired else gate.locked
-            if zero:
-                action = {**action, **{AXES[a]: 0.0 for a in zero}}
-            if fired and gate.events is not None:
-                gate.events["exit_early"] = True
+            now = time.perf_counter()
+            fired = gate.tick(now, latest_vel["x.vel"], latest_vel["theta.vel"])
+            if fired and gate.corrector and gate.corrector.result is None:  # 베이스만 보정기로, 팔은 정책 그대로
+                xv, tv = gate.corrector.tick(now, gate.th_deg, gate.x_m, lambda: gate.grab(self))
+                action = {**action, "x.vel": xv, "theta.vel": tv}
+            else:
+                zero = AXES if fired else gate.locked
+                if zero:
+                    action = {**action, **{AXES[a]: 0.0 for a in zero}}
+                if fired and gate.events is not None:
+                    gate.events["exit_early"] = True
             if gate.csv:
                 gate.csv.writerow(gate.row())
         return original(self, action)
@@ -248,5 +285,6 @@ def install(env=os.environ) -> Gate | None:
     mobileai.MobileAIRobot.send_action = wrap_send_action(mobileai.MobileAIRobot.send_action, gate, mobileai._latest_base_velocity)
     print(f"[arrive] 판정 설치: {gate.mode} · 상한 {gate.time_s}s"
           + (f" · 언저리 θ {gate.band['theta'][0]:.1f}±{gate.band['theta'][1]:.1f}° x {gate.band['x'][0]:.3f}±{gate.band['x'][1]:.3f} m · 축별 잠금·정지 {STALL_S}s" if gate.mode == "odom" else "")
-          + (f" · 허용 {gate.tol_deg}° {gate.tol_m} m · {gate.period}s 마다" if gate.mode == "cam" else ""), file=sys.stderr)
+          + (f" · 허용 {gate.tol_deg}° {gate.tol_m} m · {gate.period}s 마다" if gate.mode == "cam" else "")
+          + (f" · 도착 뒤 랙 보정{' 회전만' if gate.corrector.yaw_only else ''} (허용 {gate.corrector.tol_deg}° {gate.corrector.tol_m} m · 최대 {gate.corrector.max_iters} 회)" if gate.corrector else ""), file=sys.stderr)
     return gate

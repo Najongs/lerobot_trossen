@@ -69,6 +69,41 @@ def test_odom_stall():
     assert hit == 200 and g.fired[0] == "timeout", (hit, g.fired)
 
 
+def test_corrector():
+    """합성 베이스(명령 지연 0.19 s · 회전 1.15 배 넘침)에서 회전만·둘 다 닫히는지, 측정 실패·나빠짐 정지."""
+    from rack_correct import RackCorrector
+    dt = 1 / 21
+
+    def run(est, pose, yaw_only=False, ratio=1.15, n=2000):
+        c = RackCorrector(None, 1.0, 0.02, 5, estimator=est, yaw_only=yaw_only)
+        th = x = 0.0
+        cmds = [(0.0, 0.0)] * 4  # 4 틱 ≈ 0.19 s 지연
+        for i in range(n):
+            xv, tv = c.tick(i * dt, th, x, lambda: (np.zeros((2, 2), np.uint8), np.ones((2, 2), np.uint16)))
+            cmds.append((xv, tv))
+            xv, tv = cmds.pop(0)
+            th += np.degrees(tv) * dt * ratio
+            x += xv * dt
+            pose[0] -= np.degrees(tv) * dt * ratio  # 베이스가 왼쪽으로 돌면 남은 yaw 잔차가 준다
+            pose[1] -= xv * dt
+            if c.result:
+                break
+        return c, pose
+
+    true = lambda p: (lambda g, d: {"ok": True, "yaw_deg": p[0], "fwd_m": p[1], "left_m": 0.0})  # noqa: E731
+    p = [4.6, -0.12]
+    c, p = run(true(p), p, yaw_only=True)
+    assert c.result == "converged" and abs(p[0]) <= 1.0 and abs(p[1] + 0.12) < 1e-9 and c.iters <= 3, (c.result, p, c.iters)
+    p = [-13.7, 0.09]
+    c, p = run(true(p), p)
+    assert c.result == "converged" and abs(p[0]) <= 1.0 and abs(p[1]) <= 0.02, (c.result, p, c.iters)
+    c, _ = run(lambda g, d: {"ok": False, "why": "랙 없음"}, [0.0, 0.0])
+    assert c.result == "measure_failed"
+    worse = iter([4.0, 9.0])
+    c, _ = run(lambda g, d: {"ok": True, "yaw_deg": next(worse), "fwd_m": 0.0, "left_m": 0.0}, [0.0, 0.0], yaw_only=True)
+    assert c.result == "diverged" and c.iters == 1, (c.result, c.iters)
+
+
 def test_wiring():
     g = ag.Gate({"ARRIVE_GATE": "time", "ARRIVE_TIME_S": "0.1"})
     sent = []
@@ -130,6 +165,6 @@ def test_cam():
 
 
 if __name__ == "__main__":
-    for t in (test_time, test_odom, test_odom_stall, test_wiring, test_cam):
+    for t in (test_time, test_odom, test_odom_stall, test_corrector, test_wiring, test_cam):
         t()
         print(f"{t.__name__} 통과")
