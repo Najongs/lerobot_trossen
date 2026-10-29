@@ -31,7 +31,9 @@ from base_turn import CameraTurner  # noqa: E402
 from depth_yaw import motion  # noqa: E402
 from measure_base import _check_alive, _connect, _wrap  # noqa: E402
 
-DEPTH_SCALE_FIX = 0.945  # D405 cam_high depth 가 거리를 ≈6% 크게 잰다 (docs/depth_cam_high_pc2_1027.md, 줄자 3회)
+# D405 cam_high depth 거리 배율 — PC2 는 ≈6% 크게 잰다(lerobot_trossen docs/depth_cam_high_pc2_1027.md, 줄자 3회). 다른 PC 는 미측정이라 1.0
+DEPTH_SCALE = {"pc2": 0.945}
+DEPTH_SCALE_FIX = DEPTH_SCALE.get(os.environ.get("TROSSEN_PC", "pc1"), 1.0)
 
 
 class CameraDriver:

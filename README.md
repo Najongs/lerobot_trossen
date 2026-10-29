@@ -22,24 +22,31 @@ ACT 같은 모방학습 정책은 베이스에 속도만 내고(개방루프), �
 **출처**: `scripts/` 의 `arrive.py` 외 7개는 `~/NAJY/lerobot_trossen/scripts/` (브랜치 `feat/pc2-replay-test`, HEAD `338695c` + 미커밋 작업)
 에서 2026-10-29 그대로 복사했다. 측정 기록은 그 레포의 `docs/HANDOFF_pc2_1028.md`.
 
-## 환경
+## 환경 · 다른 PC 에서 받기
 
-새 환경을 만들지 않는다 — lerobot_trossen 의 `.venv`(RealSense·trossen_slate·lerobot 카메라)를 쓴다. **레포 루트에서** 실행:
+새 환경을 만들지 않는다 — lerobot_trossen 의 `.venv`(RealSense·trossen_slate·lerobot 카메라)를 `run.sh` 가 찾아 쓴다.
 
 ```bash
-PY=~/NAJY/lerobot_trossen/.venv/bin/python
-$PY tests/test_residual.py          # 오프라인, 로봇 무접촉
+git clone https://github.com/Najongs/base_arrival.git ~/NAJY/base_arrival && cd ~/NAJY/base_arrival
+export TROSSEN_PC=pc1            # 또는 pc2 — 카메라 시리얼·depth 배율을 고른다 (PC2 는 공용 ~/.bashrc 에 있다, PC1 은 확인 필요)
+./run.sh tests/test_residual.py  # 오프라인. 10/28 PC2 실기 프레임이 없으면 「건너뜀」
+./run.sh scripts/arrive.py --help
 ```
+
+- 필요한 것: `~/NAJY/lerobot_trossen` 체크아웃 + `uv sync` 된 `.venv` (다른 경로면 `LEROBOT_TROSSEN=<경로> ./run.sh …`). `run.sh` 가 import 를 먼저 확인한다.
+- **PC 마다 다시 할 것**: `teach` 기준 프레임(다른 PC 의 기준은 거부한다) · depth 거리 배율(PC2 만 0.945 실측, 그 밖은 1.0 으로 쓰고 경고 —
+  줄자로 재서 `scripts/base_drive.py` 의 `DEPTH_SCALE` 에 넣는다) · 0번 베이스 상태 확인.
+- 카메라 내부 파라미터는 실행 중 RealSense 에서 읽는다. 예외: `base_turn.py` 의 진단용 마커 기록(`marker_az`)은 PC2 color 값 고정 — 보정에는 안 쓴다.
 
 ## 실험 순서 (회차마다 짝 측정)
 
-0. **하루 시작**: 베이스 상태 확인 — `base_turn.py --deg ±10 --stop-by odom --creep 8 --min-move 6` 3~4 회를 마커와 대조(10/28 14:45 수준 ≤0.6° 재현되는지).
-1. **기준 자세 1 회**: 로봇을 task01 목표 자세(랙 앞)에 세우고 `$PY scripts/arrive.py teach --name t01`. 평가용 마커를 그 자리 cam_high 시야 바닥에 눕혀 둔다.
+0. **하루 시작**: 베이스 상태 확인 — `./run.sh scripts/base_turn.py --deg ±10 --stop-by odom --creep 8 --min-move 6` 3~4 회를 마커와 대조(10/28 14:45 수준 ≤0.6° 재현되는지).
+1. **기준 자세 1 회**: 로봇을 task01 목표 자세(랙 앞)에 세우고 `./run.sh scripts/arrive.py teach --name t01`. 평가용 마커를 그 자리 cam_high 시야 바닥에 눕혀 둔다.
 2. **출발 자리**: 바닥 표시에 맞춘다.
 3. **정책 실행** (lerobot_trossen 에서, 정지 트리거는 회차마다 같게 — 고정 시간 ESC):
    `cd ~/NAJY/lerobot_trossen && scripts/eval_najy.sh kiroaiseoul/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000 1 100 1`
-4. **보정 전 = 정책 단독**: `$PY scripts/arrive.py measure --name t01`
-5. **보정**: `$PY scripts/arrive.py correct --name t01` (처음은 `--dry-run` 으로 계획만)
+4. **보정 전 = 정책 단독**: `./run.sh scripts/arrive.py measure --name t01`
+5. **보정**: `./run.sh scripts/arrive.py correct --name t01` (처음은 `--dry-run` 으로 계획만)
 6. 기록: `outputs/arrive/<시각>_*/report.json` — `log[0]` 이 보정 전, 마지막이 보정 후. `marker_deg` 가 독립 측정.
 
 3 → 4 → 5 는 같은 cam_high·베이스 시리얼을 쓰므로 **앞 프로세스가 끝난 뒤** 다음을 연다.

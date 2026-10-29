@@ -10,11 +10,10 @@
 카메라는 회전 중심에서 떨어져 있어 돌면 카메라 위치도 움직인다 → 동작 하나마다 다시 재고, 회전을 먼저 한다.
 회전 = CameraTurner(바퀴 회전량으로 정지 + 정지 VO 보정, 10/28 PC2), 직진 = CameraDriver(같은 회전기 공유).
 
-  PY=~/NAJY/lerobot_trossen/.venv/bin/python
-  $PY scripts/arrive.py teach --name t01                 # 목표 자세에 세운 뒤
-  $PY scripts/arrive.py measure --name t01               # 정책이 멈춘 뒤 (보정 전)
-  $PY scripts/arrive.py correct --name t01 --dry-run     # 베이스 가짜 — 첫 계획만 출력
-  $PY scripts/arrive.py correct --name t01               # 🚨 동작마다 Enter 확인
+  ./run.sh scripts/arrive.py teach --name t01                 # 목표 자세에 세운 뒤
+  ./run.sh scripts/arrive.py measure --name t01               # 정책이 멈춘 뒤 (보정 전)
+  ./run.sh scripts/arrive.py correct --name t01 --dry-run     # 베이스 가짜 — 첫 계획만 출력
+  ./run.sh scripts/arrive.py correct --name t01               # 🚨 동작마다 Enter 확인
 
 정책 eval 이 끝나 로봇·카메라를 놓은 뒤에 실행한다 — 같은 cam_high·베이스 시리얼을 동시에 열지 않는다.
 """
@@ -31,9 +30,8 @@ import cv2
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from base_drive import DEPTH_SCALE, DEPTH_SCALE_FIX  # noqa: E402  (TROSSEN_PC 로 고른다)
 from depth_yaw import motion  # noqa: E402
-
-DEPTH_SCALE_FIX = 0.945  # D405 cam_high depth 가 거리를 ≈6% 크게 잰다 (base_drive.py 와 같은 값)
 
 
 def residual(g, d, ref_g, ref_d, K, min_inliers=30, max_mismatch=1.0) -> dict:
@@ -49,10 +47,10 @@ def residual(g, d, ref_g, ref_d, K, min_inliers=30, max_mismatch=1.0) -> dict:
     return out
 
 
-def marker_residual(g, d, ref_marker, up) -> dict:
+def marker_residual(g, d, ref_marker, up, Kc) -> dict:
     """평가용 독립 측정 — 눕힌 마커 방위 변화로 본 현재 → 기준 회전 (+ 왼쪽). 마커가 없으면 빈 dict."""
     import marker_yaw as mk
-    cur = mk.measure(g, d, up)
+    cur = mk.measure(g, d, up, Kc)
     return {k.split(":")[-1]: -mk.wrap(ref_marker[k]["az_deg"] - cur[k]["az_deg"], 360)
             for k in ref_marker if k in cur and ":flat" in k}
 
@@ -83,7 +81,14 @@ def main():
         raise SystemExit(f"--pc 는 {list(SERIALS)} 중 하나")
     ref = _ref_dir(args.name)
     out = Path("outputs/arrive") / (datetime.now().strftime("%Y%m%d_%H%M%S") + f"_{args.cmd}_{args.name}" + ("_dry" if args.dry_run else ""))
+    if os.environ.get("TROSSEN_PC", "pc1") != args.pc:
+        raise SystemExit(f"TROSSEN_PC={os.environ.get('TROSSEN_PC')} 와 --pc {args.pc} 가 다르다 — depth 배율이 TROSSEN_PC 로 정해진다")
+    if args.pc not in DEPTH_SCALE:
+        print(f"⚠ {args.pc} 의 depth 거리 배율 미측정 — 1.0 으로 쓴다 (거리 잔차가 수 % 틀릴 수 있다)")
     cam, scale, K = open_cam(args.pc, 640, 480, 30)
+    import pyrealsense2 as rs
+    ci = cam.rs_profile.get_stream(rs.stream.color).as_video_stream_profile().get_intrinsics()
+    Kc = (ci.fx, ci.fy, ci.ppx, ci.ppy)  # 마커 모서리는 color 에서 잡는다 — 이 PC 카메라 값
 
     def frame():
         color, depth = capture(cam, 15, scale)
@@ -99,8 +104,8 @@ def main():
         ref.mkdir(parents=True, exist_ok=True)
         cv2.imwrite(str(ref / "ref_gray.png"), g)
         np.save(ref / "ref_depth_m.npy", d)
-        meta = {"time": datetime.now().isoformat(timespec="seconds"), "pc": args.pc, "K": list(K),
-                "up": up.tolist(), "marker": mk.measure(g, d, up)}
+        meta = {"time": datetime.now().isoformat(timespec="seconds"), "pc": args.pc, "K": list(K), "K_color": list(Kc),
+                "up": up.tolist(), "marker": mk.measure(g, d, up, Kc)}
         (ref / "meta.json").write_text(json.dumps(meta, indent=2, ensure_ascii=False, default=float))
         print(f"기준 저장: {ref} (마커 {[k for k in meta['marker'] if ':flat' in k] or '없음'})")
         return
@@ -110,6 +115,8 @@ def main():
         raise SystemExit(f"기준이 없다: {ref} — 먼저 teach")
     ref_d = np.load(ref / "ref_depth_m.npy")
     meta = json.loads((ref / "meta.json").read_text())
+    if meta["pc"] != args.pc:
+        raise SystemExit(f"기준은 {meta['pc']} 에서 찍었다 — 이 PC({args.pc})에서 teach 를 다시 한다")
     up = np.array(meta["up"])
     out.mkdir(parents=True, exist_ok=True)
     log = []
@@ -117,7 +124,7 @@ def main():
     def measure(tag):
         g, d = frame()
         r = residual(g, d, ref_g, ref_d, K, args.min_inliers, args.max_yaw_mismatch)
-        r["marker_deg"] = marker_residual(g, d, meta["marker"], up)
+        r["marker_deg"] = marker_residual(g, d, meta["marker"], up, Kc)
         r["tag"] = tag
         cv2.imwrite(str(out / f"{len(log):02d}_{tag}.png"), g)
         log.append(r)

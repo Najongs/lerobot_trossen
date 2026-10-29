@@ -3,7 +3,7 @@
 turn 런은 first(출발) → turn0(도착) 를 돌았다. 도착 자리를 「현재」, 출발 프레임을 「기준」 으로 주면
 잔차 yaw 는 그 런이 실제로 돈 양(final_yaw, 정착 VO)의 반대여야 한다. 같은 VO 라 정밀도 검증은 아니다.
 
-  ~/NAJY/lerobot_trossen/.venv/bin/python tests/test_residual.py [base_turn 출력 폴더]
+  ./run.sh tests/test_residual.py [base_turn 출력 폴더]
 """
 
 import json
