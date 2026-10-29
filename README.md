@@ -11,8 +11,9 @@ ACT 같은 모방학습 정책은 베이스에 속도만 내고(개방루프), �
 
 | 파일 | 하는 일 |
 |---|---|
-| `scripts/run_policy.sh` | 정책 실행 — lerobot_trossen `eval_najy.sh` 복사본 + 도착 판정. `ARRIVE_GATE=time\|odom\|cam` |
-| `scripts/record_arrive.py` · `scripts/arrival_gate.py` | lerobot-record 를 감싸 정책 구간에서 도착을 판정 → 베이스 0 잠금·에피소드 종료 |
+| `scripts/run_policy.sh` | 정책 실행 — lerobot_trossen `eval_najy.sh` 복사본 + 도착 판정 + 루프 안 보정. `ARRIVE_GATE=time\|odom\|cam` · `ARRIVE_CORRECT=yaw\|rack` |
+| `scripts/record_arrive.py` · `scripts/arrival_gate.py` | lerobot-record 를 감싸 정책 구간에서 도착을 판정 → 베이스 0 잠금·에피소드 종료, 또는 보정기로 넘김 |
+| `scripts/rack_correct.py` | **루프 안 보정기** — 도착 판정 뒤 같은 프로세스에서 베이스만 넘겨받아 랙 잔차를 재고 회전(·직진)으로 닫는다. 논문 실험은 이것 |
 | `scripts/arrive.py` | **보정 층** — `teach`(목표 자세 기준 프레임 저장) · `measure`(잔차만) · `correct`(회전 → 재측정 → 직진 → 재측정) |
 | `scripts/rack_pose.py` | **랙 기준 잔차** — 책상 위 검은 덩어리 = 랙, 위치 = 윗면 중심(depth), 방향 = 영상 아래 모서리를 책상 평면에 투영. `arrive.py --by rack` |
 | `scripts/depth_yaw.py` | RGB-D VO `motion()` — ORB + depth + RANSAC Kabsch, 바닥 평면 기준 yaw·앞·옆 |
@@ -21,6 +22,7 @@ ACT 같은 모방학습 정책은 베이스에 속도만 내고(개방루프), �
 | `scripts/marker_yaw.py` | ArUco 마커 PnP — **평가용 독립 측정** (보정에는 안 씀) |
 | `scripts/measure_base.py` · `depth_approach.py` · `depth_probe.py` | 베이스 연결·생존 확인, 카메라 열기·캡처, 카메라 시리얼 |
 | `scripts/demo_endpoints.py` | 시연 끝점 분포(명령 적분 → 실측 환산) — ② 의 언저리 |
+| `scripts/check_rack.py` · `compare_frames.py` · `trials_table.py` | 랙 잔차 실기 검산(오른·왼 5°·앞뒤 0.1 m, 🚨 움직임) · 회차 사진 [기준\|정책 끝\|보정 끝] · 회차 표 |
 | `tests/test_residual.py` · `tests/test_gate.py` · `tests/test_rack.py` | 잔차 부호·배관, 판정(합성 틱·래퍼 배선·카메라 판정), 랙 자세(레이캐스팅 합성 장면) 검산 — 오프라인 |
 
 **출처**: `scripts/` 의 `arrive.py` 외 7개는 `~/NAJY/lerobot_trossen/scripts/` (브랜치 `feat/pc2-replay-test`, HEAD `338695c` + 미커밋 작업)
@@ -42,7 +44,21 @@ export TROSSEN_PC=pc1            # 또는 pc2 — 카메라 시리얼·depth 배
   줄자로 재서 `scripts/base_drive.py` 의 `DEPTH_SCALE` 에 넣는다) · 0번 베이스 상태 확인.
 - 카메라 내부 파라미터는 실행 중 RealSense 에서 읽는다. 예외: `base_turn.py` 의 진단용 마커 기록(`marker_az`)은 PC2 color 값 고정 — 보정에는 안 쓴다.
 
-## 실험 순서 (회차마다 짝 측정)
+## 논문 실험 (10/29 PC1 에서 돌린 것 — `docs/results_1029_pc1.md`)
+
+출발 테이프에 세우고 한 명령. 정책이 랙 쪽으로 가다 odom 판정이 나면 그 틱부터 베이스만 보정기로 넘어가고(팔은 정책 그대로),
+랙 아래 모서리가 기준 사진처럼 수평이 될 때까지 회전만 닫은 뒤 에피소드가 끝난다. 앞뒤·옆은 재서 기록만.
+```bash
+export TROSSEN_PC=pc1; R=kiroaiseoul/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000
+ARRIVE_GATE=odom ARRIVE_STATS=configs/t01_demo_endpoints.json ARRIVE_CORRECT=yaw ARRIVE_REF=outputs/refs/t01 scripts/run_policy.sh $R 1 100 1
+./run.sh scripts/compare_frames.py <회차> …          # 끝난 뒤: outputs/compare/<회차>.png
+./run.sh scripts/trials_table.py <회차> …            # outputs/trials/table.md · grid.png
+```
+- 기준은 `arrive.py teach --name t01` 로 그 PC 에서 찍는다(PC1 10/29 기준 사본: `data/refs_pc1_t01/`). 로그는 `~/eval_logs/<회차>_godom_cyaw.*` — 같은 분(分)에 두 번 실행하면 로그가 덮인다(1728).
+- `ARRIVE_CORRECT=rack` 은 회전 뒤 직진까지 닫는다 — 실기 검증 안 됨(합성 테스트만). `ARRIVE_GATE=cam` 은 ORB 라 흰 책상에서 안 걸린다.
+- 아래 「실험 순서」의 4·5(별도 프로세스 `arrive.py measure/correct`)는 개발·검산용으로 남긴다. 논문 회차는 위 한 명령으로 돈다.
+
+## 실험 순서 (개발·검산용, 회차마다 짝 측정)
 
 0. **하루 시작**: 베이스 상태 확인 — `./run.sh scripts/base_turn.py --deg ±10 --stop-by odom --creep 8 --min-move 6` 3~4 회를 마커와 대조(10/28 14:45 수준 ≤0.6° 재현되는지).
 1. **기준 자세 1 회**: 로봇을 task01 목표 자세(랙 앞)에 세우고 `./run.sh scripts/arrive.py teach --name t01`. 평가용 마커를 그 자리 cam_high 시야 바닥에 눕혀 둔다.
@@ -73,4 +89,7 @@ export TROSSEN_PC=pc1            # 또는 pc2 — 카메라 시리얼·depth 배
 - 옆(left) 오차는 기록만 하고 닫지 않는다 (차동구동은 돌고-가고-돌기가 필요).
 - 잔차 측정은 기준 프레임과 장면이 겹쳐야 한다 — 목표 근처(±45°·수십 cm)에서만 쓴다. 넘으면 멈춘다(`--max-deg`·`--max-m`).
 - 한 번 직진 상한 0.2 m (10/28 사용자 지정). 넘는 잔차는 정책 실패로 보고 멈춘다.
+- 루프 안 보정의 작은 회전(< 2°)은 바퀴만 돌고 몸체가 안 도는 일이 잦다(유격·캐스터) — 회전 수가 2~5 회로 갈리고, 1721 은 5 회 상한에서 −1.13° 로 끝났다.
+  직진 직후 첫 회전도 매번 명령보다 적게 돈다. 리드(`LEAD_DEG` 1.2°)를 줄이는 것은 합성 최악 모델에서 왕복해 보류.
+- rack 방식은 제자리 반복에서 orb 대비 yaw +0.4~0.5° 치우침, 회전 실기 대조에서 약 12 % 크게 잰다 (`check_rack.py`, 10/29).
 - 10/28 후반 베이스 상태 변화(작은 보정 8/8 → 7/13, 원인 미확인)가 남아 있다 — 0번 확인을 건너뛰지 말 것.
