@@ -68,10 +68,10 @@ uv run --extra pi0 python scripts/record_ensemble.py \
 # 체크포인트 가져오기 — 학습 머신(kiro-dgx1)에서 최신 lab 체크포인트를 받는다.
 # 학습이 5000 스텝마다 저장하므로 회차를 올려 가며 받는다. checkpoints/last 는 최신 회차를
 # 가리키는 심볼릭 링크라, 회차를 모르면 먼저 확인한다:
-#   ssh kiro-ai@172.16.201.166 readlink /raid/kiro-ai/outputs/foundation_smolvla_lab/checkpoints/last
+#   ssh kiro-ai@<DGX> readlink /raid/kiro-ai/outputs/foundation_smolvla_lab/checkpoints/last
 #   DST=/home/trossen-ai/daehee/models/foundation_smolvla_lab_35k
 #   mkdir -p $DST      # 없으면 scp 가 실패한다
-#   scp -r kiro-ai@172.16.201.166:/raid/kiro-ai/outputs/foundation_smolvla_lab/checkpoints/035000/pretrained_model \
+#   scp -r kiro-ai@<DGX>:/raid/kiro-ai/outputs/foundation_smolvla_lab/checkpoints/035000/pretrained_model \
 #          $DST/
 #   ⚠️ 회차마다 DST 를 새로 만들 것. 이미 pretrained_model 이 있는 곳에 다시 scp -r 하면
 #      덮어쓰지 않고 pretrained_model/pretrained_model 로 한 단계 더 들어간다.
