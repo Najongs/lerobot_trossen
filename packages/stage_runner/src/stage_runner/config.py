@@ -360,6 +360,34 @@ class BaseAlignConfig:
     # measured for the shelf rail at the beaker-shelf arrival.
     edge_distance: bool = False
     edge_px_per_m: float = 254.0
+    # Edge heading FIRST, OFF by default: with edge_heading on, the edge
+    # estimate is used whenever it is usable, before the fine one. The fine
+    # estimate is a pure rotation fitted to a scene that also shifted sideways,
+    # so a sideways offset reads as heading (robot PC 1, 2026-12-07 r13: edge
+    # 0.0 deg, fine -2.7 deg at the same frame); the rail's slope does not move
+    # with a sideways shift. Needed by `lateral`, which measures the sideways
+    # offset only once the heading is right.
+    edge_first: bool = False
+    # Sideways correction, OFF by default. A differential base cannot strafe,
+    # so a sideways offset left over once the heading is inside tolerance is
+    # corrected by four moves without measuring in between -- turn by
+    # lateral_turn_deg toward the side, drive BACKWARDS until the offset is
+    # gone, turn back by what the first turn achieved, drive forward what the
+    # backing lost -- then measured again. The offset is read from the two
+    # dark feet at the ends of the landmark (landmark_align.lateral_offset):
+    # their outer edges in lateral_band_px, rotated back by the measured
+    # heading, scaled by lateral_width_m, the real distance between those outer
+    # edges (0.72 m for the beaker shelf on robot PC 1, measured 2026-12-07).
+    lateral: bool = False
+    lateral_width_m: float = 0.0
+    lateral_band_px: list[int] = field(default_factory=lambda: [150, 215])
+    lateral_tol_cm: float = 2.0
+    lateral_turn_deg: float = 30.0
+    # At most this much sideways per manoeuvre (m); a larger offset takes two.
+    # The backing drive is lateral_max_m / sin(lateral_turn_deg): 0.20 m at the
+    # defaults, so the base needs that much free floor behind it.
+    lateral_max_m: float = 0.10
+    lateral_max_manoeuvres: int = 2
 
 
 @dataclass

@@ -16,6 +16,7 @@ from __future__ import annotations
 import contextlib
 import copy
 import json
+import math
 import re
 from pathlib import Path
 from types import SimpleNamespace
@@ -143,12 +144,6 @@ def test_a_chain_may_repeat_base_stages_with_their_own_blocks() -> None:
     ("stage", "needle"),
     [
         (_replay_stage(policy_path="mock://hold"), "runs no policy.*Delete it"),
-        (
-            _align_stage(
-                start_pose=StartPoseConfig(positions={"left_joint_0.pos": 0.1})
-            ),
-            "policy stage that follows",
-        ),
         (_align_stage(instruction="align"), "`instruction` would be ignored"),
         (_replay_stage(name=""), "`name` is empty"),
         (
@@ -240,6 +235,53 @@ def test_a_replay_stage_may_carry_the_next_start_pose() -> None:
         start_pose=StartPoseConfig(positions={"left_joint_0.pos": 0.1})
     )
     preflight.check_stage_definitions(_config(replay, _align_stage(), _policy_stage()))
+
+
+def test_an_align_stage_may_carry_a_start_pose_too() -> None:
+    # Issue 112: the arms go to the travel pose before a sideways manoeuvre
+    # turns the base 30 deg in front of the shelf.
+    align = _align_stage(
+        start_pose=StartPoseConfig(positions={"left_joint_0.pos": 0.1})
+    )
+    preflight.check_stage_definitions(_config(_replay_stage(), align, _policy_stage()))
+
+
+@pytest.mark.parametrize(
+    ("settings", "needle"),
+    [
+        ({"lateral": True}, "lateral_width_m: 0.0` must be the positive"),
+        (
+            {"lateral": True, "lateral_width_m": 0.72, "lateral_turn_deg": 90.0},
+            "5-60 deg",
+        ),
+        ({"lateral": True, "lateral_width_m": 0.72, "lateral_max_m": 0.3}, "<= 0.20 m"),
+        (
+            {"lateral": True, "lateral_width_m": 0.72, "lateral_band_px": [215, 150]},
+            "lateral_band_px",
+        ),
+        ({"edge_first": True}, "needs `align.edge_heading: true`"),
+    ],
+)
+def test_the_sideways_settings_are_checked(settings: dict, needle: str) -> None:
+    align = _align_stage(align=_align_block(**settings))
+    message = _problems(_config(_replay_stage(), align, _policy_stage()))
+    assert needle in message, message
+
+
+def test_sideways_manoeuvres_raise_the_align_ceiling_floor() -> None:
+    plain = base_stages.align_ceiling_floor_s(6)
+    extra = 2 * (
+        base_stages.lateral_manoeuvre_s(30.0, 0.10)
+        - (base_stages.MOVE_RAMP_MAX_S + base_stages.MOVE_HOLD_S)
+    )
+    assert base_stages.lateral_manoeuvre_s(30.0, 0.10) == pytest.approx(9.48, abs=0.01)
+    timeout = math.ceil(plain) + 1.0
+    align = _align_stage(
+        terminator=TerminatorConfig(type="timeout", timeout_s=timeout),
+        align=_align_block(lateral=True, lateral_width_m=0.72),
+    )
+    message = _problems(_config(_replay_stage(), align, _policy_stage()))
+    assert f"at least {math.ceil(plain + extra)} s" in message, message
 
 
 def test_the_align_ceiling_floor_names_its_number() -> None:

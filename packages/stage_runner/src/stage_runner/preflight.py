@@ -513,7 +513,10 @@ def _base_stage_problems(where: str, stage: StageConfig) -> list[str]:
     # A base_replay stage may carry the NEXT policy stage's start_pose, so the
     # arms are posed before the base moves (user request 2026-10-25). runner._reposition_before_stage runs for any stage
     # with a start_pose, and the base loop then holds the arms where they are.
-    if stage.start_pose is not None and executor != "base_replay":
+    # A base_align stage may carry one too (issue 112): its sideways manoeuvre
+    # turns 30 deg, and after placing the beaker the arms still reach over the
+    # shelf.
+    if stage.start_pose is not None and executor not in ("base_replay", "base_align"):
         problems.append(
             f"{here}: a `{executor}` stage holds the arms where they are, so "
             "`start_pose` would not be applied. Put it on the policy stage that "
@@ -657,6 +660,57 @@ def _base_stage_problems(where: str, stage: StageConfig) -> list[str]:
             value = getattr(align, name)
             if not (_is_int(value) and value > 0):
                 problems.append(f"{here}: `align.{name}: {value}` must be > 0.")
+    if align.edge_first and not align.edge_heading:
+        problems.append(
+            f"{here}: `align.edge_first: true` needs `align.edge_heading: true` "
+            "(it only orders the edge estimate before the fine one)."
+        )
+    if align.lateral:
+        if not _is_positive(align.lateral_width_m):
+            problems.append(
+                f"{here}: `align.lateral_width_m: {align.lateral_width_m}` must be "
+                "the positive real distance between the outer edges of the "
+                "landmark's two feet, in m (0.72 for the beaker shelf)."
+            )
+        band = align.lateral_band_px
+        if not (
+            len(band) == 2
+            and all(_is_int(value) for value in band)
+            and 0 <= band[0] < band[1]
+        ):
+            problems.append(
+                f"{here}: `align.lateral_band_px: {list(band)}` must be [y from, y "
+                "to] integers with 0 <= from < to (in a 480-high frame)."
+            )
+        if not _is_positive(align.lateral_tol_cm):
+            problems.append(
+                f"{here}: `align.lateral_tol_cm: {align.lateral_tol_cm}` must be "
+                "positive."
+            )
+        if not (
+            isinstance(align.lateral_turn_deg, (int, float))
+            and 5.0 <= align.lateral_turn_deg <= 60.0
+        ):
+            problems.append(
+                f"{here}: `align.lateral_turn_deg: {align.lateral_turn_deg}` must be "
+                "5-60 deg: smaller backs up very far per cm, larger swings the "
+                "arms far sideways."
+            )
+        if not (
+            isinstance(align.lateral_max_m, (int, float))
+            and 0.0 < align.lateral_max_m <= 0.20
+        ):
+            problems.append(
+                f"{here}: `align.lateral_max_m: {align.lateral_max_m}` must be "
+                "> 0 and <= 0.20 m (the sideways shift of one manoeuvre)."
+            )
+        if not (
+            _is_int(align.lateral_max_manoeuvres) and align.lateral_max_manoeuvres >= 1
+        ):
+            problems.append(
+                f"{here}: `align.lateral_max_manoeuvres: "
+                f"{align.lateral_max_manoeuvres}` must be >= 1."
+            )
     up = align.camera_up
     if not (len(up) == 3 and all(math.isfinite(value) for value in up)) or not (
         0.9 <= math.hypot(*up) <= 1.1
@@ -704,7 +758,24 @@ def _base_stage_problems(where: str, stage: StageConfig) -> list[str]:
         and _is_int(align.max_moves)
         and align.max_moves >= 1
     ):
-        needed = base_stages.align_ceiling_floor_s(align.max_moves)
+        extra = 0.0
+        if (
+            align.lateral
+            and _is_int(align.lateral_max_manoeuvres)
+            and align.lateral_max_manoeuvres >= 1
+            and isinstance(align.lateral_turn_deg, (int, float))
+            and 5.0 <= align.lateral_turn_deg <= 60.0
+            and isinstance(align.lateral_max_m, (int, float))
+            and 0.0 < align.lateral_max_m <= 0.20
+        ):
+            extra = min(align.lateral_max_manoeuvres, align.max_moves) * max(
+                0.0,
+                base_stages.lateral_manoeuvre_s(
+                    align.lateral_turn_deg, align.lateral_max_m
+                )
+                - (base_stages.MOVE_RAMP_MAX_S + base_stages.MOVE_HOLD_S),
+            )
+        needed = base_stages.align_ceiling_floor_s(align.max_moves, extra)
         if timeout_s < needed:
             problems.append(
                 f"{here}: `terminator.timeout_s: {timeout_s}` is shorter than an "

@@ -195,6 +195,24 @@ SCALE_BOX_WIDTH: str = "box_width"
 SCALE_EDGE: str = "edge"
 SCALE_SOURCES: tuple[str, ...] = (SCALE_SIFT, SCALE_BOX_WIDTH, SCALE_EDGE)
 
+# Sideways offset (AlignParams.lateral_width_m > 0): the two dark feet at the
+# ends of the landmark. Pixels darker than this (grey) are dark ...
+LATERAL_GRAY_MAX: int = 70
+# ... and a column belongs to a foot when at least this many of its pixels in
+# the band are dark (px at 480 high). On the beaker shelf (robot PC 1,
+# 2026-12-07) a foot column had 14-15 dark pixels and the shadow strip between
+# the feet 4-5; taking the strip's ends instead moved the right end by 20-26 px
+# between grey thresholds 60 and 70, the feet's outer edges by 1 px.
+LATERAL_MIN_RUN_PX: int = 9
+# Columns of one foot are at most this far apart (px at 480 high) ...
+LATERAL_MAX_GAP_PX: int = 3
+# ... and a foot is at least this many columns wide.
+LATERAL_MIN_FOOT_PX: int = 3
+# The live feet's span may be this much wider or narrower than the
+# reference's; past it they are not the same pair (a 10 cm distance error
+# changes the span by about 15 %).
+LATERAL_MAX_SPAN_RATIO: float = 1.25
+
 
 @dataclass(frozen=True)
 class AlignParams:
@@ -236,6 +254,15 @@ class AlignParams:
     # different line.
     edge_distance: bool = False
     edge_px_per_m: float = 254.0
+    # Edge heading before the fine one whenever it is usable (off by default):
+    # the fine rotation fit reads a sideways offset as heading, the rail slope
+    # does not.
+    edge_first: bool = False
+    # Real distance between the outer edges of the landmark's two feet (m);
+    # 0 = the sideways offset is not measured. lateral_band_px are the rows
+    # (y from, y to, at EDGE_FRAME_HEIGHT_PX) the feet are looked for in.
+    lateral_width_m: float = 0.0
+    lateral_band_px: tuple[int, int] = (150, 215)
 
 
 @dataclass(frozen=True)
@@ -284,6 +311,13 @@ class Measurement:
     # rail strip's height in the live frame minus the reference's (px; positive
     # = lower in the frame = closer).
     edge_dy_px: float | None = None
+    # Sideways offset (AlignParams.lateral_width_m > 0), None when not computed
+    # or the feet were not found: the base's offset from the reference pose (m,
+    # POSITIVE = LEFT of it, the sign of odometry y), and the outer edges of
+    # the two feet in the live and the reference frame (px).
+    lateral_m: float | None = None
+    lateral_live_px: tuple[float, float] | None = None
+    lateral_ref_px: tuple[float, float] | None = None
 
     @property
     def heading_usable(self) -> bool:
@@ -631,6 +665,106 @@ def edge_distance_move(
     return -dy / params.edge_px_per_m, dy
 
 
+def feet_span(
+    image: np.ndarray, band_px: tuple[int, int]
+) -> tuple[float, float, float] | None:
+    """(left x, right x, y) of the outer edges of the two dark feet in a band, or None.
+
+    ``image`` is RGB; ``band_px`` is at EDGE_FRAME_HEIGHT_PX and scales with the
+    frame height. A column is part of a foot when at least LATERAL_MIN_RUN_PX
+    of its pixels in the band are darker than LATERAL_GRAY_MAX; columns at most
+    LATERAL_MAX_GAP_PX apart are one foot. The leftmost and the rightmost foot
+    give the left edge of the one and the right edge of the other (pixel
+    boundaries), ``y`` the mean row of their dark pixels. None when fewer than
+    two feet are found.
+    """
+    height = image.shape[0]
+    k = height / EDGE_FRAME_HEIGHT_PX
+    y0 = max(0, int(round(band_px[0] * k)))
+    y1 = min(height, int(round(band_px[1] * k)))
+    if y1 - y0 < 3:
+        return None
+    gray = cv2.cvtColor(image[y0:y1], cv2.COLOR_RGB2GRAY)
+    dark = gray < LATERAL_GRAY_MAX
+    tall = np.flatnonzero(
+        dark.sum(axis=0) >= max(1, int(round(LATERAL_MIN_RUN_PX * k)))
+    )
+    if len(tall) == 0:
+        return None
+    gap = max(1, int(round(LATERAL_MAX_GAP_PX * k)))
+    feet = [
+        columns
+        for columns in np.split(tall, np.flatnonzero(np.diff(tall) > gap) + 1)
+        if len(columns) >= LATERAL_MIN_FOOT_PX
+    ]
+    if len(feet) < 2:
+        return None
+    left, right = feet[0], feet[-1]
+    rows = np.flatnonzero(dark[:, np.r_[left, right]].any(axis=1))
+    return float(left[0]), float(right[-1] + 1), float(y0 + rows.mean())
+
+
+def _span_centre_m(
+    span: tuple[float, float, float], params: AlignParams, yaw_deg: float
+) -> float | None:
+    """Sideways position of the feet's midpoint in camera x (m), the heading undone.
+
+    The two outer edges become bearings, rotated about the robot's vertical
+    axis by ``yaw_deg`` -- back to the reference heading, the inverse of the
+    rotation yaw_between fits -- and the known width between them gives the
+    depth, so ``x / z`` turns into metres: x = (x_l + x_r) / 2 * W / (x_r - x_l).
+    """
+    left, right, y = span
+    rays = bearings(
+        np.float32([[left, y], [right, y]]), params.camera_matrix, params.dist_coeffs
+    )
+    if yaw_deg:
+        rotation = cv2.Rodrigues(
+            np.asarray(params.up, dtype=float) * np.radians(yaw_deg)
+        )[0]
+        rays = (rotation @ rays.T).T
+    if np.any(rays[:, 2] <= 0):
+        return None
+    x = rays[:, 0] / rays[:, 2]
+    if x[1] <= x[0]:
+        return None
+    return float((x[0] + x[1]) / 2.0 * params.lateral_width_m / (x[1] - x[0]))
+
+
+def lateral_offset(
+    reference: np.ndarray, live: np.ndarray, params: AlignParams, yaw_deg: float
+) -> tuple[float, tuple[float, float], tuple[float, float]] | None:
+    """(offset m, live feet px, reference feet px), or None when not measurable.
+
+    The base's sideways offset from the reference pose, POSITIVE = LEFT of it:
+    a base standing left of the demo spot sees the landmark further right, so
+    the feet's midpoint sits further right (larger camera x). ``yaw_deg`` is the
+    live heading against the reference (the estimate the decision acts on);
+    the live bearings are rotated back by it, so a heading error inside
+    tolerance does not read as an offset. A base turned by psi with the camera
+    off its turning axis also moves the camera sideways by that offset times
+    psi, which is not undone (about 1 cm at 2 deg for 0.3 m).
+
+    None when ``params.lateral_width_m`` is not positive, either frame has no
+    pair of feet, or the live span is more than LATERAL_MAX_SPAN_RATIO wider or
+    narrower than the reference's (a different pair of dark blobs).
+    """
+    if params.lateral_width_m <= 0:
+        return None
+    ref = feet_span(reference, params.lateral_band_px)
+    cur = feet_span(live, params.lateral_band_px)
+    if ref is None or cur is None:
+        return None
+    ratio = (cur[1] - cur[0]) / (ref[1] - ref[0])
+    if not 1.0 / LATERAL_MAX_SPAN_RATIO <= ratio <= LATERAL_MAX_SPAN_RATIO:
+        return None
+    x_ref = _span_centre_m(ref, params, 0.0)
+    x_cur = _span_centre_m(cur, params, yaw_deg)
+    if x_ref is None or x_cur is None:
+        return None
+    return x_cur - x_ref, (cur[0], cur[1]), (ref[0], ref[1])
+
+
 def heading_for_step(
     reference: np.ndarray, live: np.ndarray, params: AlignParams
 ) -> tuple[tuple[float, int, int] | None, float | None, str | None, float | None]:
@@ -640,11 +774,17 @@ def heading_for_step(
     line is (only with ``params.edge_heading`` on); "coarse" = neither, but the
     rack blob is (computed only then, and only with ``params.coarse_heading``
     on); None = none. A fine fit that is usable on inliers but beyond
-    MAX_ABS_YAW_DEG also falls through, as in the field.
+    MAX_ABS_YAW_DEG also falls through, as in the field. With
+    ``params.edge_first`` the edge estimate is tried before the fine one (the
+    fine one is still fitted, for the record).
     """
     fine = yaw_between(
         reference, live, params.camera_matrix, params.dist_coeffs, params.up
     )
+    if params.edge_heading and params.edge_first:
+        edge = edge_yaw(reference, live, params)
+        if edge is not None:
+            return fine, None, HEADING_EDGE, edge[0]
     if heading_valid(fine):
         assert fine is not None
         return fine, None, HEADING_FINE, fine[0]
@@ -774,7 +914,16 @@ def measure(
     # (recomputed: heading_for_step returns only the yaw it acted on).
     edge = (
         edge_yaw(reference, live, params)
-        if params.edge_heading and not heading_valid(fine)
+        if params.edge_heading and (params.edge_first or not heading_valid(fine))
+        else None
+    )
+    # The sideways offset, against the heading the decision acts on; a coarse
+    # heading folds the offset into itself, so it is not undone with one.
+    lateral = (
+        lateral_offset(reference, live, params, heading_yaw)
+        if params.lateral_width_m > 0
+        and heading_yaw is not None
+        and mode != HEADING_COARSE
         else None
     )
 
@@ -833,4 +982,7 @@ def measure(
         edge_ref_slope_deg=None if edge is None else edge[2].slope_deg,
         edge_y_px=None if edge is None else edge[1].y_px,
         edge_dy_px=edge_dy_px,
+        lateral_m=None if lateral is None else float(lateral[0]),
+        lateral_live_px=None if lateral is None else lateral[1],
+        lateral_ref_px=None if lateral is None else lateral[2],
     )

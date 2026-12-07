@@ -80,9 +80,9 @@ def test_fine_yaw_recovers_the_turn_with_its_sign(reference, yaw):
     assert m.inliers >= landmark_align.MIN_INLIERS
     assert m.heading_valid and m.heading_mode == landmark_align.HEADING_FINE
     assert m.heading_yaw_deg == m.yaw_deg
-    assert (
-        m.coarse_yaw_deg is None
-    ), "fine이 쓸 만하면 coarse는 계산하지 않는다(현장과 같게)"
+    assert m.coarse_yaw_deg is None, (
+        "fine이 쓸 만하면 coarse는 계산하지 않는다(현장과 같게)"
+    )
 
 
 def test_sign_convention_left_turn_is_positive_and_corrected_by_minus_yaw(reference):
@@ -116,9 +116,9 @@ def test_the_arms_are_masked_and_would_pull_the_yaw_to_zero_if_not(
     assert masked[0] == pytest.approx(6.0, abs=0.3)
     monkeypatch.setattr(landmark_align, "robot_mask", _no_mask)
     unmasked = landmark_align.yaw_between(sparse_ref, sparse_live, K, ZERO_DIST, UP)
-    assert (
-        abs(unmasked[0]) < 1.0
-    ), "마스크 없이도 맞으면 이 시험이 팔 함정을 재현하지 못한 것"
+    assert abs(unmasked[0]) < 1.0, (
+        "마스크 없이도 맞으면 이 시험이 팔 함정을 재현하지 못한 것"
+    )
 
 
 def test_a_fit_beyond_twenty_degrees_is_not_usable_and_falls_to_coarse(reference):
@@ -477,3 +477,113 @@ def test_edge_distance_off_leaves_the_distance_unusable() -> None:
         _strip(160.0), _strip(185.0), _params(coarse_heading=False), None, 0
     )
     assert not m.distance_valid and m.edge_dy_px is None
+
+
+# ---------------------------------------------------------------------------
+# sideways offset (align.lateral) and edge-first heading
+# ---------------------------------------------------------------------------
+
+
+def _feet(shift_px: float = 0.0, texture: bool = False) -> np.ndarray:
+    """Two dark feet 400 px apart at y 177-195 with a short shadow strip between.
+
+    The strip is dark but only 5 px tall and runs 12 px past the right foot, so
+    its ends are not the feet's (on the beaker shelf they moved 20-26 px with
+    the grey threshold). ``texture`` adds grey noise below the band, enough for
+    the SIFT rotation fit.
+    """
+    image = np.full((480, 640, 3), 205, np.uint8)
+    if texture:
+        rng = np.random.default_rng(1)
+        noise = rng.integers(120, 255, size=(240, 640), dtype=np.uint8)
+        image[240:] = cv2.GaussianBlur(noise, (3, 3), 0)[..., None]
+    x = 120.0 + shift_px
+    cv2.rectangle(image, (int(x + 30), 184), (int(x + 422), 188), (50, 50, 50), -1)
+    cv2.rectangle(image, (int(x), 177), (int(x + 24), 195), (15, 15, 15), -1)
+    cv2.rectangle(image, (int(x + 376), 177), (int(x + 400), 195), (15, 15, 15), -1)
+    return image
+
+
+def test_feet_span_takes_the_feet_not_the_shadow_strip() -> None:
+    span = landmark_align.feet_span(_feet(), (150, 215))
+    assert span is not None
+    left, right, y = span
+    assert (left, right) == (120.0, 521.0), "발 바깥 끝(픽셀 경계)"
+    assert 177 <= y <= 195
+    assert landmark_align.feet_span(_feet(), (0, 120)) is None, "띠 밖이면 없음"
+
+
+def test_a_base_left_of_the_demo_spot_reads_a_positive_offset() -> None:
+    # Standing left of the demo spot, the shelf sits further right in the view.
+    params = _params(lateral_width_m=0.72)
+    result = landmark_align.lateral_offset(_feet(), _feet(20.0), params, 0.0)
+    assert result is not None
+    offset, live_px, ref_px = result
+    assert offset == pytest.approx(0.72 * 20.0 / 401.0, abs=0.002)
+    assert live_px == (140.0, 541.0) and ref_px == (120.0, 521.0)
+    right = landmark_align.lateral_offset(_feet(), _feet(-20.0), params, 0.0)
+    assert right is not None and right[0] < 0, "오른쪽에 서 있으면 음수"
+
+
+def test_a_pure_turn_reads_no_offset_once_the_heading_is_undone() -> None:
+    reference = _feet(texture=True)
+    yaw = 3.0
+    # The view turned left by 3 deg, as yaw_between fits it: live = R ref
+    # with R a rotation of -yaw about the robot's vertical axis.
+    rotation = cv2.Rodrigues(UP * np.radians(-yaw))[0]
+    live = cv2.warpPerspective(
+        reference, K @ rotation @ np.linalg.inv(K), (640, 480), borderValue=(205,) * 3
+    )
+    fitted = landmark_align.yaw_between(reference, live, K, ZERO_DIST, UP)
+    assert fitted is not None and fitted[0] == pytest.approx(yaw, abs=0.2), (
+        "같은 부호 규약(왼쪽 회전 = +)"
+    )
+    params = _params(lateral_width_m=0.72)
+    undone = landmark_align.lateral_offset(reference, live, params, yaw)
+    raw = landmark_align.lateral_offset(reference, live, params, 0.0)
+    assert undone is not None and raw is not None
+    assert abs(undone[0]) < 0.003, "방향을 되돌리면 옆 차이 0"
+    assert abs(raw[0]) > 0.02, "되돌리지 않으면 회전이 옆 차이로 읽힌다"
+
+
+def test_feet_of_another_size_are_not_the_reference_pair() -> None:
+    params = _params(lateral_width_m=0.72)
+    narrow = np.full((480, 640, 3), 205, np.uint8)
+    cv2.rectangle(narrow, (250, 177), (274, 195), (15, 15, 15), -1)
+    cv2.rectangle(narrow, (390, 177), (414, 195), (15, 15, 15), -1)
+    assert landmark_align.lateral_offset(_feet(), narrow, params, 0.0) is None
+
+
+def test_measure_gives_the_offset_only_when_asked_and_not_on_a_coarse_heading(
+    monkeypatch,
+) -> None:
+    monkeypatch.setattr(landmark_align, "yaw_between", lambda *a, **k: (1.0, 400, 500))
+    off = landmark_align.measure(_feet(), _feet(20.0), _params(), None, 0)
+    assert off.lateral_m is None, "끄면 예전 그대로"
+    on = landmark_align.measure(
+        _feet(), _feet(20.0), _params(lateral_width_m=0.72), None, 0
+    )
+    assert on.lateral_m is not None and on.lateral_m > 0
+    assert on.lateral_live_px == (140.0, 541.0)
+    monkeypatch.setattr(landmark_align, "yaw_between", lambda *a, **k: (1.0, 10, 500))
+    coarse = landmark_align.measure(
+        _feet(), _feet(20.0), _params(lateral_width_m=0.72), None, 0
+    )
+    assert coarse.heading_mode == landmark_align.HEADING_COARSE
+    assert coarse.lateral_m is None, "대략 헤딩은 옆 차이를 품고 있어 되돌릴 수 없다"
+
+
+def test_edge_first_puts_the_rail_before_a_usable_fine_estimate(monkeypatch) -> None:
+    monkeypatch.setattr(landmark_align, "yaw_between", lambda *a, **k: (5.0, 400, 500))
+    reference, live = _rail(0.0), _rail(-0.455 * 2.0)
+    params = _params(edge_heading=True)
+    plain = landmark_align.measure(reference, live, params, None, 0)
+    assert plain.heading_mode == landmark_align.HEADING_FINE
+    assert plain.heading_yaw_deg == 5.0
+    first = landmark_align.measure(
+        reference, live, _params(edge_heading=True, edge_first=True), None, 0
+    )
+    assert first.heading_mode == landmark_align.HEADING_EDGE
+    assert first.heading_yaw_deg == pytest.approx(-2.0, abs=0.5)
+    assert first.yaw_deg == 5.0, "정밀 추정은 기록으로 남는다"
+    assert first.edge_yaw_deg == first.heading_yaw_deg
