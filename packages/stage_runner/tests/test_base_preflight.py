@@ -219,6 +219,26 @@ def test_a_chain_may_repeat_base_stages_with_their_own_blocks() -> None:
         (_align_stage(align=_align_block(dist_coeffs=[0.0] * 6)), "4, 5, 8, 12 or 14"),
         (_align_stage(align=_align_block(turn_kp=0.0)), "turn_kp"),
         (_align_stage(align=_align_block(min_turn_rate_rad_s=-0.1)), "min_turn_rate"),
+        (
+            _align_stage(align=_align_block(yaw_offset_deg=float("nan"))),
+            "yaw_offset_deg: nan",
+        ),
+        (
+            _align_stage(align=_align_block(yaw_offset_deg=12.0)),
+            "yaw_offset_deg: 12.0` must be a number within",
+        ),
+        (
+            _align_stage(align=_align_block(yaw_offset_deg=True)),
+            "yaw_offset_deg: True",
+        ),
+        (
+            _align_stage(
+                align=_align_block(
+                    yaw_offset_deg=4.0, lateral=True, lateral_width_m=0.72
+                )
+            ),
+            "yaw_offset_deg: 4.0` cannot be used with `align.lateral: true`",
+        ),
     ],
 )
 def test_each_base_stage_refusal(stage: StageConfig, needle: str) -> None:
@@ -243,6 +263,14 @@ def test_an_align_stage_may_carry_a_start_pose_too() -> None:
     align = _align_stage(
         start_pose=StartPoseConfig(positions={"left_joint_0.pos": 0.1})
     )
+    preflight.check_stage_definitions(_config(_replay_stage(), align, _policy_stage()))
+
+
+@pytest.mark.parametrize("offset", [4.0, -10.0, 10, 0.0])
+def test_a_target_heading_offset_is_accepted_on_a_heading_check(offset: float) -> None:
+    # Issue 116: a target a few degrees off the reference, on an align stage
+    # that only checks the heading (dist_tol_cm wide, no sideways manoeuvre).
+    align = _align_stage(align=_align_block(yaw_offset_deg=offset, dist_tol_cm=300.0))
     preflight.check_stage_definitions(_config(_replay_stage(), align, _policy_stage()))
 
 

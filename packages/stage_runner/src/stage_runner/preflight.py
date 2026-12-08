@@ -479,6 +479,12 @@ def _grip_problems(here: str, terminator: Any) -> list[str]:
     return problems
 
 
+# The widest align.yaw_offset_deg accepted. landmark_align refuses a fine
+# heading past MAX_ABS_YAW_DEG (20 deg); a target at most half of that keeps
+# 10 deg of readable error on its far side.
+MAX_ALIGN_YAW_OFFSET_DEG: float = 10.0
+
+
 def _is_int(value: object) -> bool:
     return isinstance(value, int) and not isinstance(value, bool)
 
@@ -633,6 +639,25 @@ def _base_stage_problems(where: str, stage: StageConfig) -> list[str]:
         value = getattr(align, name)
         if not _is_positive(value):
             problems.append(f"{here}: `align.{name}: {value}` must be positive.")
+    offset = align.yaw_offset_deg
+    if not (
+        isinstance(offset, (int, float))
+        and not isinstance(offset, bool)
+        and math.isfinite(offset)
+        and abs(offset) <= MAX_ALIGN_YAW_OFFSET_DEG
+    ):
+        problems.append(
+            f"{here}: `align.yaw_offset_deg: {offset}` must be a number within "
+            f"+-{MAX_ALIGN_YAW_OFFSET_DEG:.0f} deg (0 = the reference heading, + = "
+            "left of it): the fine estimate is refused past 20 deg, so a target "
+            "farther out leaves no room to read an error on its far side."
+        )
+    elif offset and align.lateral:
+        problems.append(
+            f"{here}: `align.yaw_offset_deg: {offset}` cannot be used with "
+            "`align.lateral: true`: the sideways manoeuvre assumes the base ends "
+            "on the reference heading. Use the offset on a heading-only check."
+        )
     if not (_is_int(align.max_moves) and align.max_moves >= 1):
         problems.append(f"{here}: `align.max_moves: {align.max_moves}` must be >= 1.")
     if align.edge_distance and not _is_positive(align.edge_px_per_m):

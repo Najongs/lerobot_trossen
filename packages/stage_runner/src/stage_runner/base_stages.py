@@ -1244,7 +1244,13 @@ class _Align:
             f"(roi {list(roi)}, auto {self.auto_roi}, landmark "
             f"{self.align.landmark_distance_m:.2f} m, tolerances "
             f"{self.align.yaw_tol_deg:.1f} deg / {self.align.dist_tol_cm:.1f} cm, "
-            f"max {self.align.max_moves} moves, coarse heading "
+            + (
+                f"target heading {self.align.yaw_offset_deg:+.2f} deg off the "
+                "reference, "
+                if self.align.yaw_offset_deg
+                else ""
+            )
+            + f"max {self.align.max_moves} moves, coarse heading "
             f"{'on' if self.align.coarse_heading else 'off'}, intrinsics from "
             f"{self.intrinsics['source']})"
         )
@@ -1420,7 +1426,7 @@ class _Align:
         logger.info(
             f"stage {self.stage.id!r} step {record['step']}: heading "
             f"{self._fmt_deg(measurement.heading_yaw_deg)} "
-            f"[{measurement.heading_mode}] (fine "
+            f"[{measurement.heading_mode}] ({self._target_note(measurement)}fine "
             f"{self._fmt_deg(measurement.yaw_deg)}, {measurement.inliers}/"
             f"{measurement.matches} inliers"
             + (
@@ -1518,7 +1524,12 @@ class _Align:
                 f"heading not usable at step {len(self.measurements)}: {fine}; "
                 f"{edge}{coarse}. Align by hand",
             )
-        yaw = float(m.heading_yaw_deg)
+        # The error every rule below acts on. Without align.yaw_offset_deg it is
+        # the measured heading itself; with it, the measured heading against a
+        # target that many degrees left of the reference.
+        offset = float(align.yaw_offset_deg)
+        yaw = float(m.heading_yaw_deg) - offset
+        target = f" from the {offset:+.2f} deg target" if offset else ""
         coarse = m.heading_mode == self.landmark.HEADING_COARSE
         coarse_far = (
             coarse
@@ -1533,8 +1544,8 @@ class _Align:
             ):
                 return _Ended(
                     OUTCOME_DIVERGING,
-                    f"heading {self.last_turn_yaw:+.2f} -> {yaw:+.2f} deg after a "
-                    f"turn (worse by more than {DIVERGE_YAW_DEG} deg): a wrong sign, "
+                    f"heading {self.last_turn_yaw:+.2f} -> {yaw:+.2f} deg{target} "
+                    f"after a turn (worse by more than {DIVERGE_YAW_DEG} deg): a wrong sign, "
                     "or the landmark moved?",
                 )
             if coarse:
@@ -1542,13 +1553,13 @@ class _Align:
                 if self.coarse_turns > MAX_COARSE_TURNS:
                     return _Ended(
                         OUTCOME_ESTIMATE_UNUSABLE,
-                        f"still only a coarse heading ({yaw:+.2f} deg) after "
+                        f"still only a coarse heading ({yaw:+.2f} deg{target}) after "
                         f"{MAX_COARSE_TURNS} coarse turns. Align by hand",
                     )
             if self.move_count >= align.max_moves:
                 return _Ended(
                     OUTCOME_NOT_CONVERGED,
-                    f"heading {yaw:+.2f} deg [{m.heading_mode}] still outside "
+                    f"heading {yaw:+.2f} deg{target} [{m.heading_mode}] still outside "
                     f"+-{align.yaw_tol_deg:.1f} deg after {self.move_count} moves",
                 )
             self.last_turn_yaw = yaw
@@ -1560,7 +1571,8 @@ class _Align:
         if not m.distance_valid:
             return _Ended(
                 OUTCOME_HEADING_ONLY,
-                f"heading {yaw:+.2f} deg inside +-{align.yaw_tol_deg:.1f} deg; distance "
+                f"heading {yaw:+.2f} deg{target} inside +-{align.yaw_tol_deg:.1f} deg; "
+                "distance "
                 f"not usable ({self._fmt_cm(m.move_m)}, {m.scale_inliers} scale "
                 "inliers), so it was not corrected",
             )
@@ -1595,7 +1607,7 @@ class _Align:
             return MOVE_DRIVE, move_m
         return _Ended(
             OUTCOME_ALIGNED,
-            f"heading {yaw:+.2f} deg, distance {move_m * 100:+.1f} cm"
+            f"heading {yaw:+.2f} deg{target}, distance {move_m * 100:+.1f} cm"
             + (
                 f", sideways {self._fmt_cm(m.lateral_m)}"
                 + (" (not measured)" if m.lateral_m is None else "")
@@ -1920,6 +1932,14 @@ class _Align:
             return None
         return relative.as_posix()
 
+    def _target_note(self, measurement: Any) -> str:
+        """For the step log: the target and the error against it, when one is set."""
+        offset = float(self.align.yaw_offset_deg)
+        if not offset or measurement.heading_yaw_deg is None:
+            return ""
+        error = float(measurement.heading_yaw_deg) - offset
+        return f"target {offset:+.2f} deg, error {error:+.2f} deg; "
+
     @staticmethod
     def _fmt_deg(value: float | None) -> str:
         return "none" if value is None else f"{value:+.2f} deg"
@@ -1943,6 +1963,9 @@ class _Align:
             "auto_roi": self.auto_roi,
             "landmark_distance_m": align.landmark_distance_m,
             "yaw_tol_deg": align.yaw_tol_deg,
+            # final_yaw_deg and each measurement's heading_yaw_deg stay as
+            # measured against the reference; the error is that minus this.
+            "yaw_offset_deg": align.yaw_offset_deg,
             "dist_tol_cm": align.dist_tol_cm,
             "max_moves": align.max_moves,
             "turn_kp": align.turn_kp,
@@ -2036,7 +2059,9 @@ def align(context: StageContext, stage: StageConfig) -> StageResult:
     2. MEASURING: the worker thread runs landmark_align.measure on the copy
        while this loop keeps recording hold frames at fps.
     3. DECIDE, in the field's order: heading first -- a turn of -yaw while it
-       is outside yaw_tol_deg, or whenever it is only the COARSE rack-blob
+       is outside yaw_tol_deg (yaw = the measured heading minus
+       align.yaw_offset_deg, 0 unless a target off the reference is set), or
+       whenever it is only the COARSE rack-blob
        estimate (A2: the fine SIFT estimate is unusable, the rack blob is not;
        a coarse estimate never counts as aligned) -- then the distance, which
        is only read once the heading is inside tolerance. "aligned" when both

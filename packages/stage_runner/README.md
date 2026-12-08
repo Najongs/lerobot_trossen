@@ -427,6 +427,7 @@ mock 드라이버는 즉시·정확하게 도착하므로 아래는 첫 실기 �
 | `landmark_roi` | (필수) | 기준 화면 속 고정물 상자 `[x, y, w, h]` — 거리 추정이 이 상자의 크기 변화로 잰다 |
 | `landmark_distance_m` | (필수) | 기준 화면에서 고정물까지 거리(m) |
 | `yaw_tol_deg`·`dist_tol_cm` | `2.0`·`1.0` | 정렬 판정 허용 오차 |
+| `yaw_offset_deg` | `0.0` | 목표 방향을 기준 화면에서 옮김(°, `+` = 위에서 볼 때 반시계). `0`이면 기준 화면 방향 그대로. 방향만 맞추는 단계용 — `dist_tol_cm`을 넉넉히, `lateral`과 함께 쓰면 connect 전에 종료 코드 `2` → [정렬 단계가 하는 일](#정렬-단계가-하는-일) |
 | `max_moves` | `6` | 보정 이동 최대 횟수(측정은 최대 `max_moves + 1`번) |
 | `coarse_heading` | `true` | 정밀 추정이 안 될 때 고정물 덩어리 위치로 대략 돌린 뒤 다시 잼 → [정렬 단계가 하는 일](#정렬-단계가-하는-일) |
 | `edge_heading` | `false` | 정밀 추정이 안 될 때 화면 띠 안의 수평에 가까운 가장 긴 직선(선반 아랫단) 기울기로 헤딩 — 대략 헤딩보다 먼저, 오차 안이면 정렬로 끝냄 → [정렬 단계가 하는 일](#정렬-단계가-하는-일) |
@@ -459,6 +460,9 @@ mock 드라이버는 즉시·정확하게 도착하므로 아래는 첫 실기 �
 
 1. 베이스가 0.3초 연속 정지하면 cam_high 프레임을 복사해 **작업 스레드**에서 잰다 — 그동안 본 루프는 베이스 0 명령으로 정지 프레임을 계속 기록. 3초 안에 안 서면 `not_still`.
 2. 헤딩 먼저 — `|헤딩| > yaw_tol_deg`면 `-헤딩`만큼 회전(0.6 rad/s 램프 + 1초 유지).
+	- **목표 방향 오프셋**(`yaw_offset_deg`, 이슈 #116) — 0이 아니면 아래 모든 헤딩 판정(오차 안인지·회전량·발산)이 「잰 헤딩 − `yaw_offset_deg`」를 쓴다. 이벤트의 `final_yaw_deg`·측정 `heading_yaw_deg`는 기준 화면 대비 잰 값 그대로이고, 사유 문구에 `from the +4.00 deg target`이 붙는다
+		- 쓰임 — 회전 뒤 방향만 맞추고 측정 없이 직진하는 이동에서 직진 중 한쪽으로 흐르는 만큼 미리 더 돌려 둔다(1호기 12월 7~8일 15바퀴: 회전 뒤 기준 화면 대비 ±1.2° 안, 1.6 m 직진 뒤 랙 앞 첫 측정 −1.0°~−9.8°, 중앙 −5.6°)
+		- 거리는 목표 방향에서 재므로 기준 화면과 몇 cm 다르게 읽힌다 — 거리까지 맞추는 도착 정렬에는 쓰지 않는다
 3. 헤딩이 맞으면 거리 — 고정물 상자 크기 비율로 `|거리| > dist_tol_cm`면 직진(0.1 m/s 램프 + 1초 유지, 헤딩 유지).
 4. 둘 다 맞으면 `aligned`. 헤딩은 맞는데 거리를 못 읽으면 `heading_only`(10/24 `RESULT=HEADING_ONLY`와 같음, 체인 계속).
 5. **대략 헤딩**(`coarse_heading: true`) — 정밀 추정이 안 되고(맞는 점 15개 미만 또는 20° 초과) 고정물 덩어리가 보이면 그 위치로 대략 회전하고 다시 잰다. 대략 추정은 오차 안이어도 정렬로 끝내지 않는다. 대략 회전도 `max_moves`에 들어가고, 3번째 대략 회전이 필요하면 `estimate_unusable`. 랙 덩어리가 안 보이는 곳(비커 쪽·냉장고 앞·선반)에선 정밀 추정이 맞는 점 8개 이상·20° 이내면 그 값을 대략 헤딩으로 쓴다. 정밀·대략 둘 다 안 되면 그 자리에서 `estimate_unusable`. 측정마다 `heading_mode`(`fine`·`edge`·`coarse`)가 기록된다.
@@ -515,7 +519,7 @@ mock 드라이버는 즉시·정확하게 도착하므로 아래는 첫 실기 �
 | 이벤트 | 주요 필드 |
 |---|---|
 | `stage_base_replay` | `outcome`·`reason` · 데이터셋·행 범위(`dataset`·`episode`·`from_row`·`until_row`·`rows`) · `anchor_odom` · `final_target_*`·`final_*`·`final_error_m`·`final_error_deg` · `max_tracking_error_m`·`_deg` · 오도메트리·명령 실패 수 · `tick_mean_s`·`tick_p95_s` · `gripper_hold_source`(`reset`·`recorded`·`measured`) · `csv` |
-| `stage_base_align` | `outcome`·`reason` · `reference`(출처·타임스탬프) · `intrinsics`(K·D·출처)·`field_intrinsics_delta`(10/24 상수와 차이) · `landmark_roi`·`auto_roi` · 허용 오차·`max_moves`·`coarse_heading` · `measurements`·`moves`·`move_count`·`coarse_turns` · `final_yaw_deg`·`final_move_cm` · `measure_s_total`·`tick_p95_s_while_measuring` · `gripper_hold_source`(`reset`·`recorded`·`measured`) · `csv` |
+| `stage_base_align` | `outcome`·`reason` · `reference`(출처·타임스탬프) · `intrinsics`(K·D·출처)·`field_intrinsics_delta`(10/24 상수와 차이) · `landmark_roi`·`auto_roi` · 허용 오차·`yaw_offset_deg`·`max_moves`·`coarse_heading` · `measurements`·`moves`·`move_count`·`coarse_turns` · `final_yaw_deg`·`final_move_cm` · `measure_s_total`·`tick_p95_s_while_measuring` · `gripper_hold_source`(`reset`·`recorded`·`measured`) · `csv` |
 | `stage_base_align_step` (`kind: measure`) | `step` · `capture_frame_idx` · `still_wait_s` · `yaw_deg`·`inliers`·`heading_mode`·`heading_yaw_deg`·`coarse_yaw_deg` · `scale`·`scale_inliers`·`scale_source`·`move_m`·`distance_valid` · `measure_s` · `live_png`·`overlay_png` · `decision` |
 | `stage_base_align_step` (`kind: move`) | `move`(`turn`·`drive`) · `commanded`·`achieved`·`ratio` · `ramp_s`·`hold_s`·`still_at_exit` · `max_tracking_error_*` · `frame_idx_start`·`frame_idx_end` |
 

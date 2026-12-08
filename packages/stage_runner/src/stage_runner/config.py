@@ -305,6 +305,18 @@ class BaseAlignConfig:
     # --dist-tol-cm defaults.
     yaw_tol_deg: float = 2.0
     dist_tol_cm: float = 1.0
+    # Target heading relative to the reference, in degrees; 0 (default) = the
+    # reference heading itself, the behaviour before this option. > 0 = the base
+    # ends turned that much LEFT of the reference (counter-clockwise seen from
+    # above, the sign of landmark_align's yaw_deg). The heading error every rule
+    # acts on -- the tolerance, the turn, the divergence test -- is the measured
+    # heading minus this. For a heading-only check before a blind drive that
+    # drifts to one side (robot PC 1, 2026-12-07/08: within 1.2 deg of the
+    # reference after the stage-1 turn, then all 15 laps read -1.0 to -9.8 deg
+    # at the rack). The distance is then read off the reference heading
+    # (landmark_align trap 3, a few cm), so give dist_tol_cm room. Refused
+    # together with `lateral`, whose manoeuvre assumes the reference heading.
+    yaw_offset_deg: float = 0.0
     # Turns and drives together, as the field's --max-moves; at most
     # max_moves + 1 measurements. Coarse turns count toward it too.
     max_moves: int = 6
