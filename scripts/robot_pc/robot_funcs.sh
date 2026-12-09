@@ -24,7 +24,7 @@ R_LEAD=192.168.1.2
 read -r CAM_HIGH CAM_L CAM_R <<< "$CAMS3"
 CAMS="{cam_high: {type: intelrealsense, serial_number_or_name: \"$CAM_HIGH\", width: 640, height: 480, fps: 30}, cam_left_wrist: {type: intelrealsense, serial_number_or_name: \"$CAM_L\", width: 640, height: 480, fps: 30}, cam_right_wrist: {type: intelrealsense, serial_number_or_name: \"$CAM_R\", width: 640, height: 480, fps: 30}}"
 # 정책 — 1·2호기 공용(볼트 절차서 기준), 새 체크포인트가 나오면 이 한 줄만 바꾼다. 기기마다 달라지면 위 case로 옮긴다
-POL=/home/trossen-ai/models/pi0full_bs32_all11_14D_ft1101_s10k
+POL=/home/trossen-ai/models/pi0full_bs32_all11_14D_ft1208_s10k
 DGX=kiro-ai@172.16.201.166
 IOR_DIR=/raid/kiro-ai/ior-datasets
 SSHO="-o ConnectTimeout=5 -o ControlMaster=auto -o ControlPath=$HOME/.ssh/cm-%r@%h:%p -o ControlPersist=300"
