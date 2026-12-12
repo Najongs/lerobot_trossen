@@ -9,8 +9,9 @@
   method_v1_system    시스템 블록선도 — 정책·도착 판정·보정기가 베이스 명령을 어떻게 나눠 갖는가
   method_v2_scene     장면 도식 + 측정 원리 — 위에서 본 이동·도착 오차, 기준 영상의 랙 분리·아래 모서리(실제 측정 코드)
   method_v3_timeline  시간축 — 누가 팔·베이스를 모는가 + 대표 회차 1718 의 오도·잔차
+  method_v4_combined  v1 + v2 를 한 장으로 — 위 블록선도, 아래 이동 도식·기준 영상의 랙 분리·정책 끝/보정 끝 실제 사진
   exp_v1_paired       21회차 전후 짝 비교 + 보정 수렴 경로
-  exp_v2_frames       대표 회차 프레임 겹침 + 21회차 오차 분포
+  exp_v2_frames       대표 회차 실제 사진(기준·정책 끝·보정 끝) + 21회차 오차 분포
   exp_v3_dumbbell     회차별 전후(정책 끝 오차 순) + 회전 수
 
 그림 안 글자는 최소로, 설명은 아래 캡션에 (소유자 2026-12-12). 원본·수치 출처는 fig_paper.py 와 같다:
@@ -24,7 +25,6 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import fig_paper as fp  # noqa: E402  (figkit 경로도 여기서 잡는다)
 import figkit as fk  # noqa: E402
 import numpy as np  # noqa: E402
-from fig_overlay import cells, overlay  # noqa: E402
 from PIL import Image  # noqa: E402
 
 ROOT, LOGS = fp.ROOT, fp.LOGS
@@ -178,6 +178,16 @@ def rack_debug():
     return dict(gray=gray, comp=comp, uv=uv, E=E, keep=keep, d=dvec, psi=psi, foot=foot, ref=ref)
 
 
+def cells_rgb(run):
+    """그리드에서 그 회차의 [기준, 정책 끝, 보정 끝] 실제 사진(컬러, 위 글자 띠 제거).
+
+    기준은 teach 때 흑백으로만 저장돼 회색이다 — 컬러 기준이 필요하면 PC1 에서 다시 찍어야 한다."""
+    a = np.asarray(Image.open(os.path.join(ROOT, "docs", "results_1029_pc1_grid.jpg")).convert("RGB"))
+    i = [t["run"] for t in fp.load_trials()].index(run)
+    row = a[i * 240:(i + 1) * 240]
+    return [row[26:, j * 320:(j + 1) * 320] for j in range(3)]
+
+
 def image_edge(img):
     """축소 프레임(깊이 없음)에서 랙 아래 모서리를 어두운 픽셀로 다시 맞춘다 — 설명용 선.
 
@@ -216,53 +226,68 @@ def draw_edge(ax, img, color):
 
 
 # ───────────────────────── 메소드 v1 — 시스템 블록선도 ─────────────────────────
-def method_v1_system():
+def draw_system(ax, compact=False):
+    """블록선도 본체 — 정책·보정기·도착 판정이 베이스 명령을 나눠 갖는 모양.
+
+    좌표는 16 픽셀 = 1 칸. 넓은 판은 100 × 40.5 칸(그림 폭 전체), compact 는 같은 모양을 62 칸 폭으로 좁힌 판."""
     import matplotlib.patches as mp
-    fig = fk.figure(1600, 830)
-    ax = fig.add_axes([0, 0.19, 1, 0.81])
-    ax.set_xlim(0, 100)
-    ax.set_ylim(0, 42)
+    if compact:
+        g = dict(xmax=62, in0=0.7, pol=(9, 26), arm=(49, 61), l_in=4.45, l_arm=37.5, vx=17.5, l_bv=27.5,
+                 sw_c=38.5, sw_n=44.5, pan=(6, 31.5), meas=(7.5, 25.5), turn=(28.5, 36), l_rgbd=3.9, l_corr=21.5,
+                 gate=(33, 47), gx=41.5, odo=55, l_odo=54.3)
+    else:
+        g = dict(xmax=100, in0=3, pol=(15, 37), arm=(80, 97), l_in=8.6, l_arm=58.5, vx=26, l_bv=44.5,
+                 sw_c=64, sw_n=72, pan=(17.5, 44), meas=(20, 41), turn=(47, 59.5), l_rgbd=9.6, l_corr=39.5,
+                 gate=(59, 77), gx=68, odo=88.5, l_odo=88.5)
+    ax.set_xlim(0, g["xmax"])
+    ax.set_ylim(0, 40.5)
     ax.set_aspect("equal")
     ax.axis("off")
+    sc, sn = g["sw_c"], g["sw_n"]
 
     # 정책 → 팔
-    arr(ax, (3, 34), (15, 34))
-    label(ax, 8.6, 35.6, "영상 · 관절")
-    block(ax, 15, 37, 34, "모방학습 정책\n(ACT)", h=10)
-    arr(ax, (37, 34), (80, 34))
-    label(ax, 58.5, 35.6, "팔 관절 목표")
-    block(ax, 80, 97, 34, "양팔", h=10)
+    arr(ax, (g["in0"], 34), (g["pol"][0], 34))
+    label(ax, g["l_in"], 35.6, "영상 · 관절")
+    block(ax, *g["pol"], 34, "모방학습 정책\n(ACT)", h=10)
+    arr(ax, (g["pol"][1], 34), (g["arm"][0], 34))
+    label(ax, g["l_arm"], 35.6, "팔 관절 목표")
+    block(ax, *g["arm"], 34, "양팔", h=10)
 
     # 정책 → 스위치 위 접점 (베이스 속도, 개방루프)
-    line(ax, [(26, 29), (26, 24), (63.4, 24)])
-    label(ax, 44.5, 25.6, "베이스 속도")
+    line(ax, [(g["vx"], 29), (g["vx"], 24), (sc - 0.6, 24)])
+    label(ax, g["l_bv"], 25.6, "베이스 속도")
 
     # 보정기 (제안) — 측정 → 회전 → 스위치 아래 접점
-    ax.add_patch(mp.FancyBboxPatch((17.5, 10.6), 44, 10.8, boxstyle="round,pad=0.5", linewidth=0,
+    ax.add_patch(mp.FancyBboxPatch((g["pan"][0], 10.6), g["pan"][1], 10.8, boxstyle="round,pad=0.5", linewidth=0,
                                    facecolor=C_FIX_BG, zorder=1))
-    arr(ax, (3, 16), (20, 16), color=C_FIX)
-    label(ax, 9.6, 17.6, "RGB-D")
-    block(ax, 20, 41, 16, "랙 방향 잔차 측정", h=7.4, edge=C_FIX, face="#ffffff")
-    arr(ax, (41, 16), (47, 16), color=C_FIX)
-    block(ax, 47, 59.5, 16, "회전", h=7.4, edge=C_FIX, face="#ffffff")
-    line(ax, [(59.5, 16), (63.4, 16)], color=C_FIX)
-    label(ax, 39.5, 8.2, "보정기", color=C_FIX)
+    arr(ax, (g["in0"], 16), (g["meas"][0], 16), color=C_FIX)
+    label(ax, g["l_rgbd"], 17.6, "RGB-D")
+    block(ax, *g["meas"], 16, "랙 방향 잔차 측정", h=7.4, edge=C_FIX, face="#ffffff")
+    arr(ax, (g["meas"][1], 16), (g["turn"][0], 16), color=C_FIX)
+    block(ax, *g["turn"], 16, "회전", h=7.4, edge=C_FIX, face="#ffffff")
+    line(ax, [(g["turn"][1], 16), (sc - 0.6, 16)], color=C_FIX)
+    label(ax, g["l_corr"], 8.2, "보정기", color=C_FIX)
 
     # 스위치
-    for x, y, c in ((64, 24, fk.INK), (64, 16, C_FIX), (72, 20, fk.INK)):
+    for x, y, c in ((sc, 24, fk.INK), (sc, 16, C_FIX), (sn, 20, fk.INK)):
         ax.add_patch(mp.Circle((x, y), 0.62, facecolor="#ffffff", edgecolor=c, linewidth=1.7, zorder=6))
-    line(ax, [(71.5, 20.25), (64.55, 23.72)], lw=2.6)
-    line(ax, [(71.5, 19.75), (64.55, 16.28)], color=C_FIX, ls=(0, (3, 2.2)), lw=2.0)
-    arr(ax, (72.62, 20), (80, 20))
-    block(ax, 80, 97, 20, "베이스", h=10)
+    line(ax, [(sn - 0.5, 20.25), (sc + 0.55, 23.72)], lw=2.6)
+    line(ax, [(sn - 0.5, 19.75), (sc + 0.55, 16.28)], color=C_FIX, ls=(0, (3, 2.2)), lw=2.0)
+    arr(ax, (sn + 0.62, 20), (g["arm"][0], 20))
+    block(ax, *g["arm"], 20, "베이스", h=10)
 
     # 도착 판정 — 바퀴 오도메트리로 스위치를 넘긴다
-    line(ax, [(88.5, 15), (88.5, 5.5)])
-    arr(ax, (88.5, 5.5), (77, 5.5))
-    label(ax, 88.5, 2.6, "바퀴 오도메트리")
-    block(ax, 59, 77, 5.5, "도착 판정", h=7.4)
-    arr(ax, (68, 9.2), (68, 17.4), ls=(0, (3, 2.2)))
+    line(ax, [(g["odo"], 15), (g["odo"], 5.5)])
+    arr(ax, (g["odo"], 5.5), (g["gate"][1], 5.5))
+    label(ax, g["l_odo"], 2.6, "바퀴 오도메트리")
+    block(ax, *g["gate"], 5.5, "도착 판정", h=7.4)
+    ys = 16.28 + (19.75 - 16.28) * (g["gx"] - sc - 0.55) / (sn - 0.5 - sc - 0.55)     # 점선 지렛대의 그 자리 높이
+    arr(ax, (g["gx"], 9.2), (g["gx"], ys - 0.55), ls=(0, (3, 2.2)))
 
+
+def method_v1_system():
+    fig = fk.figure(1600, 800)
+    draw_system(fig.add_axes([0, 0.19, 1, 0.81]))
     finish(fig, "method_v1_system",
            "그림 M-1. 보정 층의 자리 — 정책(ACT)은 팔 관절 목표와 베이스 속도를 함께 내고, 베이스 속도는 되먹임 없이 그대로 나간다(개방루프). 도착 판정은 바퀴 오도메트리 적분이 "
            "시연 100회 끝점 분포(회전 78.7±2.3° · 전진 1.62±0.10 m) 안에 들면 스위치를 아래로 넘긴다. 그 틱부터 베이스 명령만 보정기(파랑)가 낸다 — 정지한 채 cam_high RGB-D 로 "
@@ -283,26 +308,25 @@ def robot(ax, x, y, heading, color, ls="-", lw=2.0, face="none", L=0.62, W=0.48,
                             facecolor=color, edgecolor=color, linewidth=1, transform=tr, zorder=z + 1))
 
 
-def method_v2_scene():
+def draw_scene(a):
+    """위에서 본 이동과 도착 오차 (도식 — 오차 각은 키워 그렸다). 시작이 아래, 책상이 위."""
     import matplotlib.patches as mp
-    fig = fk.figure(1600, 900)
-    rep = {t["run"]: t for t in fp.load_trials()}[REP]
 
-    # ── (a) 위에서 본 이동과 도착 오차 (도식 — 오차 각은 키워 그렸다) ──
-    a = fig.add_axes([0.015, 0.185, 0.375, 0.775])       # 600 × 697 픽셀
+    def unit(th):
+        return np.array([np.cos(np.radians(th)), np.sin(np.radians(th))])
+
+    th_ref, e_draw = 90.0, 18.0                           # 목표 방향(책상 정면) · 그림에서 키운 오차 각
+    th_pol = th_ref - e_draw
+    S = np.zeros(2)
+    Pt = 1.6 * unit(th_pol)
+    rack = Pt + np.array([0.0, 0.86])
     a.set_xlim(-0.95, 1.78)
     a.set_ylim(-0.45, 2.72)
     a.set_aspect("equal")
     a.axis("off")
-    tag(a, "(a)", y=0.955)
-    th_ref, e_draw = 90.0, 18.0                           # 목표 방향(책상 정면) · 그림에서 키운 오차 각
-    th_pol = th_ref - e_draw
-    S = np.array([0.0, 0.0])
-    Pt = 1.6 * np.array([np.cos(np.radians(th_pol)), np.sin(np.radians(th_pol))])
     # 책상 · 랙
     a.add_patch(mp.Rectangle((Pt[0] - 0.80, Pt[1] + 0.40), 1.6, 0.70, facecolor=fk.PANEL, edgecolor=fk.INK,
                              linewidth=1.5, zorder=1))
-    rack = np.array([Pt[0], Pt[1] + 0.86])
     a.add_patch(mp.Rectangle((rack[0] - 0.085, rack[1] - 0.055), 0.17, 0.11, facecolor=fk.INK, edgecolor=fk.INK,
                              zorder=3))
     label(a, rack[0] - 0.14, rack[1], "랙", ha="right", color=fk.INK)
@@ -310,32 +334,56 @@ def method_v2_scene():
     robot(a, *S, 0, fk.MUTED, ls=(0, (4, 3)), lw=1.6)
     label(a, -0.62, 0.0, "시작")
     a.add_patch(mp.Arc(S, 1.15, 1.15, theta1=0, theta2=th_pol, color=fk.INK, linewidth=1.6, zorder=4))
-    tip = 0.575 * np.array([np.cos(np.radians(th_pol)), np.sin(np.radians(th_pol))])
-    arr(a, tip + 0.02 * np.array([np.sin(np.radians(th_pol)), -np.cos(np.radians(th_pol))]), tip, lw=1.6)
-    u = Pt / np.linalg.norm(Pt)
+    u = unit(th_pol)
+    tip = 0.575 * u
+    arr(a, tip + 0.02 * np.array([u[1], -u[0]]), tip, lw=1.6)
     arr(a, 0.66 * u, Pt - 0.40 * u, lw=1.6)
     # 도착 자세 — 정책 끝(주황) · 보정 끝(파랑)
     robot(a, *Pt, th_pol, C_POLICY, lw=2.4)
     robot(a, *Pt, th_ref, C_FIX, lw=2.4)
     for th, c, ln in ((th_pol, C_POLICY, 1.0), (th_ref, C_FIX, 0.78)):
-        v = np.array([np.cos(np.radians(th)), np.sin(np.radians(th))])
-        line(a, [Pt + 0.33 * v, Pt + ln * v], color=c, ls=(0, (3, 2.2)), lw=1.8)
+        line(a, [Pt + 0.33 * unit(th), Pt + ln * unit(th)], color=c, ls=(0, (3, 2.2)), lw=1.8)
     a.add_patch(mp.Arc(Pt, 1.16, 1.16, theta1=th_pol, theta2=th_ref, color=fk.INK, linewidth=1.6, zorder=6))
-    mid = np.radians((th_pol + th_ref) / 2)
-    label(a, Pt[0] + 0.69 * np.cos(mid), Pt[1] + 0.69 * np.sin(mid), "e", color=fk.INK, fs=13, style="italic")
+    pe = Pt + 0.69 * unit((th_pol + th_ref) / 2)
+    label(a, pe[0], pe[1], "e", color=fk.INK, fs=13, style="italic")
     label(a, Pt[0] + 0.50, Pt[1] - 0.20, "정책 끝", color=C_POLICY_T, ha="left")
     label(a, Pt[0] - 0.42, Pt[1] + 0.06, "보정 끝", color=C_FIX, ha="right")
 
-    # ── (b) 기준 영상 — 실제 측정 코드가 잡은 랙 덩어리와 아래 모서리 ──
-    dbg = rack_debug()
-    X0, X1, Y0, Y1 = 150, 450, 110, 335                   # 랙 둘레 4:3 창
-    b = fig.add_axes([0.41, 0.585, 0.281, 0.375])         # 450 × 337 픽셀
+
+REF_WIN = (140, 460, 118, 332)                            # 기준 영상의 랙 둘레 창 — 축소 프레임(320×214)과 같은 비
+
+
+def draw_ref(b, dbg):
+    """기준 영상 — 실제 측정 코드가 잡은 랙 덩어리(녹색 테두리)와 아래 모서리 점(녹색 점)."""
     show(b, dbg["gray"])
     b.contour(dbg["comp"].astype(float), levels=[0.5], colors=[C_REF], linewidths=1.6)
     b.plot(dbg["uv"][:, 0], dbg["uv"][:, 1], ".", color="#ffffff", markersize=5.5)
     b.plot(dbg["uv"][:, 0], dbg["uv"][:, 1], ".", color=C_REF, markersize=3.2)
-    b.set_xlim(X0, X1)
-    b.set_ylim(Y1, Y0)
+    b.set_xlim(REF_WIN[0], REF_WIN[1])
+    b.set_ylim(REF_WIN[3], REF_WIN[2])
+
+
+def draw_frame(ax, rgb, color):
+    """정책 끝 · 보정 끝 실제 사진(컬러) 위에 그 프레임의 랙 아래 모서리와 기준 방향을 긋는다."""
+    show(ax, rgb)
+    draw_edge(ax, rgb.astype(np.float32).mean(-1), color)
+    ax.set_xlim(0, rgb.shape[1] - 1)
+    ax.set_ylim(rgb.shape[0] - 1, 0)
+
+
+def method_v2_scene():
+    fig = fk.figure(1600, 900)
+    rep = {t["run"]: t for t in fp.load_trials()}[REP]
+
+    a = fig.add_axes([0.015, 0.185, 0.375, 0.775])       # 600 × 697 픽셀
+    draw_scene(a)
+    tag(a, "(a)", y=0.955)
+
+    dbg = rack_debug()
+    b = fig.add_axes([0.41, 0.585, 0.281, 0.375])         # 450 × 337 픽셀
+    draw_ref(b, dbg)
+    b.set_xlim(150, 450)
+    b.set_ylim(335, 110)
     tag(b, "(b)", x=0.025, y=0.97, va="top", bbox=WHITE_BOX)
 
     # ── (c) 책상 평면에 내린 아래 모서리 점과 맞춘 직선 (위에서 본 모양) ──
@@ -356,23 +404,53 @@ def method_v2_scene():
     c.set_axisbelow(True)
     tag(c, "(c)", x=0.04, y=0.96, va="top")
 
-    # ── (d)(e) 정책 끝 · 보정 끝 프레임 — 기준 방향(검은 점선) 대 지금의 아래 모서리 ──
-    _, pol, fin = cells(REP)
+    # ── (d)(e) 정책 끝 · 보정 끝 실제 사진 — 기준 방향(검은 점선) 대 지금의 아래 모서리 ──
+    _, pol, fin = cells_rgb(REP)
     for k, (img, col, t) in enumerate(((pol, C_POLICY, "(d)"), (fin, C_FIX, "(e)"))):
         ax = fig.add_axes([0.41 + k * 0.294, 0.195, 0.281, 0.334])    # 450 × 301 픽셀
-        show(ax, img)
-        draw_edge(ax, img, col)
-        ax.set_xlim(0, img.shape[1] - 1)
-        ax.set_ylim(img.shape[0] - 1, 0)
-        tag(ax, t, x=0.025, y=0.97, va="top",
-            bbox=WHITE_BOX)
+        draw_frame(ax, img, col)
+        tag(ax, t, x=0.025, y=0.97, va="top", bbox=WHITE_BOX)
 
     finish(fig, "method_v2_scene",
            "그림 M-2. 방법 — (a) 정책이 베이스를 개방루프로 몰아 약 79° 돌고 1.6 m 전진한다. 바퀴 오도메트리로 도착을 판정한 자리(주황)에는 방향 오차 e 가 남고, 보정기가 제자리 회전으로 닫는다(파랑). "
            "위에서 본 도식이며 e 는 키워 그렸다(실측 2~10°). (b) 기준 영상에서 랙을 「책상 평면 위 높이 + 어두운 밝기」로 분리한 덩어리(녹색 테두리)와 아래 모서리 점(녹색 점) — 실제 측정 코드의 출력. "
-           f"(c) 그 모서리 점을 책상 평면에 내려 맞춘 직선(위에서 본 모양, 회색은 랙 덩어리 점). 이 직선의 방향을 기준 영상의 것과 견준 각이 잔차 e 다. (d) 정책 끝({rep['policy']:+.2f}°)과 (e) 보정 끝({rep['final']:+.2f}°) — "
+           f"(c) 그 모서리 점을 책상 평면에 내려 맞춘 직선(위에서 본 모양, 회색은 랙 덩어리 점). 이 직선의 방향을 기준 영상의 것과 견준 각이 잔차 e 다. (d) 정책 끝({rep['policy']:+.2f}°)과 (e) 보정 끝({rep['final']:+.2f}°)의 실제 사진 — "
            f"검은 점선은 기준 방향, 색 실선은 그 프레임의 랙 아래 모서리. 회차 {REP}, PC1 실기 2026-10-29 · (d)(e)의 선은 축소 영상에서 다시 맞춘 설명용(각도 값은 depth 측정).",
            0.165)
+
+
+# ───────────────────────── 메소드 v4 — 블록선도 + 장면·실제 사진 (v1 + v2) ─────────────────────────
+def method_v4_combined():
+    fig = fk.figure(1600, 1200)
+    rep = {t["run"]: t for t in fp.load_trials()}[REP]
+
+    a = fig.add_axes([0.004, 0.455, 0.62, 0.54])          # 992 × 648 픽셀
+    draw_system(a, compact=True)
+    tag(a, "(a)", x=0.008, y=0.99, va="top")
+
+    b = fig.add_axes([0.642, 0.455, 0.35, 0.54])          # 560 × 648 픽셀
+    draw_scene(b)
+    tag(b, "(b)", x=0.0, y=0.99, va="top")
+
+    dbg = rack_debug()
+    _, pol, fin = cells_rgb(REP)
+    X, W, GAP, Y, H = 0.004, 0.325, 0.0085, 0.145, 0.29   # 사진 칸 520 × 348 픽셀
+    c = fig.add_axes([X, Y, W, H])
+    draw_ref(c, dbg)
+    tag(c, "(c)", x=0.022, y=0.968, va="top", bbox=WHITE_BOX)
+    for k, (img, col, t) in enumerate(((pol, C_POLICY, "(d)"), (fin, C_FIX, "(e)")), start=1):
+        ax = fig.add_axes([X + k * (W + GAP), Y, W, H])
+        draw_frame(ax, img, col)
+        tag(ax, t, x=0.022, y=0.968, va="top", bbox=WHITE_BOX)
+
+    finish(fig, "method_v4_combined",
+           "그림 M. 방법 — (a) 정책(ACT)은 팔 관절 목표와 베이스 속도를 함께 내고, 베이스 속도는 되먹임 없이 그대로 나간다(개방루프). 도착 판정은 바퀴 오도메트리 적분이 시연 100회 끝점 분포"
+           "(회전 78.7±2.3° · 전진 1.62±0.10 m) 안에 들면 스위치를 넘기고, 그 틱부터 베이스 명령만 보정기(파랑)가 낸다. 팔은 끝까지 정책이 제어한다. "
+           "(b) 위에서 본 이동 — 약 79° 돌고 1.6 m 전진해 도착을 판정한 자리(주황)에 방향 오차 e 가 남고, 보정기가 제자리 회전으로 닫는다(파랑). 도식이며 e 는 키워 그렸다(실측 2~10°). "
+           "(c) 목표 자세에서 찍은 기준 영상 — 랙을 「책상 평면 위 높이 + 어두운 밝기」로 분리한 덩어리(녹색 테두리)와 아래 모서리 점(녹색 점), 실제 측정 코드의 출력. 이 모서리를 책상 평면에 내린 직선의 방향을 "
+           f"기준과 견준 각이 잔차 e 다. (d) 정책 끝({rep['policy']:+.2f}°)과 (e) 보정 끝({rep['final']:+.2f}°)의 실제 사진 — 검은 점선은 기준 방향, 색 실선은 그 프레임의 랙 아래 모서리. 보정기는 정지한 채 e 를 재고 그만큼 회전하기를 "
+           f"|e| ≤ 1° 또는 5회까지 되풀이한다. 회차 {REP}, PC1 실기 2026-10-29 · (d)(e)의 선은 축소 영상에서 다시 맞춘 설명용(각도 값은 depth 측정) · 기준 영상은 흑백으로만 저장돼 있다.",
+           0.13)
 
 
 # ───────────────────────── 메소드 v3 — 시간축 ─────────────────────────
@@ -515,10 +593,9 @@ def exp_v2_frames():
     trials = fp.load_trials()
     n = len(trials)
     rep = {t["run"]: t for t in trials}[REP]
-    ref, pol, fin = cells(REP)
+    imgs = cells_rgb(REP)                                 # 기준(흑백 저장) · 정책 끝 · 보정 끝 실제 사진
     fig = fk.figure(1600, 860)
     W, H, X0, GAP = 0.3125, 0.389, 0.0155, 0.0155         # 칸 500 × 334 픽셀
-    imgs = (np.stack([ref] * 3, -1).astype(np.uint8), overlay(ref, pol), overlay(ref, fin))
     for k, (img, t) in enumerate(zip(imgs, ("(a)", "(b)", "(c)"))):
         ax = fig.add_axes([X0 + k * (W + GAP), 0.585, W, H])
         show(ax, img)
@@ -529,9 +606,12 @@ def exp_v2_frames():
     fin_y = np.array([t["final"] for t in trials])
     rng = np.random.default_rng(0)
     d.axvspan(-1, 1, color=C_BAND, zorder=0)
+    jit = {1: 1 + rng.uniform(-0.2, 0.2, n), 0: rng.uniform(-0.2, 0.2, n)}
+    for k in range(n):                                    # 회차마다 정책 끝 → 보정 끝을 잇는다
+        d.plot([pol_y[k], fin_y[k]], [jit[1][k], jit[0][k]], color="#b7bcc1", linewidth=1.1, zorder=2)
     for y0, v, c in ((1, pol_y, C_POLICY), (0, fin_y, C_FIX)):
-        d.plot(v, y0 + rng.uniform(-0.2, 0.2, len(v)), "o", color=c, markersize=9.5, alpha=0.85, zorder=3,
-               markeredgecolor="#ffffff", markeredgewidth=0.8)
+        d.plot(v, jit[y0], "o", color=c, markersize=6.5, zorder=3,
+               markeredgecolor="#ffffff", markeredgewidth=0.7)
         m = np.abs(v).mean()
         d.plot([m, m], [y0 - 0.36, y0 + 0.36], color=fk.INK, linewidth=3.0, zorder=4)
         d.text(m + 0.12, y0 + 0.37, f"{m:.2f}°", ha="left", va="center", fontsize=12.5, color=fk.INK,
@@ -547,10 +627,10 @@ def exp_v2_frames():
     tag(d, "(d)", x=-0.075, y=1.0, va="top")
     in1 = sum(abs(v) <= 1.0 for v in fin_y)
     finish(fig, "exp_v2_frames",
-           f"그림 E-2. 실기 결과 — (a) 목표 자세에서 찍은 기준 영상. (b) 기준(청록)에 정책 끝 프레임(빨강)을 겹친 것: 회차 {REP}, {rep['policy']:+.2f}°. 책상 모서리와 랙이 틀어져 있다. (c) 보정 끝({rep['final']:+.2f}°)을 겹친 것: "
-           "모서리 방향이 포개진다. 랙이 옆으로 어긋나 남는 것은 닫지 않은 전진·옆 잔차다. "
-           f"(d) {n}회차의 방향 오차(점 하나가 한 회차, 검은 세로선과 숫자는 |오차| 평균) — {np.abs(pol_y).mean():.2f}° → {np.abs(fin_y).mean():.2f}°, "
-           f"허용 ±1°(녹색 띠) 안 0/{n} → {in1}/{n}. PC1 실기 2026-10-29, 회차 1711–1735 중 21회 · 오차 = 보정에 쓴 랙 측정(cam_high RGB-D, 독립 측정 아님) · 영상은 640×480 의 축소판.",
+           f"그림 E-2. 실기 결과 — 대표 회차 {REP} 의 cam_high 실제 사진: (a) 목표 자세에서 찍은 기준 영상, (b) 정책 끝({rep['policy']:+.2f}°) — 책상과 랙이 틀어져 보인다, (c) 보정 끝({rep['final']:+.2f}°) — 책상 모서리 방향이 기준과 같아졌다. "
+           "랙이 기준보다 옆·위로 치우쳐 남는 것은 닫지 않은 전진·옆 잔차다. "
+           f"(d) {n}회차의 방향 오차(점 하나가 한 회차, 회색 선이 같은 회차의 정책 끝과 보정 끝을 잇는다, 검은 세로선과 숫자는 |오차| 평균) — {np.abs(pol_y).mean():.2f}° → {np.abs(fin_y).mean():.2f}°, "
+           f"허용 ±1°(녹색 띠) 안 0/{n} → {in1}/{n}. PC1 실기 2026-10-29, 회차 1711–1735 중 21회 · 오차 = 보정에 쓴 랙 측정(cam_high RGB-D, 독립 측정 아님) · 사진은 640×480 의 축소판, 기준 영상은 흑백으로만 저장돼 있다.",
            0.135)
 
 
@@ -602,7 +682,7 @@ def _rows():
 
 
 if __name__ == "__main__":
-    which = sys.argv[1:] or ["method_v1_system", "method_v2_scene", "method_v3_timeline",
+    which = sys.argv[1:] or ["method_v1_system", "method_v2_scene", "method_v3_timeline", "method_v4_combined",
                              "exp_v1_paired", "exp_v2_frames", "exp_v3_dumbbell"]
     for name in which:
         globals()[name]()
