@@ -279,10 +279,129 @@ def fig7_control_loop():
     fk.save(fig, os.path.join(OUT, "fig7_control_loop.png"))
 
 
+def fig8_method(run="1718"):
+    """메소드 통합 그림 — (a) 단계 전환 · (b) 보정 제어 루프 · (c) 랙 yaw 측정 원리."""
+    import matplotlib.patches as mp
+    from PIL import Image
+
+    fig = fk.figure(1600, 1250)
+
+    def block(ax, x0, x1, cy, lines, edge=fk.INK, face="#f4f5f6", h=10, fs=10.5):
+        ax.add_patch(mp.FancyBboxPatch((x0, cy - h / 2), x1 - x0, h,
+                                       boxstyle="round,pad=0.45", linewidth=1.6,
+                                       edgecolor=edge, facecolor=face))
+        ax.text((x0 + x1) / 2, cy, lines, ha="center", va="center",
+                fontsize=fs, color=fk.INK, linespacing=1.5)
+
+    def arr(ax, p0, p1, label=None, color=fk.INK, dy=1.2, ls="-"):
+        ax.annotate("", xy=p1, xytext=p0,
+                    arrowprops=dict(arrowstyle="-|>", color=color, linewidth=1.7,
+                                    linestyle=ls, shrinkA=0, shrinkB=0))
+        if label:
+            ax.text((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + dy, label,
+                    ha="center", va="bottom", fontsize=10, color=fk.MUTED)
+
+    def line(ax, pts, color=fk.INK, ls="-"):
+        xs, ys = zip(*pts)
+        ax.plot(xs, ys, color=color, linewidth=1.7, linestyle=ls, solid_capstyle="round")
+
+    # ── (a) 단계 전환 ─────────────────────────────────────────
+    a = fig.add_axes([0.02, 0.72, 0.96, 0.23])
+    a.set_xlim(0, 100)
+    a.set_ylim(-2, 18)
+    a.axis("off")
+    a.set_title("(a) 이동 단계의 전환", fontsize=11.5, color=fk.INK, loc="left", pad=6)
+    block(a, 2, 27, 8, "모방학습 정책 (ACT)\n베이스 속도 (개방루프)", h=11)
+    block(a, 37, 63, 8, "도착 판정\n오도 적분 ∈ 시연 끝점 띠", h=11)
+    block(a, 73, 98, 8, "루프 안 보정기\n회전만 닫음", edge=C_FIX, face="#eef3fd", h=11)
+    arr(a, (27.5, 8), (36.5, 8), "베이스 속도", dy=1.6)
+    arr(a, (63.5, 8), (72.5, 8), "베이스만 전환", color=C_FIX, dy=1.6)
+    a.text(68, 0.0, "팔은 끝까지 정책이 제어", ha="center", va="bottom", fontsize=10, color=fk.MUTED)
+
+    # ── (b) 보정 제어 루프 ────────────────────────────────────
+    b = fig.add_axes([0.02, 0.17, 0.57, 0.47])
+    b.set_xlim(0, 100)
+    b.set_ylim(0, 64.5)
+    b.set_aspect("equal")
+    b.axis("off")
+    b.set_title("(b) 보정 제어 루프 — 회전(yaw)만 닫는다", fontsize=11.5, color=fk.INK, loc="left", pad=6)
+    CY = 40
+    b.add_patch(mp.Circle((10, CY), 1.7, facecolor="white", edgecolor=fk.INK, linewidth=1.6))
+    b.text(7.9, CY + 2.2, "+", fontsize=12, color=fk.INK, ha="center")
+    b.text(11.9, CY - 4.4, "−", fontsize=12, color=fk.INK, ha="center")
+    arr(b, (1, CY), (8.3, CY))
+    b.text(4.5, CY + 1.4, "기준", ha="center", va="bottom", fontsize=10, color=fk.MUTED)
+    arr(b, (11.7, CY), (17, CY))
+    b.text(12.9, CY + 1.4, "e", ha="center", va="bottom", fontsize=10, color=fk.MUTED)
+    block(b, 17, 34, CY, "회전 명령\nθ = e", h=12)
+    arr(b, (34, CY), (39, CY))
+    block(b, 39, 58, CY, "회전 실행\n(오도 정지)", edge=C_FIX, face="#eef3fd", h=12)
+    arr(b, (58, CY), (63, CY))
+    block(b, 63, 78, CY, "베이스", h=12)
+    arr(b, (78, CY), (92, CY))
+    b.text(85, CY + 1.4, "도달 자세", ha="center", va="bottom", fontsize=10, color=fk.MUTED)
+    line(b, [(70.5, CY - 6.45), (70.5, CY - 13), (48.5, CY - 13)])
+    arr(b, (48.5, CY - 13), (48.5, CY - 6.45))
+    b.text(59.5, CY - 15.5, "바퀴 오도메트리", ha="center", va="top", fontsize=10, color=fk.MUTED)
+    line(b, [(87, CY), (87, 9), (64, 9)])
+    block(b, 30, 64, 9, "랙 yaw 측정 — cam_high RGB-D\n(정지 상태에서만)", h=11, fs=10)
+    line(b, [(30, 9), (10, 9)])
+    arr(b, (10, 9), (10, CY - 1.7))
+    block(b, 17, 40, 58, "|e| ≤ 1° 또는 5회 → 종료", h=7, face="#ffffff", fs=10)
+    b.plot([15.3, 15.3], [CY, 58], color=fk.INK, linewidth=1.7, linestyle="--")
+    arr(b, (15.3, 58), (16.55, 58), ls="--")
+
+    # ── (c) 랙 yaw 측정 원리 — 실제 프레임의 아래 모서리 ──────
+    c = fig.add_axes([0.63, 0.17, 0.35, 0.47])
+    c.axis("off")
+    c.set_title("(c) 랙 yaw = 아래 모서리의 기울기", fontsize=11.5, color=fk.INK, loc="left", pad=6)
+    grid = np.asarray(Image.open(os.path.join(ROOT, "docs", "results_1029_pc1_grid.jpg")).convert("L"),
+                      dtype=np.float32)
+    runs = [r["run"] for r in load_trials()]
+    i = runs.index(run)
+    img = grid[i * 240 + 26:(i + 1) * 240, 320:640]      # 정책 끝 칸 (글자 띠 제거)
+    c.imshow(img, cmap="gray", vmin=0, vmax=255, interpolation="bilinear")
+    # 랙 아래 모서리: 어두운 열이 연속으로 이어진 덩어리(랙)에서 열마다 가장 아래 점 → 직선 맞춤
+    m = np.zeros(img.shape, bool)
+    m[20:140, 60:260] = img[20:140, 60:260] < 70
+    counts = m.sum(axis=0)
+    runs, start = [], None
+    for x in range(321):
+        on = x < 320 and counts[x] > 5
+        if on and start is None:
+            start = x
+        if not on and start is not None:
+            runs.append((start, x - 1))
+            start = None
+    def bottoms(r):
+        return np.array([np.nonzero(m[:, x])[0].max() for x in range(r[0], r[1] + 1)], float)
+    # 아래 점이 ROI 경계(139)에 닿은 덩어리는 책상 뒤 틈 — 랙이 아니다
+    runs = [r for r in runs if bottoms(r).max() < 139]
+    c0, c1 = max(runs, key=lambda r: counts[r[0]:r[1] + 1].sum())
+    xs = np.arange(c0, c1 + 1, dtype=float)
+    ys = bottoms((c0, c1))
+    good = np.abs(ys - np.median(ys)) < 12
+    k, b0 = np.polyfit(xs[good], ys[good], 1)
+    x0, x1 = c0 - 30, c1 + 30
+    xm, ym = (x0 + x1) / 2, k * (x0 + x1) / 2 + b0
+    c.plot([x0, x1], [k * x0 + b0, k * x1 + b0], color=C_POLICY, linewidth=3)
+    c.plot([x0, x1], [ym, ym], color="#15803d", linewidth=2, linestyle="--")
+    c.text(xm + 46, ym + 18, "yaw", fontsize=11, color=fk.INK, ha="center", fontweight="bold",
+           bbox=dict(facecolor="white", edgecolor="none", pad=2))
+
+    caption(fig, "그림 M. 방법 — (a) 정책이 베이스를 개방루프로 몰고, 바퀴 오도메트리 적분이 시연 100회 끝점 분포 띠(회전 78.7±2.3° · 전진 1.62±0.10 m)에 들면 축별로 잠가\n"
+                 "도착을 판정하며, 그 틱부터 베이스 명령만 같은 프로세스의 보정기로 넘어간다(팔은 정책 그대로). (b) 보정기는 정지 상태에서 cam_high RGB-D 로 랙 yaw 잔차 e 를\n"
+                 "재서 그만큼 회전하고, 회전은 바퀴 오도메트리 적분으로 정지한다. 캐스터·유격으로 덜 돈 몫은 재측정·재회전이 흡수하며(실기 반복 2~5회), |e| ≤ 1° 또는 5회에\n"
+                 "종료하고 베이스를 잠근다. 전진·옆 잔차는 측정만 한다. (c) yaw = 랙(검은 덩어리) 영상 아래 모서리를 책상 평면에 투영한 직선(주황 실선)이 기준 프레임의 수평(녹색 점선)과\n"
+                 f"이루는 각. 사진은 회차 {run} 정책 끝(+9.69°), 모서리 선은 이 그림에서 어두운 픽셀로 다시 맞춘 설명용(실제 측정은 depth 투영).")
+    fk.save(fig, os.path.join(OUT, "fig8_method.png"))
+
+
 if __name__ == "__main__":
     fig1_overview()
     fig2_timeline()
     fig3_before_after()
     fig4_convergence()
     fig7_control_loop()
+    fig8_method()
     print("완료:", OUT)
