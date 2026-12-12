@@ -58,6 +58,14 @@ ARRIVE_GATE=odom ARRIVE_STATS=configs/t01_demo_endpoints.json ARRIVE_CORRECT=yaw
 - `ARRIVE_CORRECT=rack` 은 회전 뒤 직진까지 닫는다 — 실기 검증 안 됨(합성 테스트만). `ARRIVE_GATE=cam` 은 ORB 라 흰 책상에서 안 걸린다.
 - 아래 「실험 순서」의 4·5(별도 프로세스 `arrive.py measure/correct`)는 개발·검산용으로 남긴다. 논문 회차는 위 한 명령으로 돈다.
 
+## 논문 · 포스터 산출물 (2026-12-12)
+
+- 고른 그림: 메소드 `docs/figures/final/method_v4_combined.png` · 실험 `docs/figures/final/exp_v2_frames.png`. 논문에 붙일 캡션 없는 판은 `docs/figures/final/nocap/` 의 같은 이름.
+  다시 그리기: `uv run --with matplotlib --with numpy --with pillow --with opencv-python-headless python3 scripts/fig_final.py` (그 밖 후보 5장도 같이 나온다).
+- 집계는 **20회** — 실기 21회 중 5회 상한에서 −1.13° 로 끝난 1721 을 뺀다(소유자 결정). 정책 끝 평균 5.88° → 보정 끝 0.52°, 1° 안 20/20, 회전 중앙 3회.
+  `docs/results_1029_pc1.md` 와 회차 표는 21회 그대로다. `docs/figures/fig1`~`fig8` 은 21회로 그린 앞선 초안.
+- 글: 초록 `docs/abstract_ko.md` · `docs/abstract_en.md`, 포스터 방법·실험 문단 `docs/poster_ko.md`.
+
 ## 실험 순서 (개발·검산용, 회차마다 짝 측정)
 
 0. **하루 시작**: 베이스 상태 확인 — `./run.sh scripts/base_turn.py --deg ±10 --stop-by odom --creep 8 --min-move 6` 3~4 회를 마커와 대조(10/28 14:45 수준 ≤0.6° 재현되는지).
