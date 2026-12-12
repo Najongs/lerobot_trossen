@@ -215,9 +215,74 @@ def fig4_convergence():
     fk.save(fig, os.path.join(OUT, "fig4_convergence.png"))
 
 
+def fig7_control_loop():
+    """보정기 제어 블록선도 — 카메라 바깥 루프 + 바퀴 오도 안쪽 루프."""
+    import matplotlib.patches as mp
+    fig = fk.figure(1600, 780)
+    ax = fig.add_axes([0, 0.24, 1, 0.76])
+    ax.set_xlim(0, 100)
+    ax.set_ylim(0, 37)
+    ax.set_aspect("equal")
+    ax.axis("off")
+
+    def block(x0, x1, cy, lines, edge=fk.INK, face="#f4f5f6", h=7.5):
+        ax.add_patch(mp.FancyBboxPatch((x0, cy - h / 2), x1 - x0, h,
+                                       boxstyle="round,pad=0.45", linewidth=1.6,
+                                       edgecolor=edge, facecolor=face))
+        ax.text((x0 + x1) / 2, cy, lines, ha="center", va="center",
+                fontsize=10.5, color=fk.INK, linespacing=1.5)
+
+    def arr(p0, p1, label=None, color=fk.INK, dy=1.3, ls="-"):
+        ax.annotate("", xy=p1, xytext=p0,
+                    arrowprops=dict(arrowstyle="-|>", color=color, linewidth=1.7,
+                                    linestyle=ls, shrinkA=0, shrinkB=0))
+        if label:
+            ax.text((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 + dy, label,
+                    ha="center", va="bottom", fontsize=10, color=fk.MUTED)
+
+    def line(pts, color=fk.INK):
+        xs, ys = zip(*pts)
+        ax.plot(xs, ys, color=color, linewidth=1.7, solid_capstyle="round")
+
+    CY = 23          # 본 루프 줄
+    SY = 7.5         # 피드백(측정) 줄
+    # 합산점
+    ax.add_patch(mp.Circle((15, CY), 1.5, facecolor="white", edgecolor=fk.INK, linewidth=1.6))
+    ax.text(13.2, CY + 1.9, "+", fontsize=12, color=fk.INK, ha="center")
+    ax.text(16.6, CY - 3.6, "−", fontsize=12, color=fk.INK, ha="center")
+
+    arr((3, CY), (13.5, CY), "기준 랙 자세", dy=1.1)
+    arr((16.5, CY), (24, CY))
+    ax.text(18.3, CY + 1.2, "잔차 e", ha="center", va="bottom", fontsize=10, color=fk.MUTED)
+    block(24, 40, CY, "회전 명령\nθ = e")
+    arr((40, CY), (46, CY))
+    block(46, 64, CY, "회전 실행\n(바퀴 오도로 정지)", edge=C_FIX, face="#eef3fd")
+    arr((64, CY), (70, CY))
+    block(70, 84, CY, "베이스\n(캐스터 차동구동)")
+    arr((84, CY), (97, CY), "도달 자세", dy=1.1)
+    # 안쪽 루프 — 베이스 → 회전 실행 (바퀴 오도메트리)
+    line([(77, CY - 3.75 - 0.45), (77, CY - 8.5), (55, CY - 8.5)])
+    arr((55, CY - 8.5), (55, CY - 3.75 - 0.45), color=fk.INK)
+    ax.text(66, CY - 10.3, "바퀴 오도메트리", ha="center", fontsize=10, color=fk.MUTED)
+    # 바깥 루프 — 도달 자세 → 랙 측정 → 합산점(−)
+    line([(92, CY), (92, SY), (66, SY)])
+    block(42, 66, SY, "랙 자세 측정 — cam_high RGB-D\n(정지 상태에서만)", h=6.5)
+    line([(42, SY), (15, SY)])
+    arr((15, SY), (15, CY - 1.5), color=fk.INK)
+    # 종료 조건
+    block(24, 40, 33, "|e| ≤ 1° 또는 5회\n→ 종료 · 베이스 잠금", h=6, face="#ffffff")
+    ax.plot([21.5, 21.5], [CY, 33], color=fk.INK, linewidth=1.7, linestyle="--")
+    arr((21.5, 33), (24 - 0.45, 33), ls="--")
+    caption(fig, "그림 7. 도착 판정 뒤의 보정 제어 루프 — 바깥 루프는 cam_high RGB-D 로 랙 자세를 재서 기준과의 잔차 e 를 얻고(측정은 정지 상태에서만), 잔차만큼 회전 명령을 낸다.\n"
+                 "안쪽 루프는 바퀴 오도메트리 적분이 명령 각에 닿으면 정지한다. 캐스터·유격 때문에 한 번의 회전은 명령보다 적게 돌 수 있고, 그 몫은 바깥 루프의 재측정·재회전이 흡수한다\n"
+                 "(실기 21회차에서 반복 2~5회). |e| ≤ 1° 이거나 5회가 되면 종료하고 베이스를 잠근다. 전진·옆 잔차는 측정만 하고 닫지 않는다.")
+    fk.save(fig, os.path.join(OUT, "fig7_control_loop.png"))
+
+
 if __name__ == "__main__":
     fig1_overview()
     fig2_timeline()
     fig3_before_after()
     fig4_convergence()
+    fig7_control_loop()
     print("완료:", OUT)
