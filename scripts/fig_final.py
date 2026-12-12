@@ -10,10 +10,11 @@
   method_v2_scene     장면 도식 + 측정 원리 — 위에서 본 이동·도착 오차, 기준 영상의 랙 분리·아래 모서리(실제 측정 코드)
   method_v3_timeline  시간축 — 누가 팔·베이스를 모는가 + 대표 회차 1718 의 오도·잔차
   method_v4_combined  v1 + v2 를 한 장으로 — 위 블록선도, 아래 이동 도식·기준 영상의 랙 분리·정책 끝/보정 끝 실제 사진
-  exp_v1_paired       21회차 전후 짝 비교 + 보정 수렴 경로
-  exp_v2_frames       대표 회차 실제 사진(기준·정책 끝·보정 끝) + 21회차 오차 분포
+  exp_v1_paired       20회차 전후 짝 비교 + 보정 수렴 경로
+  exp_v2_frames       대표 회차 실제 사진(기준·정책 끝·보정 끝) + 20회차 오차 분포
   exp_v3_dumbbell     회차별 전후(정책 끝 오차 순) + 회전 수
 
+실험 그림은 21회 중 미수렴 1회(1721)를 뺀 20회로 그린다(EXCLUDE — 소유자 2026-12-12).
 그림 안 글자는 최소로, 설명은 아래 캡션에 (소유자 2026-12-12). 원본·수치 출처는 fig_paper.py 와 같다:
 잔차 = 랙 기준 cam_high RGB-D(보정에 쓴 센서, 독립 측정 아님) · θ·x = 바퀴 오도메트리 적분.
 """
@@ -41,6 +42,14 @@ C_MEAS = "#bcd0f7"       # 보정 중 측정(정지) 구간
 C_GREY = "#c9cdd2"       # 정책 구간 · 그 밖 회차
 FS, FS_S = 12.5, 11.5    # 상자 글씨 · 보조 글씨 — 논문 폭으로 줄어도 읽히게 조금 크게
 REP = "1718"             # 대표 회차
+EXCLUDE = ("1721",)      # 집계에서 빼는 회차 — 5회 상한에서 −1.13°로 끝난 미수렴 1회 (소유자 2026-12-12 「20회로 맞추고」)
+SRC = ("PC1 실기 2026-10-29 — 회차 1711–1735 의 21회 중 5회 상한에서 −1.13°로 끝난 미수렴 1회(1721)를 뺀 20회(코드 97b1a20)"
+       " · 오차 = 보정에 쓴 랙 측정(cam_high RGB-D, 독립 측정 아님)")
+
+
+def trials_used():
+    """실험 그림에 쓰는 회차 — 표의 21회에서 EXCLUDE 를 뺀다. 표(csv)와 사진 그리드는 21회 그대로 둔다."""
+    return [t for t in fp.load_trials() if t["run"] not in EXCLUDE]
 
 
 def wrap(text, max_em=83.0):
@@ -550,7 +559,7 @@ def paired(ax, trials, fs_num=12.5):
 
 
 def exp_v1_paired():
-    trials = fp.load_trials()
+    trials = trials_used()
     n = len(trials)
     fig = fk.figure(1600, 800)
     a = fig.add_axes([0.07, 0.235, 0.36, 0.70])
@@ -561,17 +570,10 @@ def exp_v1_paired():
     tag(a, "(a)", x=0.0, y=1.012)
 
     b.axhspan(-1, 1, color=C_BAND, zorder=0)
+    assert all(tr["status"] == "converged" for tr in trials)
     for tr in trials:
-        if tr["status"] != "converged":
-            continue
         b.plot(range(len(tr["path"])), tr["path"], color="#9aa0a6", linewidth=1.4, marker="o", markersize=5, zorder=2)
-    bad = [tr for tr in trials if tr["status"] != "converged"]
-    for tr in bad:
-        b.plot(range(len(tr["path"])), tr["path"], color=C_POLICY, linewidth=2.4, marker="o", markersize=7.5, zorder=3)
     med = [np.median([abs(tr["path"][k]) for tr in trials if len(tr["path"]) > k]) for k in range(3)]
-    b.plot([], [], color="#9aa0a6", linewidth=1.4, marker="o", markersize=5, label=f"수렴 {n - len(bad)}회차")
-    b.plot([], [], color=C_POLICY, linewidth=2.4, marker="o", markersize=7.5, label=f"미수렴 {len(bad)}회차 (5회 상한)")
-    b.legend(loc="upper right", fontsize=FS_S, frameon=False)
     b.set_xticks(range(6))
     b.set_xlim(-0.25, 5.35)
     b.set_xlabel("보정 중 측정 번호 (0 = 정책 끝)")
@@ -583,14 +585,14 @@ def exp_v1_paired():
     moves = sorted(t["moves"] for t in trials)
     finish(fig, "exp_v1_paired",
            f"그림 E-1. 실기 {n}회차의 방향 오차 — (a) 정책 끝과 보정 끝(회차마다 선으로 이음, 검은 가로선과 숫자는 |오차| 평균): {m0:.2f}° → {m1:.2f}°, 허용 ±1°(녹색 띠) 안 0/{n} → {in1}/{n}. "
-           f"(b) 보정 중 측정값의 경로 — 측정할 때마다 그 잔차만큼 회전한다. 회전 {moves[0]}~{moves[-1]}회(중앙 {moves[len(moves) // 2]}회)에 띠 안으로 들었고, |잔차| 중앙값은 측정 0·1·2 에서 {med[0]:.1f}° · {med[1]:.1f}° · {med[2]:.1f}°. "
-           "PC1 실기 2026-10-29, 회차 1711–1735 중 21회(코드 97b1a20) · 오차 = 보정에 쓴 랙 측정(cam_high RGB-D, 독립 측정 아님).",
+           f"(b) 보정 중 측정값의 경로 — 측정할 때마다 그 잔차만큼 회전한다. 회전 {moves[0]}~{moves[-1]}회(중앙 {np.median(moves):.0f}회)에 띠 안으로 들었고, |잔차| 중앙값은 측정 0·1·2 에서 {med[0]:.1f}° · {med[1]:.1f}° · {med[2]:.1f}°. "
+           + SRC + ".",
            0.13)
 
 
 # ───────────────────────── 실험 v2 — 프레임 겹침 + 분포 ─────────────────────────
 def exp_v2_frames():
-    trials = fp.load_trials()
+    trials = trials_used()
     n = len(trials)
     rep = {t["run"]: t for t in trials}[REP]
     imgs = cells_rgb(REP)                                 # 기준(흑백 저장) · 정책 끝 · 보정 끝 실제 사진
@@ -630,13 +632,14 @@ def exp_v2_frames():
            f"그림 E-2. 실기 결과 — 대표 회차 {REP} 의 cam_high 실제 사진: (a) 목표 자세에서 찍은 기준 영상, (b) 정책 끝({rep['policy']:+.2f}°) — 책상과 랙이 틀어져 보인다, (c) 보정 끝({rep['final']:+.2f}°) — 책상 모서리 방향이 기준과 같아졌다. "
            "랙이 기준보다 옆·위로 치우쳐 남는 것은 닫지 않은 전진·옆 잔차다. "
            f"(d) {n}회차의 방향 오차(점 하나가 한 회차, 회색 선이 같은 회차의 정책 끝과 보정 끝을 잇는다, 검은 세로선과 숫자는 |오차| 평균) — {np.abs(pol_y).mean():.2f}° → {np.abs(fin_y).mean():.2f}°, "
-           f"허용 ±1°(녹색 띠) 안 0/{n} → {in1}/{n}. PC1 실기 2026-10-29, 회차 1711–1735 중 21회 · 오차 = 보정에 쓴 랙 측정(cam_high RGB-D, 독립 측정 아님) · 사진은 640×480 의 축소판, 기준 영상은 흑백으로만 저장돼 있다.",
+           f"허용 ±1°(녹색 띠) 안 0/{n} → {in1}/{n}. "
+           + SRC + " · 사진은 640×480 의 축소판, 기준 영상은 흑백으로만 저장돼 있다.",
            0.135)
 
 
 # ───────────────────────── 실험 v3 — 회차별 전후 + 회전 수 ─────────────────────────
 def exp_v3_dumbbell():
-    trials = sorted(fp.load_trials(), key=lambda t: -t["policy"])
+    trials = sorted(trials_used(), key=lambda t: -t["policy"])
     n = len(trials)
     xs = np.arange(1, n + 1)
     fig = fk.figure(1600, 820)
@@ -653,8 +656,7 @@ def exp_v3_dumbbell():
     a.grid(True, axis="y", color=fk.GRID, linewidth=0.8)
     a.set_axisbelow(True)
     a.tick_params(labelbottom=False)
-    b.bar(xs, [t["moves"] for t in trials], width=0.62,
-          color=[C_FIX if t["status"] == "converged" else C_POLICY for t in trials])
+    b.bar(xs, [t["moves"] for t in trials], width=0.62, color=C_FIX)
     b.set_ylabel("회전 수")
     b.set_yticks([0, 2, 4])
     b.set_ylim(0, 5.6)
@@ -667,11 +669,12 @@ def exp_v3_dumbbell():
     pol = np.array([t["policy"] for t in trials])
     fin = np.array([t["final"] for t in trials])
     in1 = int((np.abs(fin) <= 1.0).sum())
-    cs = sorted(float(t["correct_s"]) for t in _rows())
+    cs = [float(r["correct_s"]) for r in _rows() if r["run"] not in EXCLUDE]
+    mv = [t["moves"] for t in trials]
     finish(fig, "exp_v3_dumbbell",
            f"그림 E-3. 실기 {n}회차의 회차별 결과 — 위: 정책 끝(주황)과 보정 끝(파랑)의 랙 기준 방향 오차. |오차| 평균 {np.abs(pol).mean():.2f}° → {np.abs(fin).mean():.2f}°, 허용 ±1°(녹색 띠) 안 0/{n} → {in1}/{n}. "
-           f"아래: 보정에 든 회전 수(중앙 3회, 보정 시간 중앙 {cs[len(cs) // 2]:.1f}초) — 처음 오차가 크다고 회전이 더 드는 것은 아니다(2° 미만 회전은 유격·캐스터로 몸체가 덜 돌아 반복이 는다). 주황 막대는 5회 상한에서 "
-           "−1.13°로 끝난 미수렴 1회차. PC1 실기 2026-10-29, 회차 1711–1735 중 21회(코드 97b1a20) · 오차 = 보정에 쓴 랙 측정(cam_high RGB-D, 독립 측정 아님).",
+           f"아래: 보정에 든 회전 수(중앙 {np.median(mv):.0f}회, 보정 시간 중앙 {np.median(cs):.2f}초) — 처음 오차가 크다고 회전이 더 드는 것은 아니다(2° 미만 회전은 유격·캐스터로 몸체가 덜 돌아 반복이 는다). "
+           + SRC + ".",
            0.13)
 
 
