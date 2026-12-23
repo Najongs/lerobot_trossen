@@ -1,5 +1,7 @@
 # 실기 Eval 전체 목록 — 학습한 것은 전부 로봇에서 돌린다 (2026-10-10, 표 하나)
 
+> ⚠ **12-23: 이 표의 `kiroaiseoul/NAJY_…` 모델은 허브에서 지워졌다(소유자 12-22) — 명령을 그대로 치면 못 받는다.** 남은 사본 자리는 [`ops_review_20261223.md`](ops_review_20261223.md) 2절.
+
 > **사용자(10/10)**: 「오프라인 평가를 너무 신뢰하지 말고 Eval 실제로 다 돌려보게 리스트에 표로 정리해둬」. 오프라인 열은 **순서를 정하는 참고**일 뿐이고 판정은 이 표의 실기 결과다. 회차 상세·명령 정본은 [`eval_queue_1008.md`](eval_queue_1008.md)(O·A·R·S·V·N·C·E 번호)와 [`model_selection_1009.md`](model_selection_1009.md) §3, 누적 성공률은 [`eval_scoreboard.md`](eval_scoreboard.md). 학습 쪽 종합 표는 sim `docs/loop_board.md`.
 > 서버: 1호기 = DGX1 · 2호기 = sandia · 실기 = Trossen PC1(사람이 실행, Claude 는 명령·기록).
 
