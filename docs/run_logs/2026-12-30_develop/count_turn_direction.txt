@@ -1,0 +1,7 @@
+task01_move_to_tube_rack eps 100 fps 30 net p10/50/90 [55.3 57.4 59.4] neg<-5deg eps 10 neg<-20 0 pos>5 100 neg med -1.7
+task03_turn_to_face_beaker eps 117 fps 30 net p10/50/90 [-60.8 -56.9 -53.4] neg<-5deg eps 116 neg<-20 116 pos>5 18 neg med -59.5
+task06_pickup_beaker_and_move_to_refrigerator eps 200 fps 30 net p10/50/90 [-2.1 -0.1  1.3] neg<-5deg eps 195 neg<-20 195 pos>5 195 neg med -61.1
+task06_task06-2_pickup_beaker_and_move_to_refrigerator_14D_new_2 eps 237 fps 30 net p10/50/90 [-0.8  0.2  1.4] neg<-5deg eps 237 neg<-20 237 pos>5 237 neg med -63.1
+task08_takeout_and_put_beaker eps 251 fps 30 net p10/50/90 [-0.1  0.   0.1] neg<-5deg eps 0 neg<-20 0 pos>5 0 neg med -1.0
+task08_takeout_and_put_beaker_0930 eps 90 fps 30 net p10/50/90 [-0.2 -0.   0.1] neg<-5deg eps 0 neg<-20 0 pos>5 0 neg med -1.3
+task10_move_to_beaker_shelf eps 107 fps 30 net p10/50/90 [-0.9  0.1  0.9] neg<-5deg eps 107 neg<-20 107 pos>5 107 neg med -61.5
