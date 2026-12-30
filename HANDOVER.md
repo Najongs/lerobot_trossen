@@ -5,7 +5,7 @@
 | 폴더 | 환경 |
 |---|---|
 | 뿌리 · `base_arrival/` | 뿌리 `.venv` (lerobot 0.4.4 · torch 2.10) |
-| `sim/` | `sim/.venv` → 옛 폴더 `trossen-ai-simulation/.venv` 로 가는 링크 (lerobot 0.4.1 · torch 2.7 · mujoco) |
+| `sim/` | `sim/.venv` — 12-30 저녁 옛 폴더에서 옮겨 온 진짜 폴더, 18G (lerobot 0.4.1 · torch 2.7 · mujoco) |
 ## 2. 다음 한 걸음
 없음(대기). 소유자가 디벨롭 후보 셋 중 하나를 고르시면 `docs/DEVELOP_2026-12-30.md` 2절 그 후보의 「첫 걸음」부터. 지도에서 가설이 오면 `docs/ops_review_20261223.md` 2절 표로 모델 자리를 확인하고 3절 1번부터.
 ## 3. 도는 것
@@ -21,11 +21,11 @@
 - 소유자: 레포 비공개 전환 · 학습 런처 허용 규칙(지금은 옛 경로 `cd …/trossen-ai-simulation && scripts/launch_…` 에만 걸려 있어 `sim/` 에서 치면 막힐 수 있다) · 레포 `CLAUDE.md` 의 「학습 정본은 private 레포」 줄이 낡음.
 - 디벨롭 후보 고르기는 비서 아침 글에서. 다시 열 때 정할 것은 `STATUS.md` 「열린 결정」.
 ## 7. 건드리면 안 되는 것
-- 옛 폴더 `/home/kiro-ai/NAJY/trossen-ai-simulation` — `sim/.venv` · `sim/data` 가 그리로 가는 링크다. 지우면 `sim/` 이 안 돌고, 링크 없이 `uv run` 을 치면 17G 를 새로 깔아 디스크가 찬다. 안 올린 `configs/datasets/foundation_turn2.json` 도 거기에만 있다.
+- `sim/.venv` · `sim/data` — 옛 폴더에서 옮겨 온 하나뿐인 것(깃 밖). 지우면 환경 18G 를 새로 깔아야 하는데 `/` 여유가 17G 다. 옛 폴더 둘은 이제 없어도 돈다(비서가 `vla/_old/` 로 옮긴다).
 - DGX_1 `/raid/kiro-ai/eval/models/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000` — 1단계 기준선 모델. 허브와 학습 폴더에는 없다. `/raid/kiro-ai/eval/real/` 의 실기 회차 데이터셋도 허브 사본이 없다.
 ## 8. 글에 없는 것
 - 이동형 시뮬 환경(`MobileAiTransferCube-v0`)은 옛 폴더에서도 똑같이 실패한다(keyframe qpos 33 대 40) — 합치기 탓이 아니다. 고정형은 돈다.
-- `sim/` 에서는 `export UV_NO_SYNC=1` 을 먼저 친다. 환경 안의 시뮬 패키지는 옛 폴더 코드를 가리켜서, `sim/packages/` 를 고쳤으면 `PYTHONPATH` 가 필요하다(`README.md`).
+- `sim/` 에서는 `export UV_NO_SYNC=1` 을 먼저 친다. 환경 안의 시뮬 패키지는 `sim/packages/` 를 바로 가리킨다.
 - 합친 뒤 학습은 띄워 보지 않았다 — 런처가 부르는 파일이 다 있는 것까지만 봤다.
 - 다른 서버는 폴더를 안 바꿨다. 옛 이력은 `git log bf8d90d`(시뮬) · `git log 80c0687`(도착 판정).
 - 실기 회차 데이터셋의 행동 칸은 보낸 명령이 아니라 정책 출력이고, 베이스 실측 칸은 없다(상태 14칸은 팔뿐).

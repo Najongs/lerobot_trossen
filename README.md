@@ -17,19 +17,14 @@
 | `sim/` | 시뮬레이션 · 학습 (옛 `trossen-ai-simulation`, `bf8d90d`) | 따로 — lerobot 0.4.1 · torch 2.7 · mujoco. 새 기기는 `cd sim && uv sync` |
 | `base_arrival/` | 이동 단계 도착 판정과 보정 (옛 `base_arrival`, `80c0687`) | 뿌리 `.venv` (`run.sh` 가 찾는다) |
 
-두 환경은 버전이 달라 합치지 않는다. **DGX_1 은 `sim/.venv` 가 옛 폴더 환경으로 가는 링크다** — 링크 없이 `uv run` 을 치면 17G 를 새로 깔아 디스크가 찬다. `outputs` · `data` 도 같은 식으로 잇는다(깃 밖):
+두 환경은 버전이 달라 합치지 않는다. DGX_1 의 `sim/.venv`(18G) 와 `sim/data` 는 진짜 폴더이고, `sim/outputs` 만 `/raid` 로 가는 링크다(셋 다 깃 밖):
 
 ```shell
 cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
-ls -l .venv outputs data      # 셋 다 링크여야 한다. 없으면:
-#   ln -s /home/kiro-ai/NAJY/trossen-ai-simulation/.venv .venv
-#   ln -s /raid/kiro-ai/trossen-ai-simulation/outputs outputs
-#   ln -s /home/kiro-ai/NAJY/trossen-ai-simulation/data data
-export UV_NO_SYNC=1
+export UV_NO_SYNC=1           # 빼면 uv run 이 환경을 lock 에 맞춰 다시 깔 수 있다
+#   outputs 링크가 없으면: ln -s /raid/kiro-ai/trossen-ai-simulation/outputs outputs
 ```
 
-- `UV_NO_SYNC=1` 을 빼면 `uv run` 이 그 환경을 `sim/` 기준으로 다시 맞춘다.
-- 그 환경의 `trossen_ai_sim` · `gym_trossen_ai` 는 옛 폴더의 코드를 가리킨다 — `sim/packages/` 를 고쳤으면 `PYTHONPATH=packages/trossen_ai_sim/src:packages/gym_trossen_ai/src` 를 앞에 둔다.
 - 옛 이력은 `git log bf8d90d` · `git log 80c0687` 로 본다(`git log -- sim` 은 합친 뒤만 나온다).
 
 ---

@@ -1,7 +1,7 @@
 # 인수인계 — DGX_1 에서 이 레포를 열 때 (2026-10-06)
 
 `trossen-ai-simulation`(DGX_1)에서 09-26~10-06 에 한 주행·11단계 정책 조사·실기 준비를 **DGX_1 의 이 체크아웃**
-(`/home/kiro-ai/NAJY/lerobot_trossen`)에서 이어 가기 위한 문서다. 로봇 PC(Trossen PC1)에서 연 세션에는 해당이 적다.
+(`/home/kiro-ai/NAJY/vla/lerobot_trossen`)에서 이어 가기 위한 문서다. 로봇 PC(Trossen PC1)에서 연 세션에는 해당이 적다.
 
 **현황·결론은 [`najy_overview.md`](najy_overview.md) 가 정본이다** (학습 결론 9개, 10/02·10/06 실기 결과, 다음 순서, 위치). 여기서 반복하지 않는다.
 이 문서는 overview 에 없는 **DGX 쪽 사정**만 적는다: DGX 의 산출물 경로, 오프라인 도구, DGX 가 맡을 일, 주의사항.
@@ -14,7 +14,7 @@
 | 배포 모델 원본 체크포인트 | `/raid/kiro-ai/outputs/act/exp_all11_hot_s{1000,2000}/checkpoints/120000` (M1·M2) · `exp_move4_hot60k_s1000/checkpoints/060000` (M3) |
 | 허브 업로드본과 바이트 동일한 사본 + `SHA256SUMS` + 학습 매니페스트 | `/raid/kiro-ai/deploy/act_all11_hot_27D_120k_s{1000,2000}/` · `act_move4_hot_20D_60k_s1000/` |
 | 학습 데이터 (lerobot 0.4.1 v2 형식) | `/raid/kiro-ai/lerobot/kiroaiseoul/task0N_*` (11단계 원본) |
-| 학습·평가 코드 | `/home/kiro-ai/NAJY/trossen-ai-simulation` — `scripts/train_multi.py`(원핫·`base_state`·`balance`), 매니페스트 `configs/datasets/all11_*.json` |
+| 학습·평가 코드 | `/home/kiro-ai/NAJY/vla/lerobot_trossen/sim` — `scripts/train_multi.py`(원핫·`base_state`·`balance`), 매니페스트 `configs/datasets/all11_*.json` |
 | 녹화 재생 채점 | `trossen-ai-simulation/scripts/eval_rollout.py` (`--self-base`, `--exec`, PROBE 교란) |
 | 재생 폐루프 근사 | `trossen-ai-simulation/scripts/closedloop_act.py` (`--lag 2` = 실측 팔 지연, `--start-offset`, `--perfect` 검증) |
 | 오프라인 결과 JSON | `/raid/kiro-ai/eval/` — `A11_s*_*_{60k,120k}.json`(녹화 재생) · `CL2_*`(폐루프, 조작 7단계 exec 30/10/5/1) · `CLso_*`(시작 자세 민감도) |

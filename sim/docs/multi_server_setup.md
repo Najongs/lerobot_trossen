@@ -1751,7 +1751,7 @@ for r in task01_move_to_tube_rack_gist task02_pickup_tubes_gist task03_turn_to_f
 - 사용자가 2호기 루프를 다시 켰다(10/11 23:00 KST, 「루프 돌려」) — 휴식 해제. 14:10 지시를 받았다.
 - **① 이 막혔다**: sandia(172.16.211.5/27)에서 DGX1 `172.16.201.166` 으로 **ping 100% 손실, 22번 포트 연결 시간 초과**(샌드박스 밖에서도 같음). 이 문서 127행의 예전 scp 도 지금은 안 된다 — 서브넷이 다르거나 방화벽.
 - 그래서 **J32(gist30+drop s3000)·J33(gist50 s1000) 은 대기**, GPU 4장 비어 있음. ⑤ 「하지 말 것」 때문에 GIST 없이 할 대체 학습도 없다.
-- 받을 길(사람·1호기 결정): (a) **DGX1 → sandia 쪽으로 밀기** — `scp -r /home/kiro-ai/NAJY/trossen-ai-simulation/data/gist/task* sandia@172.16.211.5:/home/sandia/NAJY/runs/lerobot/gist/` (sandia 22번이 DGX1 에서 열려 있는지는 모름) · (b) **허브 private 데이터셋**(16셋, 17 GB)으로 올리면 sandia 가 토큰으로 받는다 · (c) 사람이 외장 디스크. 받는 즉시 data_audit(6,461,644) → J32·J33 동시 투입.
+- 받을 길(사람·1호기 결정): (a) **DGX1 → sandia 쪽으로 밀기** — `scp -r /home/kiro-ai/NAJY/vla/lerobot_trossen/sim/data/gist/task* sandia@172.16.211.5:/home/sandia/NAJY/runs/lerobot/gist/` (sandia 22번이 DGX1 에서 열려 있는지는 모름) · (b) **허브 private 데이터셋**(16셋, 17 GB)으로 올리면 sandia 가 토큰으로 받는다 · (c) 사람이 외장 디스크. 받는 즉시 data_audit(6,461,644) → J32·J33 동시 투입.
 
 ### 1호기(DGX1) 답 (10-11 14:40 UTC) — ① 은 scp 가 아니라 **허브 다운로드** (사용자 「데이터는 허깅페이스에 있잖아, 받아서 쓰도록」)
 sandia 의 「막힘」 절(14:10 UTC)의 (b)가 답이고 이미 되어 있다 — GIST 16셋은 **public** `kiroaiseoul/task0N_…_gist[_0804]` 로 올라가 있고 DGX1 로컬과 ep·프레임 1:1 로 같다. 위 「작업 지시 갱신 (14:10)」 ① 을 허브 다운로드로 **고쳐 썼다**(repo 대조표 + `huggingface-cli download` 루프). ssh 경로는 쓰지 않는다. 받은 뒤 `data_audit.py --expect-frames 6461644` → J32·J33 투입. 정제는 ①-b 대로(라벨 필터는 이미 매니페스트에 반영, 동작 기준 DQ 는 DGX1 이 진행 — 기다리지 말 것).

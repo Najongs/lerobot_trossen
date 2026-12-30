@@ -257,7 +257,7 @@ task10   -8.0° / -7.8°   ->  -0.416 vs +0.423   거리 0.6883
 
 ### 실기 계측 도구 — `lerobot_trossen/scripts/measure_base.py`
 
-실기 코드는 `/home/kiro-ai/NAJY/lerobot_trossen` 에서만 돌린다. 세 모드:
+실기 코드는 `/home/kiro-ai/NAJY/vla/lerobot_trossen` 에서만 돌린다. 세 모드:
 
 ```bash
 cd ~/lerobot_trossen
@@ -5843,7 +5843,7 @@ state 의 시작 자세만 옮기면 거의 안 변한다 — 정책은 팔 stat
 
 ## 88. 작업 이관 — 실기·후속은 lerobot_trossen 에서 (2026-10-06)
 
-사용자 결정으로 NAJY 다단계 ACT 의 실기 Eval 과 후속 작업을 `Najongs/lerobot_trossen`(DGX_1 체크아웃 `/home/kiro-ai/NAJY/lerobot_trossen`)에서 잇는다.
+사용자 결정으로 NAJY 다단계 ACT 의 실기 Eval 과 후속 작업을 `Najongs/lerobot_trossen`(DGX_1 체크아웃 `/home/kiro-ai/NAJY/vla/lerobot_trossen`)에서 잇는다.
 현황 정본 `docs/najy_overview.md`, DGX 쪽 할 일·경로 `docs/HANDOFF_najy_1006.md`, 실기 결과 `docs/eval_najy_results_<MMDD>.md` (10/02·10/06).
 10/06 실기 핵심: M1 은 원핫보다 카메라·팔 시작 자세로 단계를 정한다(task05 자리에서 task04 를 함) — 다음 학습 주제는 「원핫이 실제로 단계를 고르게 하는 대책」.
 학습·오프라인 채점은 계속 이 레포 도구(`train_multi.py`·`eval_rollout.py`·`closedloop_act.py`)로 하고 기록은 여기 §89~ 에 남긴다.
