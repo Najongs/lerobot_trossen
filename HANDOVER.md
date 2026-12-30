@@ -21,7 +21,7 @@
 - 소유자: 레포 비공개 전환 · 학습 런처 허용 규칙(지금은 옛 경로 `cd …/trossen-ai-simulation && scripts/launch_…` 에만 걸려 있어 `sim/` 에서 치면 막힐 수 있다) · 레포 `CLAUDE.md` 의 「학습 정본은 private 레포」 줄이 낡음.
 - 디벨롭 후보 고르기는 비서 아침 글에서. 다시 열 때 정할 것은 `STATUS.md` 「열린 결정」.
 ## 7. 건드리면 안 되는 것
-- `sim/.venv` · `sim/data` — 옛 폴더에서 옮겨 온 하나뿐인 것(깃 밖). 지우면 환경 18G 를 새로 깔아야 하는데 `/` 여유가 17G 다. 옛 폴더 둘은 이제 없어도 돈다(비서가 `vla/_old/` 로 옮긴다).
+- `sim/.venv` · `sim/data` — 옛 폴더에서 옮겨 온 하나뿐인 것(깃 밖). 지우면 환경 18G 를 새로 깔아야 하는데 `/` 여유가 17G 다. 옛 폴더 둘은 이제 없어도 돈다(12-30 저녁 `vla/_old/` 로 옮김).
 - DGX_1 `/raid/kiro-ai/eval/models/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000` — 1단계 기준선 모델. 허브와 학습 폴더에는 없다. `/raid/kiro-ai/eval/real/` 의 실기 회차 데이터셋도 허브 사본이 없다.
 ## 8. 글에 없는 것
 - 이동형 시뮬 환경(`MobileAiTransferCube-v0`)은 옛 폴더에서도 똑같이 실패한다(keyframe qpos 33 대 40) — 합치기 탓이 아니다. 고정형은 돈다.
