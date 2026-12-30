@@ -1,0 +1,51 @@
+[lerobot_robot_trossen] LEROBOT_TASK_ONEHOT=0/0 installed
+[arrive] 판정 설치: odom · 상한 30.0s · 언저리 θ 78.7±2.3° x 1.623±0.095 m · 축별 잠금·정지 1.0s · 도착 뒤 랙 보정 회전만 (허용 1.0° 0.02 m · 최대 5 회)
+Traceback (most recent call last):
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/decoding.py", line 97, in decode_int
+    raise ValueError(f"Expected an int, got a float: {raw_value}")
+ValueError: Expected an int, got a float: 1.0
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/trossen-ai/NAJY/base_arrival/scripts/record_arrive.py", line 19, in <module>
+    lerobot_record.main()
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/lerobot/scripts/lerobot_record.py", line 608, in main
+    record()
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/lerobot/configs/parser.py", line 232, in wrapper_inner
+    cfg = draccus.parse(config_class=argtype, config_path=config_path, args=cli_args)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/argparsing.py", line 211, in parse
+    return parser.parse_args(args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/argparsing.py", line 102, in parse_args
+    args, _ = self.parse_known_args(args, namespace, is_parse_args=True)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/argparsing.py", line 136, in parse_known_args
+    parsed_t = self._postprocessing(parsed_args)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/argparsing.py", line 180, in _postprocessing
+    cfg = decoding.decode(self.config_class, deflat_d)
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/registry_utils.py", line 78, in wrapper
+    return base_func(*args, **kw)
+           ^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/decoding.py", line 48, in decode
+    return get_decoding_fn(cls)(raw_value, ())  # type: ignore
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/decoding.py", line 135, in decode_dataclass
+    raise e
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/decoding.py", line 133, in decode_dataclass
+    field_value = get_decoding_fn(field_type)(raw_value, (*path, name))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/decoding.py", line 135, in decode_dataclass
+    raise e
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/decoding.py", line 133, in decode_dataclass
+    field_value = get_decoding_fn(field_type)(raw_value, (*path, name))
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/decoding.py", line 239, in backwards_compat_call
+    return fn(raw_value, path)
+           ^^^^^^^^^^^^^^^^^^^
+  File "/home/trossen-ai/NAJY/lerobot_trossen/.venv/lib/python3.11/site-packages/draccus/parsers/decoding.py", line 100, in decode_int
+    raise DecodingError(path, f"Couldn't parse '{raw_value}' into an int") from e
+draccus.utils.DecodingError: `dataset.num_episodes`: Couldn't parse '1.0' into an int
