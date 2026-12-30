@@ -21,7 +21,7 @@ RUNS = ["20261028_145759", "20261028_145855", "20261028_145908", "20261028_14592
 
 
 def main():
-    root = Path(sys.argv[1] if len(sys.argv) > 1 else Path.home() / "NAJY/lerobot_trossen/outputs/base_turn")
+    root = Path(sys.argv[1] if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "outputs/base_turn")
     if not root.is_dir():
         print(f"건너뜀: {root} 없음")
         return

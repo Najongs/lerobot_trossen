@@ -15,7 +15,7 @@ import subprocess
 import time
 from pathlib import Path
 
-REPO = "/home/sandia/NAJY/trossen-ai-simulation"
+REPO = str(Path(__file__).resolve().parents[1])
 PY = "/home/sandia/NAJY/runs/venv/bin/python"
 
 ap = argparse.ArgumentParser()

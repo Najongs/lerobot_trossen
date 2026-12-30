@@ -13,7 +13,7 @@ case "$SUF" in
   drop30|dropall30) ;;
   *) echo "첫 인자는 drop30 또는 dropall30 이어야 한다 (받은 값: $SUF)"; exit 1;;
 esac
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 MANIFEST="configs/datasets/all11_tr_hot_tph_env_${SUF}.json"
 [ -f "$MANIFEST" ] || { echo "매니페스트가 없다: $MANIFEST"; exit 1; }
 TAG="exp_all11_tph_env_${SUF}"

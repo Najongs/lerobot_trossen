@@ -9,7 +9,7 @@
 #   J74 t03  task03_gist30_solo_all   우리 117 ep + GIST task3 2,086 ep   GPU 4·5   (GIST no_motion 758·806·334 은 뺐다 -- codex 10/19)
 # 사용: MIN_FREE_MIB=15000 scripts/launch_solo_all.sh   (STEPS=20 이면 스모크 -- 출력 이름에 _smoke)
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 STEPS=${STEPS:-120000}; SFX=""; [ "$STEPS" -lt 1000 ] && SFX=_smoke   # 스모크만 접미사 (codex 10/19: 60000 같은 본 길이를 _smoke 로 부르지 않게)
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \

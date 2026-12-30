@@ -1,6 +1,6 @@
 #!/bin/bash
 # GIST 홀드아웃(다른 현장) 시작 프레임에서 우리 데이터만 본 모델이 얼마나 출발하나 — GIST 혼합 런의 대조 기준선. GPU 1.
-cd /home/kiro-ai/NAJY/trossen-ai-simulation; export HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES=GPU-dca1ea06-db90-d2df-3db5-40e5dd8f4a91
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim; export HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES=GPU-dca1ea06-db90-d2df-3db5-40e5dd8f4a91
 OUT=/raid/kiro-ai/eval; LOG=$OUT/gist_ho_baseline.log; : > $LOG
 run(){ echo "### $*" | tee -a $LOG; timeout 3000 uv run --no-sync python "$@" 2>&1 | grep -v "Loading weights\|^$" | tee -a $LOG; }
 echo "=== GIST holdout baseline $(date -Is)" | tee -a $LOG

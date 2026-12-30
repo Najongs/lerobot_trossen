@@ -3,7 +3,7 @@
 # 사용: score15k_c100.sh <run> <GPU UUID>
 set -u
 RUN=$1; GPU=$2; STEP=$(printf "%06d" "${3:-15000}"); K=$((10#$STEP/1000))k; T=${RUN#exp_all11_}
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 export HF_HUB_OFFLINE=1 CUDA_VISIBLE_DEVICES=$GPU
 E=/raid/kiro-ai/outputs/act/$RUN/checkpoints/$STEP/pretrained_model
 OUT=/raid/kiro-ai/eval; LOG=$OUT/score${K}_${T}.log; : > $LOG

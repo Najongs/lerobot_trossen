@@ -8,7 +8,7 @@
 # 4장×8(유효 32), 60K, 15K 마다 저장. 포트 30069. GPU 0·1·2·3 (10/14 사용자 「남는 4개도 써도 됨, reachy 는 무시」 — GPU 0·1 의 reachy STT·Qwen 서비스와 공존, 15G 여유 검사는 그대로).
 # 사용: MIN_FREE_MIB=15000 scripts/launch_c100_gist30_sdrop70.sh
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \

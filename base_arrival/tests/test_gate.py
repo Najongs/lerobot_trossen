@@ -147,7 +147,7 @@ def test_wiring():
 
 
 def test_cam():
-    run = Path.home() / "NAJY/lerobot_trossen/outputs/base_turn"
+    run = Path(__file__).resolve().parents[2] / "outputs/base_turn"
     cases = [("20261028_145759", -28.81), ("20261028_145908", -14.99), ("20261028_145933", -9.86)]
     if not run.is_dir():
         print("  cam: 건너뜀 (10/28 프레임 없음)")

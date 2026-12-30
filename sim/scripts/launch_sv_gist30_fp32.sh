@@ -21,7 +21,7 @@
 #       smoke  = 60 step 저장 → 그 체크포인트에서 80 step 까지 재개(재적재 검사) → 산출물 삭제
 #       resume = checkpoints/last 에서 이어받기 (같은 플래그를 다시 준다 — argv 플래그는 train_config 에 안 남는다)
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/smolvla /raid/kiro-ai/outputs/smolvla
 V=${1:?변형 a·u·q}; MODE=${2:-main}
 case $V in a) EXTRA_V="" ; NPAR=99880992; TAG=fp32 ;;

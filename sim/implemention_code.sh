@@ -271,7 +271,7 @@ tmux new -s foundation
 
 # 세션 안에서 아래를 붙여넣으시면 됩니다.
 
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 
 export HF_HUB_OFFLINE=1
 export CUDA_VISIBLE_DEVICES=1,2,3,4,5,6,7

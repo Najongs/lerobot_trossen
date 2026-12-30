@@ -11,7 +11,7 @@
 # 스텝당 0.25s 로 11배 빠르다 -- 100k 스텝이 GPU 1장 7시간, 2장이면 3.5시간이다.
 set -euo pipefail
 
-REPO=/home/kiro-ai/NAJY/trossen-ai-simulation
+REPO=/home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 OUT_ROOT=/raid/kiro-ai/outputs/act
 LOG_ROOT=/raid/kiro-ai/logs/act
 

@@ -7,7 +7,7 @@
 # GIST 항목도 같은 확률로 가려진다(_check_image_dropout 이 항목 간 다른 값을 거부) — J14→J28 차이에 GIST 샘플 가림이 섞인다. 해석은 J28↔J14 만(J23/J25 는 sandia 2×16 이라 직접 비교 안 함).
 # 사용: MIN_FREE_MIB=15000 scripts/launch_c100_gist_drop.sh
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \

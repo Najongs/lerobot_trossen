@@ -14,7 +14,7 @@
 # 기대값(스모크가 검사): num_learnable_params=99880992 · Effective batch size: 4 x 8 = 32 · num_frames=6,461,644(J14 와 같음) ·
 # Weighted sampling active · Missing/Unexpected key 0 · `falling back to whole-dataset stats` 0.
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/smolvla /raid/kiro-ai/outputs/smolvla
 MODE=${1:-main}; case $MODE in main|smoke|resume) ;; *) echo "인자는 smoke|resume 또는 없음"; exit 1;; esac
 MAN=all11_tr_nohot_gist30; SEED=1000; PORT=30051

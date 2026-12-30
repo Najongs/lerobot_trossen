@@ -1,6 +1,6 @@
 #!/bin/bash
 # GIST 혼합 두 시드: 15K → 사본 확인 → public → 우리 홀드아웃 + GIST 홀드아웃 start_chunk_check(first). 상태 $ST.
-ST=/raid/kiro-ai/eval/c100_gist_long_status.txt; cd /home/kiro-ai/NAJY/trossen-ai-simulation
+ST=/raid/kiro-ai/eval/c100_gist_long_status.txt; cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 RUNS=(exp_all11_c100_gist30_long_s1000 exp_all11_c100_gist30_long_s2000); NAMES=(NAJY_act_all11_c100_gist30_27D_60k_s1000 NAJY_act_all11_c100_gist30_27D_60k_s2000)
 G=(GPU-d967908d-8c2e-f7eb-01f7-cc4e587eace8 GPU-3878af6f-5468-7888-1e35-3649eeffcbf8)
 one(){ local i=$1 r=${RUNS[$1]}; local L=/raid/kiro-ai/logs/act/$r.log; local D=/raid/kiro-ai/outputs/act/$r; local C=$D/checkpoints/060000/pretrained_model

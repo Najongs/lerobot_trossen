@@ -2,7 +2,7 @@
 # J72·J74(1호기) 단계 전문가 — 우리 데이터 전부·120K. 홀드아웃이 없으므로 채점 대신 **60K 를 먼저 public**(10/20 오전 실기용),
 # 120K 끝나면 120K public. 상태 $ST. 사용: setsid nohup scripts/dgx/solo_all_after.sh >/dev/null 2>&1 < /dev/null &
 ST=/raid/kiro-ai/eval/solo_all_status.txt
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 # run 허브이름 앞부분(뒤에 _60k_s1000 / _120k_s1000)
 RUNS=(
   "exp_task02_c100_gist30_soloall_s1000 NAJY_act_task02_c100_gist30_soloall_16D"

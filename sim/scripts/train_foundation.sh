@@ -12,7 +12,7 @@
 # 각각 실제로 겪은 실패에서 나온 것이라 바꾸기 전에 이유를 확인할 것.
 set -euo pipefail
 
-REPO=/home/kiro-ai/NAJY/trossen-ai-simulation
+REPO=/home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 OUT=/raid/kiro-ai/outputs/foundation_smolvla_v3
 OUT_LAB=/raid/kiro-ai/outputs/foundation_smolvla_lab   # GIST+kiro 전용
 OUT_KIRO=/raid/kiro-ai/outputs/foundation_smolvla_kiro # kiro 전용 (lab 에서 이어감)

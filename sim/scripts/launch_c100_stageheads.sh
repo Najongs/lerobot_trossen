@@ -8,7 +8,7 @@
 #       청크 100 · lr 3e-5 고정 · 2장×16(유효 32) · 30K · 10K 저장 · 시드 1000 (#27 과 같음)
 # 사용: MIN_FREE_MIB=15000 scripts/launch_c100_stageheads.sh ctrl|heads|headspad|pad
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 CK=/raid/kiro-ai/outputs/act/exp_all11_c100_gist30_long_s1000_120k/checkpoints/120000/pretrained_model
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \

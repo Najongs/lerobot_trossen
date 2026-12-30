@@ -7,7 +7,7 @@ ROOT = "/raid/kiro-ai/lerobot/kiroaiseoul/"
 ARM = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
 JN = ["L0", "L1", "L2", "L3", "L4", "L5", "R0", "R1", "R2", "R3", "R4", "R5"]
 NAMES = {int(json.load(open(p))[0]["task_onehot"][0]): json.load(open(p))[0]["repo_id"].split("/")[1]
-         for p in sorted(glob.glob("/home/kiro-ai/NAJY/trossen-ai-simulation/configs/datasets/all11_task*_ho_hot.json"))}
+         for p in sorted(glob.glob("/home/kiro-ai/NAJY/vla/lerobot_trossen/sim/configs/datasets/all11_task*_ho_hot.json"))}
 DENSE_R, DENSE_N = 0.3, 5
 # 한 repo 에 두 행동이 섞인 데이터셋은 전체 과제(task_index)만 — export_chain_params.py 와 같은 표
 STAGE_TASK_INDEX = {"task06_task06-2_pickup_beaker_and_move_to_refrigerator_14D_new_2": 0}

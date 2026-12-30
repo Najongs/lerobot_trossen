@@ -9,7 +9,7 @@
 # 공통: 청크 100 · lr 3e-5 고정 · 4장×8(유효 32) · 60K · 15K 저장 · 시드 1000 · 파라미터 = J14(51,628,944).
 # 사용: MIN_FREE_MIB=15000 scripts/launch_c100_gist30_basefix.sh basefix|t08add [GA|GB]
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \

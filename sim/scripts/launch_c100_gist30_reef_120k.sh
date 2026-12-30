@@ -20,7 +20,7 @@
 # 역검증(투입 뒤): 파라미터(J58 51635600 · J57 51606416) · TOTAL 19615 ep 6,461,644 frames · 8 x 4 = 32 · Weighted sampling ·
 #   rel_eef/ENV 줄 · state_free 는 J64 에만 · 첫 loss < 0.5(가중치 복원; 새 초기화면 ≈4.3).
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 MODE=${1:?smoke|resume|continue}
 O=/raid/kiro-ai/outputs/act

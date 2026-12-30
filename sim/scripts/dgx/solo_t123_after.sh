@@ -3,7 +3,7 @@
 # 60K 에서 public 업로드. 상태 $ST. t02 는 il 홀드아웃(26 ep)과 #51·#2 공통 미학습 5 ep(109·114·119·124·129) 두 벌 (loop_board J68 「채점 누수 주의」).
 # 채점 GPU = 그 런의 첫 장(학습 13G + 채점 수 G, 32G 안). 사용: setsid nohup scripts/dgx/solo_t123_after.sh >/dev/null 2>&1 &
 ST=/raid/kiro-ai/eval/solo_t123_status.txt; E=/raid/kiro-ai/eval; H=$E/solo_ho
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 # run 단계 첫GPU 우리홀드아웃_dir목록(:구분, 빈칸=기본) 허브이름
 RUNS=(
   "exp_task01_c100_gist30_solo_s1000 1 GPU-3878af6f-5468-7888-1e35-3649eeffcbf8 - NAJY_act_task01_c100_gist30_solo_16D_60k_s1000"

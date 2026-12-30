@@ -13,7 +13,7 @@
 #   c4 c100_m1     = c1 의 둘째 시드
 # GPU: 2·3 / 4·5 / 6·7 (UUID). 0·1 은 비운다 — 0 에 reachy-vlm 8B(19 GB)가 상주, 채점용.
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \

@@ -1,7 +1,7 @@
 #!/bin/bash
 # J31(R3) GIST30+세 카메라 기하 증강 두 시드 후처리: 끝나면 매니페스트 사본 확인 → public → 우리 홀드아웃 + GIST 홀드아웃 + far-start 홀드아웃
 # start_chunk_check(first) → 상태 파일. 채점 GPU 는 각 런이 쓰던 묶음의 첫 장(s1000 = GPU 1, s2000 = GPU 6 — launch_c100_gist_geo.sh).
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 RUNS=(exp_all11_c100_gist30_geo_s1000 exp_all11_c100_gist30_geo_s2000); NAMES=(NAJY_act_all11_c100_gist30_geo_27D_60k_s1000 NAJY_act_all11_c100_gist30_geo_27D_60k_s2000)
 G=(GPU-dca1ea06-db90-d2df-3db5-40e5dd8f4a91 GPU-b427b26c-f159-20e1-d4f3-ea9b9a3c51f2)
 ST=/raid/kiro-ai/eval/c100_gist_geo_status.txt

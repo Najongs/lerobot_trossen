@@ -10,7 +10,7 @@
 #   v3 bh_aff     = 4라운드 + cam_high 기하 증강(p .5, ±3°, 이동 ±10%, 배율 0.75~1.10, 채움 = 채널 평균)
 #   v4 bh_nopad   = v1 의 둘째 시드 (4라운드 60K 의 시드 차이가 컸다, §94.25) — 레버 사다리 결과로 바꿀 수 있다
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 V4_SEED="${1:-2000}"
 [ "$V4_SEED" = 1000 ] && { echo "V4_SEED=1000 은 v1(bh_nopad s1000)과 출력이 겹친다 (codex 10/08)"; exit 1; }
 mkdir -p /raid/kiro-ai/logs/act

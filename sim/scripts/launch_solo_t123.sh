@@ -9,7 +9,7 @@
 # 2장×16(유효 32) 네 런, 8장 전부. 기대값(프레임·파라미터)은 data_audit(--chunk 100)와 스모크(10/19) 실측.
 # 사용: MIN_FREE_MIB=15000 scripts/launch_solo_t123.sh   (STEPS=20 이면 스모크 -- 출력 이름에 _smoke)
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 STEPS=${STEPS:-60000}; SFX=""; [ "$STEPS" = 60000 ] || SFX=_smoke
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \

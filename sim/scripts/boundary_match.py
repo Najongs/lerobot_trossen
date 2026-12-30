@@ -8,7 +8,7 @@ import numpy as np, pandas as pd
 ROOT = "/raid/kiro-ai/lerobot/kiroaiseoul/"
 ARM = [0, 1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12]
 NAMES = {int(json.load(open(p))[0]["task_onehot"][0]): json.load(open(p))[0]["repo_id"].split("/")[1]
-         for p in sorted(glob.glob("/home/kiro-ai/NAJY/trossen-ai-simulation/configs/datasets/all11_task*_ho_hot.json"))}
+         for p in sorted(glob.glob("/home/kiro-ai/NAJY/vla/lerobot_trossen/sim/configs/datasets/all11_task*_ho_hot.json"))}
 REAL_HZ = 21.0
 MOVE_THR = 0.05  # 시작 자세에서 12관절 L2 로 이 만큼 벗어나면 「출발」
 BASE_THR = 0.05  # |x.vel| 또는 |theta.vel| 이 이 만큼이면 베이스 출발

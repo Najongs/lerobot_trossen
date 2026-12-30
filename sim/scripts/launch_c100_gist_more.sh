@@ -16,7 +16,7 @@
 #   R2 는 추가로 config 덤프 'resume': True · 첫 step 줄이 60K 대(lerobot 0.4.1 에 「Resuming」 로그는 없다) · 첫 loss < 0.5(가중치 복원; 새 초기화면 ≈4.6).
 #   로그의 smpl/epch 는 lerobot 버그로 4배 부풀려 있다(60K = 실제 0.30 에폭) — 런끼리 에폭 비교 금지.
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 MODE=${1:?s3000|resume|continue|smoke}
 MAN=all11_tr_hot_gist30

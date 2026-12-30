@@ -7,7 +7,7 @@
 # 4장×8(유효 32), 60K, 15K 마다 저장. 포트 30066. GPU 1·3·4·5 (J39 자리, J39 후처리 끝난 뒤).
 # 사용: MIN_FREE_MIB=15000 scripts/launch_c100_gist30_t02il.sh
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \

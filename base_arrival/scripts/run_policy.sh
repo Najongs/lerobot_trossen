@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # base_arrival: lerobot_trossen scripts/eval_najy.sh (feat/pc2-replay-test 338695c) 를 2026-10-29 복사해 고친 것.
 # 바뀐 것: ① lerobot-record 대신 scripts/record_arrive.py(도착 판정 arrival_gate.py) ② ARRIVE_* 환경변수와 회차 꼬리 _g<모드>
-# ③ lerobot_trossen 체크아웃(LEROBOT_TROSSEN, 기본 ~/NAJY/lerobot_trossen)에서 uv·eval_najy_post.sh 를 쓴다(읽기만). robot_hw.sh 는 이 레포 복사본
+# ③ lerobot_trossen 체크아웃(LEROBOT_TROSSEN, 기본 이 폴더의 윗 폴더)에서 uv·eval_najy_post.sh 를 쓴다(읽기만). robot_hw.sh 는 이 레포 복사본
 #
 #   ARRIVE_GATE=time ARRIVE_TIME_S=12 scripts/run_policy.sh <repo> 1 100 1                       # 정책 단독 (고정 시간)
 #   ARRIVE_GATE=odom ARRIVE_STATS=configs/t01_demo_endpoints.json scripts/run_policy.sh <repo> 1 100 1  # 실측 적분이 시연 끝점 언저리에
@@ -46,7 +46,7 @@
 # 로그 소음 억제: 상한 경고는 loop_rate_log 가 걸러 clamped=N 으로 센다, 인코더 배너는 SVT_LOG=2.
 set -euo pipefail
 ARR=$(cd "$(dirname "$0")/.." && pwd)
-LT=${LEROBOT_TROSSEN:-$HOME/NAJY/lerobot_trossen}
+LT=${LEROBOT_TROSSEN:-$(cd "$ARR/.." && pwd)}
 [[ -f "$LT/scripts/eval_najy_post.sh" ]] || { echo "lerobot_trossen 체크아웃이 없다: $LT (LEROBOT_TROSSEN=…)" >&2; exit 2; }
 ARRIVE_GATE=${ARRIVE_GATE:-}
 [[ "$ARRIVE_GATE" =~ ^(time|odom|cam)$ ]] || { echo "ARRIVE_GATE 는 time · odom · cam (판정 없이 돌리려면 lerobot_trossen eval_najy.sh 를 쓴다)" >&2; exit 2; }

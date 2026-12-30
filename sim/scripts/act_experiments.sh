@@ -14,7 +14,7 @@
 # 적분된 회전/전진 오차를 본다. 그게 "덜 갔다/과회전했다" 를 직접 재는 숫자다.
 set -uo pipefail
 
-REPO=/home/kiro-ai/NAJY/trossen-ai-simulation
+REPO=/home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 OUT=/raid/kiro-ai/outputs/act
 LOG=/raid/kiro-ai/logs/act
 QUEUE_STATE=$LOG/_queue.state

@@ -4,7 +4,7 @@
 # 체인 후보 레시피에 장면 민감도 레버를 더한 것. 홀드아웃으론 증강 효과가 안 보였으니(§94.30.2) 판정은 로봇 PC 실기 프레임.
 # GPU 0·1, 2장×16(유효 32), 15K 에서 멈춤, 포트 30015. 사용: MIN_FREE_MIB=15000 scripts/launch_c100_extra.sh
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \

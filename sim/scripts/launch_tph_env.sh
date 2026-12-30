@@ -3,7 +3,7 @@
 # 2라운드 env_state 단계 토큰 본선 2런 (docs §94.7) -- launch_tph.sh 와 **완전히 같은 설정**,
 # 매니페스트·출력 이름만 교체. 실행하지 말 것 (승인 후 사용자가 띄운다).
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.manifest=configs/datasets/all11_tr_hot_tph_env.json --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \

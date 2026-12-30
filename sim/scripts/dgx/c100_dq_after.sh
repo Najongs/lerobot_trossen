@@ -1,6 +1,6 @@
 #!/bin/bash
 # J24 DQ 필터 두 시드 후처리: 끝나면 매니페스트 사본 확인 → public 업로드 → 우리 홀드아웃 start_chunk_check(first) → 상태 파일.
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 RUNS=(exp_all11_c100_m1_dq_s1000 exp_all11_c100_m1_dq_s2000); NAMES=(NAJY_act_all11_c100_m1dq_27D_60k_s1000 NAJY_act_all11_c100_m1dq_27D_60k_s2000)
 G=(GPU-d967908d-8c2e-f7eb-01f7-cc4e587eace8 GPU-3878af6f-5468-7888-1e35-3649eeffcbf8)
 ST=/raid/kiro-ai/eval/c100_dq_status.txt

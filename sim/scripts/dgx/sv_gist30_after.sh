@@ -1,6 +1,6 @@
 #!/bin/bash
 # J18 SmolVLA gist30 60K 후처리: 끝나면 매니페스트 사본 확인 → public 업로드 → 상태 파일. 실패 신호는 상태 파일에 적는다.
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 r=sv_all11_gist30_s1000; N=NAJY_smolvla_all11_gist30_60k_s1000
 L=/raid/kiro-ai/logs/smolvla/$r.log; O=/raid/kiro-ai/outputs/smolvla/$r; C=$O/checkpoints/060000/pretrained_model
 ST=/raid/kiro-ai/eval/sv_gist30_status.txt

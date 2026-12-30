@@ -183,9 +183,9 @@ def test_non_act_rel_checkpoint_refused(rp, tmp_path):
 
 
 def test_vendored_eef_kin_matches_sim():
-    sim = Path("/home/kiro-ai/NAJY/trossen-ai-simulation/scripts/eef_kin.py")
+    sim = Path(__file__).resolve().parents[3] / "sim/scripts/eef_kin.py"
     if not sim.is_file():
-        pytest.skip("trossen-ai-simulation checkout not present")
+        pytest.skip("sim/ not present")
     assert (_DIR / "eef_kin.py").read_bytes() == sim.read_bytes()
 
 

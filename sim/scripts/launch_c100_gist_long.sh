@@ -6,7 +6,7 @@
 # 강건성**(실기 프레임 O 절·GIST 홀드아웃 출발)이다. 두 시드(복권 함정), 4장×8, 15K 에서 멈춤, 포트 30031/30032.
 # 사용: MIN_FREE_MIB=15000 scripts/launch_c100_gist.sh
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \

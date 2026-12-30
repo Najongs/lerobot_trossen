@@ -5,7 +5,7 @@
 # 3라운드(`exp_all11_tph_env_dropall30_s*`)가 GPU 8장을 쓰고 있으므로 **그 런이 끝난 뒤에** 띄운다.
 # 포트는 3라운드(29961/29962)와 겹치지 않게 29971/29972 를 쓴다 -- 겹치면 rendezvous 가 섞인다.
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 SUF="dropall30_bh"
 MANIFEST="configs/datasets/all11_tr_hot_tph_env_${SUF}.json"
 [ -f "$MANIFEST" ] || { echo "매니페스트가 없다: $MANIFEST"; exit 1; }

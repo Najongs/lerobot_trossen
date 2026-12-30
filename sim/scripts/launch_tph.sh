@@ -2,7 +2,7 @@
 # 레포 고정본(codex 지적: 재현성). 실행은 사용자 승인 뒤. GPU 는 DGX_1 UUID 고정(host.md: 0-3 / 4-7, 5·6 은 ollama 가 쓸 수 있음).
 # 1호기 본선 2런 -- M1 실제 명령(§81, train_config.json 검증) + 매니페스트·출력 경로만 교체. 승인: 사용자 10/06 「preflight 돌리고 학습 띄워」
 set -e
-cd /home/kiro-ai/NAJY/trossen-ai-simulation
+cd /home/kiro-ai/NAJY/vla/lerobot_trossen/sim
 mkdir -p /raid/kiro-ai/logs/act
 COMMON="scripts/train_multi.py --multi.manifest=configs/datasets/all11_tr_hot_tph.json --multi.recycle-batches=2000 \
   --policy.type=act --policy.device=cuda --policy.push_to_hub=false \
