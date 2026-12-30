@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Trossen Mobile AI — 주행 정책 실험 보고서</title>
+<style>
+
+:root{
+  --bg:#fbfaf8; --card:#fff; --sunk:#f1efeb;
+  --line:#ddd8d0; --line-soft:#ebe7e0;
+  --ink:#1a1714; --ink-2:#4e463d; --ink-3:#7d7468;
+  --accent:#8a4f2a; --accent-soft:#f3e6dc;
+  --ok:#2d6a4a; --ok-soft:#dcece3;
+  --warn:#8a6a10; --warn-soft:#f5eed6;
+  --bad:#993225; --bad-soft:#f7ded9;
+  --s1:#8a4f2a; --s2:#2a5f7d; --s2-soft:#dce8ef;
+  --mono:"SF Mono",SFMono-Regular,ui-monospace,"JetBrains Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#14120f; --card:#1c1916; --sunk:#252119;
+  --line:#35302a; --line-soft:#2a2620;
+  --ink:#ece7df; --ink-2:#aaa196; --ink-3:#7b7266;
+  --accent:#d98e5c; --accent-soft:#3a2517;
+  --ok:#6cc39b; --ok-soft:#16301f;
+  --warn:#d6b25c; --warn-soft:#322811;
+  --bad:#e08a72; --bad-soft:#341b15;
+  --s1:#d98e5c; --s2:#7ab4d6; --s2-soft:#162833;
+}}
+:root[data-theme="dark"]{
+  --bg:#14120f; --card:#1c1916; --sunk:#252119;
+  --line:#35302a; --line-soft:#2a2620;
+  --ink:#ece7df; --ink-2:#aaa196; --ink-3:#7b7266;
+  --accent:#d98e5c; --accent-soft:#3a2517;
+  --ok:#6cc39b; --ok-soft:#16301f;
+  --warn:#d6b25c; --warn-soft:#322811;
+  --bad:#e08a72; --bad-soft:#341b15;
+  --s1:#d98e5c; --s2:#7ab4d6; --s2-soft:#162833;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+     line-height:1.7;-webkit-font-smoothing:antialiased;font-size:15px}
+.wrap{max-width:1000px;margin:0 auto;padding:0 24px 100px}
+
+header.top{padding:56px 0 28px;border-bottom:2px solid var(--ink);margin-bottom:8px}
+.kicker{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;
+        color:var(--accent);margin-bottom:10px}
+h1{margin:0 0 14px;font-size:clamp(26px,4vw,38px);line-height:1.2;letter-spacing:-.02em;font-weight:700}
+.lede{margin:0;max-width:68ch;font-size:16.5px;color:var(--ink-2)}
+.meta{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:20px;padding-top:14px;
+      border-top:1px solid var(--line-soft);font-family:var(--mono);font-size:11.5px;color:var(--ink-3)}
+.meta b{color:var(--ink-2);font-weight:500}
+
+nav.toc{background:var(--sunk);border:1px solid var(--line);border-radius:4px;
+        padding:18px 22px;margin:32px 0 44px}
+nav.toc p{margin:0 0 10px;font-family:var(--mono);font-size:11px;letter-spacing:.12em;
+          text-transform:uppercase;color:var(--ink-3)}
+nav.toc ol{margin:0;padding-left:20px;columns:2;column-gap:32px}
+nav.toc li{margin-bottom:5px;font-size:14px}
+nav.toc a{color:var(--ink-2);text-decoration:none;border-bottom:1px solid transparent}
+nav.toc a:hover{color:var(--accent);border-bottom-color:var(--accent)}
+@media(max-width:640px){nav.toc ol{columns:1}}
+
+section{margin:0 0 56px;scroll-margin-top:20px}
+h2{font-size:22px;margin:0 0 6px;letter-spacing:-.012em;line-height:1.3;
+   padding-bottom:8px;border-bottom:1px solid var(--line)}
+h2 .n{font-family:var(--mono);font-size:13px;color:var(--accent);margin-right:10px;font-weight:500}
+h3{font-size:16px;margin:28px 0 8px;letter-spacing:-.006em}
+p{margin:0 0 14px;max-width:72ch}
+ul,ol{max-width:72ch;padding-left:22px}li{margin-bottom:6px}
+code{font-family:var(--mono);font-size:.87em;background:var(--sunk);
+     padding:1.5px 5px;border-radius:3px;border:1px solid var(--line-soft)}
+b,strong{font-weight:650}
+a{color:var(--accent)}
+
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:4px;margin:16px 0}
+table{width:100%;border-collapse:collapse;font-size:13.5px;background:var(--card)}
+th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--line-soft);white-space:nowrap}
+th{font-family:var(--mono);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;
+   font-weight:500;color:var(--ink-3);background:var(--sunk);border-bottom:1px solid var(--line)}
+tbody tr:last-child td{border-bottom:none}
+td.n{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
+td.w{white-space:normal;min-width:200px;color:var(--ink-2)}
+tr.best td{background:var(--ok-soft)}
+tr.best td:first-child{font-weight:650}
+tr.dim td{color:var(--ink-3);font-style:italic}
+.win{color:var(--ok);font-weight:650}
+.lose{color:var(--bad)}
+.mid{color:var(--warn)}
+
+.box{border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:4px;
+     background:var(--card);padding:16px 20px;margin:18px 0}
+.box.ok{border-left-color:var(--ok)}
+.box.bad{border-left-color:var(--bad)}
+.box.s2{border-left-color:var(--s2);background:var(--s2-soft)}
+.box>:last-child{margin-bottom:0}
+.box .lbl{font-family:var(--mono);font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;
+          color:var(--ink-3);display:block;margin-bottom:7px}
+
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:18px 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:4px;padding:15px 18px}
+.card h4{margin:0 0 8px;font-size:14.5px}
+.card p{font-size:13.5px;color:var(--ink-2);margin-bottom:8px}
+.card>:last-child{margin-bottom:0}
+
+.tag{display:inline-block;font-family:var(--mono);font-size:10px;letter-spacing:.07em;
+     text-transform:uppercase;padding:2px 7px;border-radius:3px;vertical-align:2px}
+.t-ok{background:var(--ok-soft);color:var(--ok)}
+.t-bad{background:var(--bad-soft);color:var(--bad)}
+.t-mid{background:var(--warn-soft);color:var(--warn)}
+.t-run{background:var(--accent-soft);color:var(--accent)}
+.t-s2{background:var(--s2-soft);color:var(--s2)}
+
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:1px;
+      background:var(--line);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:22px 0}
+.kpi{background:var(--card);padding:15px 17px}
+.kpi .k{font-size:11.5px;color:var(--ink-3);margin-bottom:4px}
+.kpi .v{font-family:var(--mono);font-size:23px;font-weight:700;letter-spacing:-.02em;
+        font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi .s{font-size:12px;color:var(--ink-3);margin-top:3px;line-height:1.45}
+
+figure{margin:20px 0;background:var(--card);border:1px solid var(--line);border-radius:4px;padding:16px 18px}
+figure svg{display:block;width:100%;height:auto;overflow:visible}
+figcaption{font-size:12.5px;color:var(--ink-2);line-height:1.55;margin-top:10px}
+.ax{stroke:var(--line);stroke-width:1}
+.gl{stroke:var(--line-soft);stroke-width:1;stroke-dasharray:2 3}
+.al{font-family:var(--mono);font-size:9.5px;fill:var(--ink-3)}
+
+footer{border-top:1px solid var(--line);padding-top:22px;margin-top:60px;
+       font-size:13px;color:var(--ink-3)}
+.gloss{display:grid;grid-template-columns:minmax(150px,220px) 1fr;gap:0;border:1px solid var(--line);border-radius:4px;overflow:hidden;margin:14px 0;background:var(--card)}
+.gloss>dt,.gloss>dd{margin:0;padding:9px 14px;border-bottom:1px solid var(--line-soft);font-size:13.5px}
+.gloss>dt{font-family:var(--mono);font-size:12.5px;font-weight:600;color:var(--accent);background:var(--sunk)}
+.gloss>dd{color:var(--ink-2)}
+.gloss>dd b{color:var(--ink)}
+.gloss>dt:last-of-type,.gloss>dd:last-of-type{border-bottom:none}
+@media(max-width:620px){.gloss{grid-template-columns:1fr}.gloss>dt{border-bottom:none;padding-bottom:2px}}
+.grp{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-3);margin:26px 0 6px}
+td.why{white-space:normal;min-width:260px;color:var(--ink-2);font-size:13px}
+td.what{white-space:normal;min-width:170px}
+td.v{white-space:nowrap}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="kicker">Trossen Mobile AI · 1호기 DGX_1 + 2호기 · 2026-09-26 → 10-01</div>
+  <h1>주행 정책 실험 보고서</h1>
+  <p class="lede">
+    바퀴 달린 양팔 로봇(Trossen Mobile AI)의 정책 학습 기록. 시작 질문은 「로봇 베이스가 덜 돌거나 과회전한다」였고,
+    두 서버가 6일 동안 <b>30여 가지 방향</b>을 시도했다. 이 보고서는 각 방향을 <b>왜 시도했고 · 결과가 어땠고 ·
+    왜 그렇게 됐는지</b>를 한곳에 모은다. 처음 보는 사람은 <a href="#s1">01 한 장 요약</a>과
+    <a href="#s2">02 용어·단축어</a>부터 읽으면 된다.
+  </p>
+  <div class="meta">
+    <span>대상 <b>이동 4단계 + 조작 7단계 = 11단계</b></span>
+    <span>주 지표 <b>base_step_mae</b> (조작은 팔 MAE)</span>
+    <span>판정 문턱 <b>0.007 / 0.0101</b></span>
+    <span>채점 <b>250건+</b></span>
+    <span>정본 문서 <b>docs/mobile_base_investigation.md</b> (§1~81 + S2-1~25)</span>
+  </div>
+</header>
+
+<nav class="toc">
+  <p>목차</p>
+  <ol>
+    <li><a href="#s1">한 장 요약 — 지금 무엇을 쓰나</a></li>
+    <li><a href="#s2">용어·단축어 사전</a></li>
+    <li><a href="#s3">실험을 어떻게 하나</a></li>
+    <li><a href="#s4">지표를 세 번 고쳤다</a></li>
+    <li><a href="#s5">시도한 방향 전수표</a></li>
+    <li><a href="#s6">배포 구성과 성능 변천</a></li>
+    <li><a href="#s7">단일 모델 — 이동 4단계에서 11단계로</a></li>
+    <li><a href="#s8">데이터 — 무엇이 진짜 레버인가</a></li>
+    <li><a href="#s9">아키텍처·사전학습</a></li>
+    <li><a href="#s10">꼬리 — 멈춘 뒤</a></li>
+    <li><a href="#s11">정책은 무엇을 보나</a></li>
+    <li><a href="#s12">채점 사고와 규칙</a></li>
+    <li><a href="#s13">다음 단계 · 분담</a></li>
+    <li><a href="#s14">재현 경로</a></li>
+    <li><a href="#s15">2호기 판정 기록 (원 자료)</a></li>
+    <li><a href="#s16">10-02 정정 · 실기 Eval 준비</a></li>
+  </ol>
+</nav>
+
+<!-- ───────── 01 ───────── -->
+<section id="s1">
+  <h2><span class="n">01</span>한 장 요약 — 지금 무엇을 쓰나</h2>
+
+  <div class="kpis">
+    <div class="kpi"><div class="k">이동 4단계 최고점 (이동4 전용 모델)</div>
+      <div class="v" style="color:var(--ok)">0.0325</div>
+      <div class="s">ACT · 원핫 · 60K · exec=5 · 바닥 대비 −57% <i>(녹화 재생 채점)</i></div></div>
+    <div class="kpi"><div class="k">출발점 대비</div>
+      <div class="v" style="color:var(--accent)">−28%</div>
+      <div class="s">0.0452 → 0.0325. 절반 이상이 exec=5 에서 — <b>폐루프 근사에선 사라졌다(§16)</b></div></div>
+    <div class="kpi"><div class="k">조작 단계 — 11단계 vs 단계별</div>
+      <div class="v" style="color:var(--ok)">−27~60%</div>
+      <div class="s">11단계 한 모델이 단계별 조작 ACT 를 시드폭 3.0~10.2배로 이긴다(S2-26·§85)</div></div>
+    <div class="kpi"><div class="k">배포 모델 (11단계 단일)</div>
+      <div class="v" style="color:var(--ok)">0.0326</div>
+      <div class="s">11단계 ACT <b>120K</b> · 이동은 s1000, 조작은 s2000 이 오프라인 우세 — <b>모델 하나로 11단계</b>, 실기 평가 대기</div></div>
+  </div>
+
+  <div class="box ok">
+    <span class="lbl">이렇게 쓴다 (두 서버 합의)</span>
+    <ul style="margin:0">
+      <li><b>모델: ACT</b> — SmolVLA 와 같은 서버·같은 조건에서 3/4 태스크를 이기고, 추론이 18배 빠르다(28.7 vs 531 ms)</li>
+      <li><b>베이스 state: 14D</b> (state 에서 바퀴 속도를 뺀다, action 은 그대로 16D) — 속도를 넣으면 확실히 나쁘고, 오도메트리는 이득 없음</li>
+      <li><b>11단계를 모델 하나로</b> — 이동 4단계 단일 모델이 단계별 모델을 이겼고, 11단계로 늘려도 이동 단계 점수가 동률(평균 +0.0011, 두 서버 모두 확인). 배포 모델은 <code>exp_all11_hot_s1000</code> <b>120K</b> — 60K 에서 조금 밀리던 task01·task06 이 120K 에서 따라잡았다</li>
+      <li><b>배포 설정: exec=30 기본, 시간 앙상블 없음.</b> exec=5 는 녹화 재생 채점에서 −24% 였지만 재생 폐루프 근사에서는 오히려 나빴다 — <b>실기 A/B 로 정한다</b>(10-02 정정, §16)</li>
+      <li><b>학습 길이: 이동4 는 60K, 11단계는 120K</b> — 데이터가 2.9배라 단계당 노출을 맞추려면 더 길게 배워야 한다(60K→120K 쌍체 task01 t=−6.6/−7.5, task06 t=−7.0/−7.2)</li>
+      <li><b>태스크 원핫</b>: 성능 근거는 없지만(세 번 확인) 시간 기반 단계 전환이면 공짜라 넣는다</li>
+    </ul>
+  </div>
+  <div class="box">
+    <span class="lbl">가장 큰 교훈</span>
+    <p style="margin:0">
+      <b>최대 레버는 그 태스크 자신의 데이터</b>다(30→93 에피소드 = −0.0262). 다른 태스크를 섞는 것은 자기 데이터가
+      모자랄 때만 대체재로 듣는다 — task06 을 160→80 에피소드로 줄였더니 합본 이득이 3.8배가 됐다(인과 실험).
+      그리고 이 결론에 도달하기까지 <b>채점 방식을 세 번 고쳐야 했다</b> — 지표가 틀리면 모든 결론이 틀린다.
+    </p>
+  </div>
+</section>
+
+<!-- ───────── 02 ───────── -->
+<section id="s2">
+  <h2><span class="n">02</span>용어·단축어 사전</h2>
+  <p>문서와 런 이름에 반복해서 나오는 줄임말. 표·그림을 읽기 전에 훑어 두면 된다.</p>
+
+  <div class="grp">로봇·데이터</div>
+  <dl class="gloss">
+    <dt>16D action</dt><dd>로봇에 보내는 명령 16개 = 왼팔 7(관절 6+그리퍼) + 오른팔 7 + <b>베이스 2(전진 속도 x.vel · 회전 속도 θ.vel)</b>. 팔은 절대 관절각, 베이스는 <b>속도</b>라 적분된다</dd>
+    <dt>state</dt><dd>정책이 보는 로봇 상태(관측). 16칸이고 마지막 2칸이 베이스. 영상(카메라 3대)과 함께 입력된다</dd>
+    <dt>14D</dt><dd>state 에서 베이스 2칸을 <b>0 으로 지운</b> 구성(<code>base_state: zero</code>). 실기 팀 기본값. <b>입력에서만 빼고 출력(action)은 16D 그대로</b> — 정책은 여전히 바퀴를 조종한다</dd>
+    <dt>vel / zero / odom</dt><dd>state 베이스 칸에 무엇을 넣나. <b>vel</b>=현재 바퀴 속도, <b>zero</b>=0(14D), <b>odom</b>=지금까지 이동한 누적량(오도메트리)</dd>
+    <dt>task01·03·06·10</dt><dd><b>이동 4단계</b> — 튜브 랙으로 이동 · 비커 쪽으로 회전 · 비커 들고 냉장고로 · 비커 선반으로. 베이스가 실제로 움직이는 단계</dd>
+    <dt>task02·04·05·07·08·09·11</dt><dd><b>조작 7단계</b> — 튜브 집기 · 붓기 · 버리기 · 냉장고 열기 · 비커 교체 · 닫기 · 선반에 놓기. 베이스는 거의 정지</dd>
+    <dt>ep (에피소드)</dt><dd>시연 한 번. task01 100 · task03 117 · task06 200 · task10 107 개</dd>
+    <dt>GIST</dt><dd>같은 실험 단계를 <b>다른 현장(GIST)</b>에서 찍은 데이터 17셋</dd>
+    <dt>서드파티</dt><dd>허브의 다른 Trossen 로봇 데이터 25셋(블록 옮기기 등)</dd>
+  </dl>
+
+  <div class="grp">채점·판정</div>
+  <dl class="gloss">
+    <dt>홀드아웃</dt><dd>학습에 <b>안 쓴</b> 에피소드로만 채점. 처음엔 학습 에피소드로 채점해서 「암기」를 성능으로 오인했다(§04)</dd>
+    <dt>i.i.d. 분할</dt><dd>홀드아웃을 전체에 고르게 뽑는다(<code>linspace</code>). 학습과 분포가 같다</dd>
+    <dt>시간순 분할</dt><dd>앞 80% 학습 / 뒤 20% 홀드아웃. 녹화 순서상 뒤쪽이 달라 <b>더 어렵다</b>. 이동 4단계 실험의 표준</dd>
+    <dt>오프라인 롤아웃</dt><dd>녹화된 영상·state 를 순서대로 정책에 넣고 낸 명령을 정답과 비교. 실제 로봇이 움직이지 않는 <b>개루프</b> — 폐루프 누적 오차는 원리상 안 보인다</dd>
+    <dt>--self-base (실기 조건)</dt><dd>state 베이스 칸을 녹화값 대신 <b>정책이 직전에 낸 명령</b>으로 채운다. 실기에는 「정답 속도」가 없으므로 이게 배포 조건. 판정은 전부 이 조건</dd>
+    <dt>녹화 state</dt><dd>베이스 칸에 녹화된 실연자 속도를 그대로 넣는 조건. 정책이 정답을 베낄 수 있어 낙관적이다</dd>
+    <dt><b>base_step_mae</b></dt><dd><b>주 지표.</b> 베이스 명령 2칸의 스텝별 평균절대오차. 낮을수록 좋다. 궤적의 매 순간을 본다</dd>
+    <dt>rot%</dt><dd>옛 지표 — 에피소드 전체 회전량의 오차율. <b>폐기</b>: 정답 회전량이 거의 상수(−57°±3°)라 바닥이 붙어 정책을 가르지 못한다(§04)</dd>
+    <dt>팔 MAE</dt><dd>팔 관절각 오차(rad). 조작 단계의 주 지표 — 조작 단계는 베이스가 거의 정지라 base_step_mae 가 바닥에 붙는다</dd>
+    <dt>바닥 (floor)</dt><dd><b>관측을 전혀 안 보는</b> 예측기의 점수. <code>profile</code>=학습 데이터 평균 궤적을 길이에 맞춰 재생(주 기준, task03 0.0635). 정책은 바닥보다 낮아야 의미가 있다</dd>
+    <dt>문턱 0.007 / 0.0101</dt><dd>이보다 작은 차이는 <b>「판정 불가」</b>. 시드만 바꿔 다시 학습했을 때 흔들리는 폭에서 정했다. 단독 태스크 0.007, 여러 단계 묶은 모델 0.0101(더 흔들린다)</dd>
+    <dt>시드폭</dt><dd>설정은 똑같이 두고 난수 시드만 바꿔 학습한 두 런의 점수 차. 「아무것도 안 바꿨는데 이만큼 흔들린다」 = 노이즈 바닥. <b>시드는 최대 2개</b>(사용자 결정)</dd>
+    <dt>쌍체 비교 · t</dt><dd>같은 체크포인트·같은 에피소드로 조건 하나만 바꿔 에피소드마다 차이를 본다. 학습 무작위성이 0 이라 시드 문턱 대신 t 값(|t|>2 면 유의)으로 판정</dd>
+    <dt>암기 조건</dt><dd>채점 에피소드를 학습에 이미 쓴 상태. 체크포인트끼리만 비교 가능하고 일반화를 말하지 못한다</dd>
+  </dl>
+
+  <div class="grp">모델·학습·배포</div>
+  <dl class="gloss">
+    <dt>ACT</dt><dd>Action Chunking Transformer, 52M 파라미터. 한 번에 30스텝(1초) 명령 묶음(<b>청크</b>)을 낸다. 처음부터 학습</dd>
+    <dt>SmolVLA</dt><dd>언어 조건 VLA, 450M. HF <code>smolvla_base</code> 사전학습에서 시작. 청크 50</dd>
+    <dt>exec (재질의 주기)</dt><dd>청크 중 몇 스텝을 실행하고 다시 질의하나. 학습이 아니라 <b>배포 설정</b>. 기존 30 → 권고 <b>5</b></dd>
+    <dt>시간 앙상블</dt><dd>매 스텝 재질의하고 겹치는 청크 예측을 지수가중 평균(ACT 논문 기법). 기각(§05)</dd>
+    <dt>단독 / 합본3 / 합본11</dt><dd>task03 만 / task01+02+03 / 11태스크를 한 모델에 (초기 i.i.d. 실험)</dd>
+    <dt>단계별 / 이동4(move4) / 11단계(all11)</dt><dd>단계마다 모델 하나 / 이동 4단계를 한 모델 / 11단계 전부를 한 모델</dd>
+    <dt>balance</dt><dd>여러 데이터셋을 섞을 때 프레임 수가 아니라 <b>데이터셋별 같은 몫</b>으로 뽑는다. 안 쓰면 task06 이 이동4 데이터의 59% 를 먹는다</dd>
+    <dt>task_onehot · hot / nohot</dt><dd>state 뒤에 「지금 몇 번째 단계인지」를 원핫으로 붙인다(16→20D). <b>hot</b>=붙임, <b>nohot</b>=안 붙임. ACT 는 언어가 없어서 이걸로 태스크를 구분한다</dd>
+    <dt>증강</dt><dd>학습 중 영상 색상·밝기 무작위 변환. 효과 없음(§05) → 표준은 off</dd>
+    <dt>kiro / lab / v3</dt><dd>기존 SmolVLA 사전학습 체크포인트. 우리 11셋만 / +GIST 17셋 / +서드파티 25셋</dd>
+    <dt>H10</dt><dd>가설 10 — 베이스 <b>action</b> 을 속도 대신 누적 위치로. 기각(§05)</dd>
+  </dl>
+
+  <div class="grp">런 이름·실험 코드</div>
+  <dl class="gloss">
+    <dt>exp_move4_hot60k_s1000</dt><dd><b>move4</b>=이동 4단계 단일 · <b>hot</b>=원핫 있음 · <b>60k</b>=60,000 스텝 · <b>s1000</b>=시드 1000. 현재 배포 권고 모델</dd>
+    <dt>exp_all11_hot_s1000</dt><dd>11단계 단일 · 원핫 · 시드 1000 (1호기 표준 설정, 120K 까지)</dd>
+    <dt>exp_m4_t06cap80 · t06solo80</dt><dd>task06 학습 데이터를 80ep 으로 자른 합본4 / 단계별 (§08 인과 실험)</dd>
+    <dt>exp_mix2_move · mix2_manip</dt><dd>task03+task01(둘 다 주행) / task03+task02(주행+조작), 태스크 유사도 실험</dd>
+    <dt>1호기 · 2호기</dt><dd>1호기 = DGX_1 (V100×8, 본선·기준) · 2호기 = 보조 서버(가설 점검·교차 확인). 같은 레포를 GitHub 으로 공유</dd>
+    <dt>§n · S2-n</dt><dd>정본 문서의 1호기 절 번호 / 2호기 절 번호</dd>
+    <dt>J1~J7 · T5~T9</dt><dd>2호기의 판정(J) · 테스트(T) 번호. <b>T5</b>=교란 실험 · <b>T7</b>=이동4 단일 ACT · <b>T7c</b>=학습량 교란 검사 · <b>T8</b>=11단계 단일 ACT · <b>T9</b>=조작 단계별 기준선</dd>
+    <dt>tail_rot_pred / net / flip</dt><dd>꼬리(정답이 멈춘 뒤) 지표 — 절대 회전 누적 / 부호 유지 순누적 / 부호 반전율. net 이 작고 pred 가 크면 <b>떨림</b>, 둘 다 크면 <b>표류</b></dd>
+  </dl>
+</section>
+
+<!-- ───────── 03 ───────── -->
+<section id="s3">
+  <h2><span class="n">03</span>실험을 어떻게 하나</h2>
+  <p>
+    시뮬레이터나 실기가 아니라 <b>녹화된 시연 데이터로 오프라인 채점</b>한다. 학습에 안 쓴 에피소드(홀드아웃)의
+    영상·state 를 정책에 순서대로 넣고, 정책이 낸 명령을 실연자의 실제 명령과 스텝마다 비교한다.
+  </p>
+  <div class="tbl"><table>
+    <thead><tr><th>항목</th><th>표준값</th><th>이유</th></tr></thead>
+    <tbody>
+      <tr><td>채점 에피소드</td><td class="n">24 (홀드아웃)</td><td class="why">홀드아웃 전부 또는 균등 선택. 앞부분만 쓰면 쉬운 쪽으로 치우친다(실제 사고)</td></tr>
+      <tr><td>베이스 칸</td><td class="n">--self-base</td><td class="why">실기에는 정답 속도가 없다 — 정책 자신의 명령으로 채워야 배포 조건</td></tr>
+      <tr><td>재질의</td><td class="n">exec=5</td><td class="why">§06. 이전 결과는 exec=30 으로도 함께 기록. ⚠️ 이 채점(녹화 재생)은 짧은 재질의를 과대평가할 수 있다 — §16</td></tr>
+      <tr><td>판정</td><td class="n">문턱 · 2시드</td><td class="why">문턱 미만은 「판정 불가」. 시드는 최대 2개. 같은 체크포인트 비교는 쌍체 t</td></tr>
+      <tr><td>학습 기본</td><td class="n">ACT·lr 3e-5·유효배치 32</td><td class="why">LR 은 1e-5 와 차이 없음, 스케줄러 없음(상수 LR)</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box bad">
+    <span class="lbl">이 방식의 한계</span>
+    <p style="margin:0">개루프다 — 정책이 조금 덜 돌아도 다음 관측은 녹화대로 들어온다. <b>폐루프에서 누적되는 오차와
+    「멈춘 뒤 수 초 유지」는 오프라인으로 볼 수 없다.</b> 실기 계측이 아직 한 번도 없다(§13).</p>
+  </div>
+</section>
+
+<!-- ───────── 04 ───────── -->
+<section id="s4">
+  <h2><span class="n">04</span>지표를 세 번 고쳤다</h2>
+  <p>모델보다 <b>채점</b>에서 더 많은 시간을 썼다. 세 번의 수정이 각각 앞선 결론을 무효로 만들었다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>무엇이 틀렸나</th><th>증상</th><th>어떻게 알았나</th><th>무효가 된 결론</th></tr></thead>
+    <tbody>
+      <tr><td>①</td><td class="what">채점 코드가 정규화(<code>pre()</code>)를 안 불렀다</td><td class="why">팔 오차 0.21 rad(12°)로 18배, 회전 4배 부풀림. 에러 없이 그럴듯한 숫자</td>
+        <td class="why">팔 오차를 도(°)로 환산하니 「로봇이 아무것도 못 집는 수준」 — 「팔은 잘 된다」는 관찰과 모순</td><td class="why">2주치 결론. 「LR 3e-5 가 낫다」 등</td></tr>
+      <tr><td>②</td><td class="what">학습에 쓴 에피소드로 채점했다</td><td class="why">5% 오차로 「거의 해결」처럼 보임</td>
+        <td class="why">처음 보는 에피소드로 가르니 43~82%</td><td class="why">「정책은 이미 정확하다」</td></tr>
+      <tr><td>③</td><td class="what">기준선과 지표(rot%)가 엉뚱한 것을 쟀다</td><td class="why">기준선이 회전량이 아니라 에피소드 <b>길이</b>를 따라감(r=−1.00). rot% 는 상수 출력만으로 4% — 바닥이 붙음</td>
+        <td class="why">기준선 예측의 산포가 정답의 7배. 정책 예측을 평균으로 수축시키면 오히려 좋아짐</td><td class="why">「정책이 기준선을 못 넘는다」 등 열 개 절</td></tr>
+    </tbody>
+  </table></div>
+  <p>
+    그래서 <b>스텝별 base_step_mae</b> 로 바꿨다 — 같은 채점 결과 파일 안에 처음부터 있던 값이다.
+    관측 미사용 바닥이 0.0635 인데 정책이 0.036~0.059 로 실제로 밑돈다. 2호기가 독립 계산으로 같은 0.0635 를 얻었다.
+  </p>
+</section>
+
+<!-- ───────── 05 ───────── -->
+<section id="s5">
+  <h2><span class="n">05</span>시도한 방향 전수표</h2>
+  <p>
+    시도한 모든 방향을 <b>무엇 · 왜 시도했나 · 결과 · 판정 · 왜 그렇게 됐나</b>로 정리한다.
+    수치는 base_step_mae(낮을수록 좋음), 차이는 「바꾼 쪽 − 기준」. 판정: <span class="tag t-ok">채택</span>
+    <span class="tag t-bad">기각</span> <span class="tag t-mid">판정 불가</span>.
+  </p>
+
+  <div class="grp">A. 베이스를 어떻게 표현하나</div>
+  <div class="tbl"><table>
+    <thead><tr><th>방향</th><th>왜 시도했나</th><th>결과</th><th>판정</th><th>왜 그렇게 됐나</th></tr></thead>
+    <tbody>
+      <tr><td class="what">state 에 <b>vel</b>(바퀴 속도)</td><td class="why">처음 기본값. 「지금 얼마나 도는 중인지」를 알면 멈출 때를 안다는 직관</td>
+        <td class="why">배포 조건에서 14D 보다 +0.0150~0.0162 나쁨(세 조건 모두 문턱 초과)</td><td class="v"><span class="tag t-bad">기각</span></td>
+        <td class="why">데이터에서 <b>action 의 베이스 = state 의 베이스</b>가 100% (텔레옵이라 명령이 곧 상태로 돌아옴). 정책이 실연자 속도를 <b>베끼는 지름길</b>을 배우고, 실기엔 그 정보가 없어 무너진다</td></tr>
+      <tr><td class="what">state 를 <b>14D</b>(zero)</td><td class="why">실기 팀 기본값. 지름길을 원천 차단</td>
+        <td class="why">vel 을 이기고, odom 과는 여섯 조건에서 구분 안 됨(차이 0.0000~0.0053)</td><td class="v"><span class="tag t-ok">채택</span></td>
+        <td class="why">가장 단순한 표현이 최소 동률 — 오도메트리 배선이 필요 없다</td></tr>
+      <tr><td class="what">state 에 <b>odom</b>(누적 이동량)</td><td class="why">rot% 로 볼 때 가장 좋았다(J1 −14%p). 「얼마나 왔나」로 멈출 시점을 잡을 것</td>
+        <td class="why">base_step_mae 로는 zero 와 동률. task06 에서는 오히려 zero 가 2.4배 문턱으로 이김</td><td class="v"><span class="tag t-mid">이득 없음</span></td>
+        <td class="why">교란 실험(§11)에서 odom 칸을 흔들어도 거의 안 변함 — <b>정책이 odom 을 거의 안 쓴다</b>. rot% 의 우위는 적분 지표의 착시</td></tr>
+      <tr><td class="what"><b>H10</b>: action 베이스를 누적 위치로</td><td class="why">팔은 절대 각도라 오차가 안 쌓이는데 베이스만 속도라 적분 오차가 쌓인다 — 베이스도 위치로</td>
+        <td class="why">rot% 4.0%(지표의 이론적 바닥!) 인데 base_step_mae 0.1296 — <b>아무것도 안 하는 것(0.0855)보다 나쁨</b></td><td class="v"><span class="tag t-bad">기각</span></td>
+        <td class="why">위치를 미분해 속도로 되돌리면 잡음이 30배 증폭(실측 17~23배). 총회전은 「마지막 위치−시작」으로 접혀 지표를 공짜로 맞춘다. 평활해도 0.0703 까지만 회복. <b>교훈: 적분 지표는 적분을 직접 출력하는 표현을 채점할 수 없다</b></td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grp">B. 데이터</div>
+  <div class="tbl"><table>
+    <thead><tr><th>방향</th><th>왜 시도했나</th><th>결과</th><th>판정</th><th>왜 그렇게 됐나</th></tr></thead>
+    <tbody>
+      <tr><td class="what">자기 에피소드 늘리기 30→60→93</td><td class="why">데이터 양의 효과를 직접 측정</td>
+        <td class="why">0.0707 → 0.0678 → 0.0445 (−0.0262, 문턱 3.7배). 30·60ep 은 바닥보다 나쁨</td><td class="v"><span class="tag t-ok">최대 레버</span></td>
+        <td class="why">정책은 영상에서 「그 에피소드의 타이밍」을 읽는다(§11) — 그 태스크의 장면을 많이 봐야 한다. task03 은 117ep 이 전부라 상한</td></tr>
+      <tr><td class="what">합본 1→3 태스크</td><td class="why">다른 태스크 데이터로 부족분을 메울 수 있나</td>
+        <td class="why">−0.0090(1.3배, 증강 없을 때만)</td><td class="v"><span class="tag t-mid">경계</span></td>
+        <td class="why">아래 「80ep 캡」 실험으로 메커니즘이 밝혀짐 — 자기 데이터가 모자랄수록 크다</td></tr>
+      <tr><td class="what">합본 3→11 태스크</td><td class="why">더 많이 섞으면 더 좋은가</td>
+        <td class="why">−0.0004 (0.06배)</td><td class="v"><span class="tag t-bad">이득 없음</span></td>
+        <td class="why">task03 은 이미 93ep — 합본 이득이 거의 사라진 구간에서 잰 것</td></tr>
+      <tr><td class="what">태스크 유사도 (주행+주행 vs 주행+조작)</td><td class="why">1·2호기 결과가 어긋나서 — 「비슷한 태스크만 돕는다」로 화해 시도</td>
+        <td class="why">0.0474 vs 0.0522, 차이 0.0048(0.69배)</td><td class="v"><span class="tag t-mid">판정 불가</span></td>
+        <td class="why">방향은 맞지만 작다 — 무엇을 섞느냐보다 <b>얼마나 모자라냐</b>가 크기를 정한다</td></tr>
+      <tr><td class="what"><b>task06 을 80ep 으로 캡</b> (인과 실험)</td><td class="why">「합본 이득 ∝ 1/자기 에피소드 수」가 네 점짜리 관찰이라 직접 검증</td>
+        <td class="why">합본 이득 +0.0037(160ep) → <b>+0.0140</b>(80ep), 2시드·t=+8.4</td><td class="v"><span class="tag t-ok">인과 확인</span></td>
+        <td class="why">자기 데이터가 줄면 남의 데이터가 그 공백을 메운다. 단 160→80ep 이면 합본조차 바닥 근처로 무너짐 — 대체재일 뿐 자기 데이터를 못 대신한다</td></tr>
+      <tr><td class="what">외부 데이터 섞기 (GIST · 서드파티)</td><td class="why">「데이터 많으면 좋다」 — 사전학습에 많이 넣으면 유리할 것</td>
+        <td class="why">GIST 17셋 +0.0082, 서드파티 25셋 +0.0085 — <b>둘 다 나빠짐</b></td><td class="v"><span class="tag t-bad">해롭다</span></td>
+        <td class="why">우리 데이터 비중이 100%→20% 로 희석. 같은 단계를 다른 현장에서 찍어도 해롭다. (balance 로 비중 고정한 재검은 미실시)</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grp">C. 학습 설정</div>
+  <div class="tbl"><table>
+    <thead><tr><th>방향</th><th>왜 시도했나</th><th>결과</th><th>판정</th><th>왜 그렇게 됐나</th></tr></thead>
+    <tbody>
+      <tr><td class="what">LR 3e-5 vs 1e-5 · 청크 길이</td><td class="why">초기 튜닝</td>
+        <td class="why">문턱 미만</td><td class="v"><span class="tag t-bad">무관</span></td>
+        <td class="why">「LR 3e-5 가 낫다」는 정규화 버그(§04①) 시절 결론이었다</td></tr>
+      <tr><td class="what">증강 (영상 색상 변환)</td><td class="why">처음 보는 에피소드에 일반화를 도울 것</td>
+        <td class="why">세 조건 모두 문턱 미만(−0.0059 · −0.0001 · +0.0013)</td><td class="v"><span class="tag t-mid">판정 불가</span></td>
+        <td class="why">녹화 환경이 일정해 색상 다양성이 병목이 아님. 합본·사전학습과 <b>대체재</b> — 하나가 있으면 나머지가 안 는다</td></tr>
+      <tr><td class="what">학습 길이 20→30→60→90K</td><td class="why">30K 체크포인트들이 계속 내려가고 있었다</td>
+        <td class="why">30→60K 쌍체 t=−8.8(139/178 에피소드 개선), 60→90K 문턱 미만</td><td class="v"><span class="tag t-ok">60K</span></td>
+        <td class="why">「학습량은 레버가 아니다」는 단독 태스크 20K 에서 잰 것 — 여러 단계를 묶은 모델은 더 오래 배워야 한다</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grp">D. 모델 구성</div>
+  <div class="tbl"><table>
+    <thead><tr><th>방향</th><th>왜 시도했나</th><th>결과</th><th>판정</th><th>왜 그렇게 됐나</th></tr></thead>
+    <tbody>
+      <tr><td class="what">단계별 → <b>이동4 단일 모델</b></td><td class="why">(2호기 T7) 단계마다 모델을 두는 대신 하나로</td>
+        <td class="why">네 단계 모두 단계별을 이김(1.3~3.0배). 학습량을 맞춰도(T7c) 유지</td><td class="v"><span class="tag t-ok">채택</span></td>
+        <td class="why">데이터가 적은 단계가 다른 단계 데이터의 덕을 본다(B 의 80ep 실험). task10 꼬리 4.3°→1.0° 개선도 동반</td></tr>
+      <tr><td class="what">이동4 → <b>11단계 단일</b></td><td class="why">(2호기 T8) 로봇 전체를 모델 하나로</td>
+        <td class="why">이동 단계 손실 없음(전부 문턱 안). 1호기 표준 재현(2시드): 60K 평균 +0.0011 → <b>120K 평균 −0.0019</b>, 네 태스크 모두 문턱 미만이고 120K 에선 어느 태스크도 이동4 보다 나쁘지 않음</td><td class="v"><span class="tag t-ok">채택</span></td>
+        <td class="why">조작 7단계를 붙여도 이동 단계가 희석되지 않는다 — balance 로 단계별 몫이 보장되기 때문</td></tr>
+      <tr><td class="what"><b>원핫</b> (단계 번호 입력)</td><td class="why">ACT 는 언어가 없어 태스크를 구분할 수단이 필요하다는 직관</td>
+        <td class="why">세 번 다 문턱 미만(+0.0018 · T7 · T8)</td><td class="v"><span class="tag t-mid">성능 무관</span></td>
+        <td class="why">정책이 영상에서 이미 「지금 어느 단계 어디쯤인지」를 읽는다. <b>배포 요건으로 넣는다</b> — 시간 기반 단계 전환이면 단계 번호를 알아 공짜</td></tr>
+      <tr><td class="what"><b>SmolVLA</b> (언어 VLA)</td><td class="why">유일하게 안 해 본 축. 사전학습·언어 조건이 유리할 수 있다</td>
+        <td class="why">단독 task03 에선 ACT 최선과 동률. 이동4·11단계에서 3/4 태스크를 ACT 에 짐</td><td class="v"><span class="tag t-bad">보류</span></td>
+        <td class="why">추론 531ms(ACT 28.7ms, 18배) — exec=5 예산 167ms 를 못 맞춰 실기에서 이 설정을 못 씀. 장점(시드 안정성, 암기 안 함)은 데이터 부족한 새 태스크에서 다시 볼 것</td></tr>
+      <tr><td class="what">SmolVLA 사전학습 체크포인트 (kiro/lab/v3)</td><td class="why">「사전학습이 많을수록 유리」 가정으로 v3 를 추천했었다</td>
+        <td class="why">kiro 0.0448 · lab 0.0530 · <b>v3 0.0615 (최악)</b></td><td class="v"><span class="tag t-bad">가정 철회</span></td>
+        <td class="why">외부 데이터를 더할수록 단조롭게 나빠짐(B 의 외부 데이터와 같은 이유). 이동4 홀드아웃에선 kiro 와 무사전학습이 평균 동률, 꼬리는 kiro 가 깨끗</td></tr>
+    </tbody>
+  </table></div>
+
+  <div class="grp">E. 배포 설정 (재학습 없음)</div>
+  <div class="tbl"><table>
+    <thead><tr><th>방향</th><th>왜 시도했나</th><th>결과</th><th>판정</th><th>왜 그렇게 됐나</th></tr></thead>
+    <tbody>
+      <tr><td class="what"><b>exec 30 → 5</b></td><td class="why">「레버를 다 닫았다」고 했는데 배포 설정은 손도 안 댔다. ACT 추론 여유가 35배</td>
+        <td class="why">이동 4단계 −13~−40%(평균 −24%). <b>조작 7단계 팔 MAE −31~−65%</b>(2호기). 쌍체 t −4~−25. <b>재생 폐루프 근사에선 조작 7단계 중 4단계에서 exec=30 이 이기고 1단계만 exec=5</b>(§16)</td><td class="v"><span class="tag t-mid">보류 — 실기 A/B</span></td>
+        <td class="why">개루프로 30스텝을 밀면 청크 뒤쪽이 어긋난다. 자주 재질의하면 최신 관측으로 고쳐진다 — <b>단, 녹화 재생에서는 state·영상이 늘 시연 위라 이 이득이 부풀려진다.</b> 로봇이 경로를 벗어나면 자주 재질의할수록 이탈이 커졌다(폐루프 근사). 두 편향이 반대라 오프라인으로 못 정한다</td></tr>
+      <tr><td class="what">시간 앙상블</td><td class="why">ACT 논문 기법, 청크 이음매 튐을 평활</td>
+        <td class="why">exec=30 대비 −0.002 개선뿐, exec=5 보다 나쁘고 추론 30배</td><td class="v"><span class="tag t-bad">기각</span></td>
+        <td class="why">오래된 관측 기반 예측과 섞는다 — 이 태스크에선 <b>평활보다 신선도</b>가 이긴다</td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ───────── 06 ───────── -->
+<section id="s6">
+  <h2><span class="n">06</span>배포 구성과 성능 변천</h2>
+  <p>이동 4단계 홀드아웃(시간순), 실기 조건, 시드 1000. 각 단계에서 무엇이 바뀌었는지 함께 본다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>단계</th><th>바뀐 것</th><th>task01</th><th>task03</th><th>task06</th><th>task10</th><th>평균</th></tr></thead>
+    <tbody>
+      <tr class="dim"><td>바닥</td><td class="what">관측 미사용</td><td class="n">0.0540</td><td class="n">0.0537</td><td class="n">0.0635</td><td class="n">0.1346</td><td class="n">0.0764</td></tr>
+      <tr><td>단계별 (2호기)</td><td class="what">단계마다 모델</td><td class="n">0.0611</td><td class="n">0.0607</td><td class="n">0.0413</td><td class="n">0.0857</td><td class="n">0.0622</td></tr>
+      <tr><td>이동4 · 30K · e30</td><td class="what">한 모델로 묶음</td><td class="n">0.0455</td><td class="n">0.0444</td><td class="n">0.0310</td><td class="n">0.0597</td><td class="n">0.0452</td></tr>
+      <tr><td>이동4 · 30K · e5</td><td class="what">재질의 30→5</td><td class="n">0.0275</td><td class="n">0.0342</td><td class="n">0.0244</td><td class="n">0.0520</td><td class="n">0.0345</td></tr>
+      <tr class="best"><td><b>이동4 · 60K · e5</b> (이동 전용 최고)</td><td class="what">학습 2배</td><td class="n">0.0259</td><td class="n">0.0336</td><td class="n">0.0201</td><td class="n">0.0504</td><td class="n"><b>0.0325</b></td></tr>
+      <tr><td>11단계 · 60K · e5 (1호기)</td><td class="what">조작 7단계 추가</td><td class="n">0.0319</td><td class="n">0.0340</td><td class="n">0.0218</td><td class="n">0.0515</td><td class="n">0.0348</td></tr>
+      <tr class="best"><td><b>11단계 · 120K · e5 (1호기) ← 배포</b></td><td class="what">학습 2배</td><td class="n">0.0251</td><td class="n">0.0347</td><td class="n">0.0197</td><td class="n">0.0507</td><td class="n"><b>0.0326</b></td></tr>
+      <tr><td>11단계 T8 · e5 (2호기)</td><td class="what">증강 on·80K·1시드</td><td class="n">0.0259</td><td class="n">0.0388</td><td class="n">0.0291</td><td class="n">0.0497</td><td class="n">0.0359</td></tr>
+    </tbody>
+  </table></div>
+  <p>
+    <b>배포 후보 (11단계 전체)</b>: <code>exp_all11_hot_s1000@120K</code>(이동 우세) · <code>exp_all11_hot_s2000@120K</code>(조작 우세) · <b>exec=30 기본</b>, exec=5 는 실기 A/B 후. 실기 평가 순서는 §16.
+    <br><b>이동 단계만 쓸 때</b>: <code>exp_move4_hot60k_s1000/checkpoints/060000</code> (이동 4단계 최고점 0.0325).
+    두 경우 모두 s1000 이 s2000 보다 네 홀드아웃에서 나았다(4/4) — 홀드아웃에 대한 선택이므로 실기에서 둘 다 확인한다.
+  </p>
+</section>
+
+<!-- ───────── 07 ───────── -->
+<section id="s7">
+  <h2><span class="n">07</span>단일 모델 — 이동 4단계에서 11단계로</h2>
+  <p>
+    2호기가 이동 4단계(T7)에서 「한 모델이 단계별 모델을 이긴다」를 보였고, 11단계(T8)로 늘려도 이동 단계를 잃지 않았다.
+    1호기는 이것을 <b>표준 설정</b>(증강 off · 2시드 · exec=5)으로 재현해 배포 모델 후보를 확정하는 중이다.
+  </p>
+  <div class="box">
+    <span class="lbl">1호기 11단계 표준 재현 — 60K · 120K 판정</span>
+    <div class="tbl"><table>
+      <thead><tr><th>이동 단계 (exec=5, 실기 조건)</th><th>이동4 전용 60K<br>s1000 · s2000 · 평균</th><th>11단계 단일 60K<br>s1000 · s2000 · 평균</th><th>차이 (11단계 − 이동4)</th><th>판정</th></tr></thead>
+      <tbody>
+        <tr><td>task01</td><td class="n">0.0259 · 0.0342 · 0.0301</td><td class="n">0.0319 · 0.0374 · 0.0346</td><td class="n">+0.0046</td><td class="mid">동률 (두 시드 모두 조금 나쁨)</td></tr>
+        <tr><td>task03</td><td class="n">0.0336 · 0.0443 · 0.0389</td><td class="n">0.0340 · 0.0395 · 0.0368</td><td class="n">−0.0022</td><td class="mid">동률</td></tr>
+        <tr><td>task06</td><td class="n">0.0201 · 0.0208 · 0.0204</td><td class="n">0.0218 · 0.0239 · 0.0229</td><td class="n">+0.0024</td><td class="mid">동률 (두 시드 모두 조금 나쁨)</td></tr>
+        <tr><td>task10</td><td class="n">0.0504 · 0.0606 · 0.0555</td><td class="n">0.0515 · 0.0589 · 0.0552</td><td class="n">−0.0003</td><td class="mid">동률</td></tr>
+        <tr class="best"><td>평균</td><td class="n">0.0362</td><td class="n">0.0374</td><td class="n">+0.0011</td><td class="win">사전 규칙상 채택</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin:8px 0 0">
+      네 태스크 모두 문턱 0.0101 미만 → 미리 정해 둔 규칙(「동률 이상이면 11단계 한 모델을 배포 모델로」)에 따라 <b>11단계 단일 ACT 를 배포 모델로 채택</b>한다.
+      모델 하나로 이동·조작 11단계를 다 돌리고, 단계 전환 때 모델을 갈아 끼울 필요가 없어진다.
+      <br><b>주의</b>: task01·task06 은 두 시드가 같은 방향으로 조금 나빠졌다(+0.0046 · +0.0024). 문턱 안이라 결론을 바꾸지는 않지만
+      조작 데이터에 몫을 나눠 준 비용일 수 있다 — 120K 체크포인트에서 이 차이가 줄어드는지 본다.
+      (서로 다른 런끼리라 에피소드 쌍체 t 는 판정에 쓰지 않는다.)
+    </p>
+    <h3 style="margin-top:18px">120K — 밀리던 두 태스크가 따라잡았다</h3>
+    <div class="tbl"><table>
+      <thead><tr><th>태스크</th><th>11단계 60K → 120K (s1000 · s2000)</th><th>같은 런 쌍체 t</th><th>이동4 60K 평균</th><th>11단계 120K 평균</th><th>차이</th></tr></thead>
+      <tbody>
+        <tr><td>task01</td><td class="n">0.0319→0.0251 · 0.0374→0.0307</td><td class="n win">−6.6 · −7.5</td><td class="n">0.0301</td><td class="n">0.0279</td><td class="n">−0.0022</td></tr>
+        <tr><td>task03</td><td class="n">0.0340→0.0347 · 0.0395→0.0379</td><td class="n">+0.8 · −1.6</td><td class="n">0.0389</td><td class="n">0.0363</td><td class="n">−0.0026</td></tr>
+        <tr><td>task06</td><td class="n">0.0218→0.0197 · 0.0239→0.0212</td><td class="n win">−7.0 · −7.2</td><td class="n">0.0204</td><td class="n">0.0204</td><td class="n">−0.0000</td></tr>
+        <tr><td>task10</td><td class="n">0.0515→0.0507 · 0.0589→0.0546</td><td class="n">−1.3 · <span class="win">−3.3</span></td><td class="n">0.0555</td><td class="n">0.0526</td><td class="n">−0.0029</td></tr>
+        <tr class="best"><td>평균</td><td></td><td></td><td class="n">0.0362</td><td class="n">0.0343</td><td class="n">−0.0019</td></tr>
+      </tbody>
+    </table></div>
+    <p style="margin:8px 0 0">
+      60K 의 task01·task06 손실은 <b>학습량 부족</b>이었다 — 11단계는 데이터가 2.9배라 같은 스텝에서 이동 단계를 덜 본다.
+      120K 에서 두 태스크가 두 시드 모두 유의하게 내려가(t −6.6~−7.5) 이동4 전용 모델과 같아졌고, 나머지 둘은 그대로 또는 소폭 개선.
+      <b>배포 체크포인트를 120K 로 확정한다.</b> 105K·90K 는 채점하지 않았다 — 120K 가 아직 내려가는 중인지는 모른다.
+    </p>
+  </div>
+  <h3>2호기 T8 을 exec=5 로 — 조작 단계에서 더 크게 듣는다</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>조작 단계</th><th>팔 MAE e30</th><th>e5</th><th>개선</th><th>쌍체 t</th></tr></thead>
+    <tbody>
+      <tr><td>task02 튜브 집기</td><td class="n">0.0615</td><td class="n">0.0336</td><td class="n win">−45%</td><td class="n">−15.5</td></tr>
+      <tr><td>task04 붓기</td><td class="n">0.0719</td><td class="n">0.0338</td><td class="n win">−53%</td><td class="n">−20.5</td></tr>
+      <tr><td>task05 버리기</td><td class="n">0.0817</td><td class="n">0.0289</td><td class="n win">−65%</td><td class="n">−8.6</td></tr>
+      <tr><td>task07 냉장고 열기</td><td class="n">0.0765</td><td class="n">0.0453</td><td class="n win">−41%</td><td class="n">−24.8</td></tr>
+      <tr><td>task08 비커 교체</td><td class="n">0.0485</td><td class="n">0.0336</td><td class="n win">−31%</td><td class="n">−18.0</td></tr>
+      <tr><td>task09 냉장고 닫기</td><td class="n">0.0680</td><td class="n">0.0328</td><td class="n win">−52%</td><td class="n">−17.4</td></tr>
+      <tr><td>task11 선반에 놓기</td><td class="n">0.0297</td><td class="n">0.0153</td><td class="n win">−49%</td><td class="n">−17.6</td></tr>
+    </tbody>
+  </table></div>
+  <p>
+    <b>왜 조작에 더 크게 듣나</b> — 조작은 청크 1초 안에서 팔이 크게 움직여, 30스텝을 눈 감고 밀면 빨리 어긋난다.
+    5스텝마다 다시 보면 그만큼 고쳐진다 — <b>녹화 재생 채점에서는.</b> 재생 폐루프 근사에서는 이 이득이 사라졌다(§16), 그래서 exec 는 실기에서 정한다.
+    「11단계 모델이 조작을 잘하는지」는 판정됐다 — 단계별 조작 ACT 를 시드폭 3.0~10.2배로 이긴다(§16).
+  </p>
+</section>
+
+<!-- ───────── 08 ───────── -->
+<section id="s8">
+  <h2><span class="n">08</span>데이터 — 무엇이 진짜 레버인가</h2>
+  <p>
+    1호기는 「태스크를 더 섞어도 안 는다」, 2호기는 「한 모델로 묶으면 크게 는다」를 얻어 정면으로 어긋났다.
+    학습량(2호기 T7c 기각)도, 태스크 유사도(1호기 기각)도 설명이 아니었다.
+    네 점을 <b>그 태스크 자신의 에피소드 수</b>로 정렬하자 단조로운 관계가 보였고(r=−0.81), 인과 실험으로 확인했다.
+  </p>
+  <div class="tbl"><table>
+    <thead><tr><th>태스크</th><th>자기 학습 ep</th><th>합본(단일 모델) 이득</th><th>판정</th><th>출처</th></tr></thead>
+    <tbody>
+      <tr><td>task01</td><td class="n">80</td><td class="n">+0.0261</td><td class="win">3.7배</td><td>2호기 T7c</td></tr>
+      <tr><td>task10</td><td class="n">86</td><td class="n">+0.0222</td><td class="win">3.2배</td><td>2호기 T7c</td></tr>
+      <tr><td>task03</td><td class="n">93</td><td class="n">+0.0090</td><td class="mid">1.3배</td><td>1호기</td></tr>
+      <tr><td>task06</td><td class="n">160</td><td class="n">+0.0037</td><td class="lose">미만</td><td>2호기 T7c</td></tr>
+      <tr class="best"><td><b>task06 (80ep 캡)</b></td><td class="n"><b>80</b></td><td class="n"><b>+0.0140</b></td><td class="win"><b>인과 확인</b></td><td>1호기 2시드, t=+8.4</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box ok">
+    <span class="lbl">결론</span>
+    <p style="margin:0">
+      <b>합본은 데이터가 모자란 태스크에만 듣는 대체재다.</b> 자기 데이터를 늘리는 것이 더 세다(30→93ep = −0.0262).
+      회귀가 예측한 기울기(+0.026)보다 실제(+0.014)가 절반이라 「~140ep 에서 소멸」은 대략치로만 쓴다.
+      <br><b>수집 우선순위</b>: task01(100ep) · task10(107ep, 바닥이 가장 높은 어려운 태스크) · task03(117ep). task06(200ep)은 충분.
+    </p>
+  </div>
+</section>
+
+<!-- ───────── 09 ───────── -->
+<section id="s9">
+  <h2><span class="n">09</span>아키텍처·사전학습</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>비교 (이동 4단계, 같은 서버)</th><th>평균</th><th>판정</th><th>비고</th></tr></thead>
+    <tbody>
+      <tr><td>ACT 원핫 (2시드)</td><td class="n">0.0502 (e30)</td><td></td><td class="why">exec=5 로 0.0345</td></tr>
+      <tr><td>ACT 원핫 없음</td><td class="n">0.0520 (e30)</td><td class="mid">원핫과 동률</td><td class="why">SmolVLA 와 같은 입력 조건</td></tr>
+      <tr><td>SmolVLA (kiro 출발)</td><td class="n">0.0593 (e30) · 0.0487 (e5)</td><td class="lose">3/4 태스크 ACT 우세</td><td class="why">e5 는 오프라인 전용 — 실기 추론 예산 초과</td></tr>
+      <tr><td>SmolVLA (base 출발)</td><td class="n">0.0620 (e30)</td><td class="mid">kiro 와 동률</td><td class="why">task06 꼬리에서 +1.96° 한 방향 표류 — kiro 는 깨끗</td></tr>
+    </tbody>
+  </table></div>
+  <div class="tbl"><table>
+    <thead><tr><th>모델</th><th>추론 1회</th><th>exec=5 예산(167ms) 대비</th></tr></thead>
+    <tbody>
+      <tr class="best"><td>ACT 52M</td><td class="n">28.7 ms</td><td class="n win">5.8배 여유</td></tr>
+      <tr><td>SmolVLA 450M</td><td class="n">530.7 ms</td><td class="n lose">초과 — 실시간 하한 exec≈17</td></tr>
+    </tbody>
+  </table></div>
+  <p>
+    서버 간 차이: 1호기에서 2호기와 같은 설정으로 ACT 를 다시 구워 직접 비교 — <b>+0.0021(0.30배), 차이 없음</b>.
+    예전 「에코 9.3% vs 7.7%」 불일치는 옛 지표에서만 보이던 것이다. 이제 두 서버 수치를 섞어 써도 된다.
+  </p>
+</section>
+
+<!-- ───────── 10 ───────── -->
+<section id="s10">
+  <h2><span class="n">10</span>꼬리 — 멈춘 뒤에 무엇을 하나</h2>
+  <p>
+    단계 전환을 시간으로 넘기기로 했으므로(사용자 결정) 정책은 동작을 끝낸 뒤 <b>제자리를 버텨야</b> 한다.
+    2호기가 「task10 은 멈춘 뒤 2.5초간 4.3~4.9° 더 돈다」를 보고했다.
+  </p>
+  <ul>
+    <li><b>가설 「녹화에 버티기 구간이 없다」 — 기각.</b> 꼬리가 가장 긴 task06(3.3초)이 멀쩡하고 더 짧은 task10(2.1초)이 실패한다</li>
+    <li><b>지표가 떨림과 표류를 섞고 있었다</b> — 절대 누적만 봐서. <code>tail_rot_net</code>(순누적)·<code>tail_flip</code>(부호 반전율)을 추가.
+        H10 은 절대 2.22° 인데 순 −0.19°·반전 45% = <b>제자리 떨림</b>. SmolVLA base 의 task06 은 절대≈순 +1.96° = <b>표류</b></li>
+    <li><b>단일 모델이 크게 고쳤다</b> — task10 꼬리 4.34° → 1.05°(2호기 T7). 현재 ACT 원핫 60K 는 task10 순누적 +0.7~1.1°</li>
+  </ul>
+  <div class="box bad"><p style="margin:0">녹화 꼬리가 0.5~3초뿐이라 <b>수 초짜리 유지는 실기에서만 확인된다.</b></p></div>
+</section>
+
+<!-- ───────── 11 ───────── -->
+<section id="s11">
+  <h2><span class="n">11</span>정책은 무엇을 보나 (2호기 T5 교란 실험)</h2>
+  <p>학습된 체크포인트의 입력을 일부러 망가뜨리고 오차가 얼마나 늘어나는지 쟀다(학습 없음).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>교란</th><th>task01 오차 증가</th><th>task03</th><th>뜻</th></tr></thead>
+    <tbody>
+      <tr><td>영상을 첫 프레임에 고정</td><td class="n lose">+0.169</td><td class="n lose">+0.030</td><td class="why">영상이 결정적이다 (문턱의 24배)</td></tr>
+      <tr><td>다른 에피소드의 같은 시점 영상</td><td class="n lose">+0.065</td><td class="n lose">+0.028</td><td class="why">영상에서 <b>그 에피소드의 타이밍</b>을 읽는다</td></tr>
+      <tr><td>odom ±10° · 배율 ±10% · 지연 0.33초</td><td class="n">≤+0.003</td><td class="n">≤+0.001</td><td class="why">odom 칸은 거의 안 쓴다 — odom 이 zero 와 같은 이유</td></tr>
+    </tbody>
+  </table></div>
+  <p>
+    이것이 여러 결론을 한 번에 설명한다 — 자기 데이터가 최대 레버인 이유(그 태스크 장면을 봐야 한다),
+    원핫이 무관한 이유(단계는 영상에서 이미 보인다), 베이스 state 표현이 거의 무관한 이유(state 를 안 쓴다).
+  </p>
+</section>
+
+<!-- ───────── 12 ───────── -->
+<section id="s12">
+  <h2><span class="n">12</span>채점 사고와 규칙</h2>
+  <p>지표 수정 셋(§04) 외에도 채점 코드가 <b>에러 없이 틀린 값</b>을 낸 일이 반복됐다.</p>
+  <div class="tbl"><table>
+    <thead><tr><th>사고</th><th>증상</th><th>왜 안 보였나</th></tr></thead>
+    <tbody>
+      <tr><td>반환 타입 변경</td><td class="why">전 에피소드 건너뜀, 빈 결과</td><td class="why">예외를 삼키고 exit 0</td></tr>
+      <tr><td><code>state[BASE]</code> 축 오류</td><td class="why">SmolVLA 채점이 전부 건너뜀</td><td class="why">ACT 는 state 가 1차원이라 우연히 맞았다</td></tr>
+      <tr><td>앙상블 스크립트가 옛 판</td><td class="why">원핫 미적용·주 지표 없음·<b>앞쪽 에피소드만 채점</b></td><td class="why">공용 함수 규칙을 이 파일만 안 받았다</td></tr>
+      <tr><td>비대칭 비교</td><td class="why">「60K 가 나쁘다」로 보임</td><td class="why">운 좋은 시드 하나 vs 2시드 평균 — 같은 런 쌍체로 다시 재니 t=−8.8 승</td></tr>
+    </tbody>
+  </table></div>
+  <div class="box">
+    <span class="lbl">그래서 박은 규칙</span>
+    <ol style="margin:0">
+      <li>채점 코드를 건드리면 알려진 체크포인트를 다시 채점해 <b>비트 단위 동일</b> 확인</li>
+      <li>정책·기준선·앙상블 모두 <b>같은 채점 함수</b>(<code>score_pair</code>·<code>choose_episodes</code>)를 쓴다</li>
+      <li>지표를 물리 단위로 환산해 상식과 대조한다 (0.21 rad 은 넘어가도 12° 는 안 넘어간다)</li>
+      <li>설정은 「줬다」가 아니라 「먹었다」를 저장된 config·로그로 역검증</li>
+      <li><b>문턱은 비교의 종류와 설정마다</b> 다시 정한다 — 다른 런끼리는 시드 문턱, 같은 체크포인트는 쌍체 t</li>
+    </ol>
+  </div>
+</section>
+
+<!-- ───────── 13 ───────── -->
+<section id="s13">
+  <h2><span class="n">13</span>다음 단계 · 분담</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>할 일</th><th>누가</th><th>상태</th><th>무엇을 정하나</th></tr></thead>
+    <tbody>
+      <tr><td>11단계 단일 ACT 표준 재현 (120K 까지)</td><td><span class="tag t-run">1호기</span></td><td><span class="win">완료 — 60K 동률, 120K 동률(−0.0019) → 120K 채택</span></td><td class="why">배포 모델 = 11단계 단일 ACT 120K</td></tr>
+      <tr><td>T8 exec=5 재채점</td><td><span class="tag t-s2">2호기</span></td><td class="win">완료</td><td class="why">녹화 재생에선 −31~65% — 폐루프 근사에선 반대(§16) → 실기 A/B</td></tr>
+      <tr><td>조작 단계 기준선 T9 + 1호기 재확인</td><td><span class="tag t-s2">2호기</span>·<span class="tag t-run">1호기</span></td><td class="win">완료</td><td class="why">11단계 모델이 단계별 조작 ACT 를 이긴다 · §08 이 조작에도 선다</td></tr>
+      <tr><td>재생 폐루프 근사 (exec 재검)</td><td><span class="tag t-run">1호기</span></td><td class="win">완료</td><td class="why">exec=5 보류 → 실기 A/B</td></tr>
+      <tr><td>실기 Eval (원핫 패치·모델 정비 완료)</td><td>사람</td><td>대기</td><td class="why">§16 순서표대로. 명령은 <code>docs/real_robot_eval.md</code></td></tr>
+      <tr><td>데이터 수집 (task01·10·03 우선)</td><td>사람</td><td>결정 대기</td><td class="why">최대 레버. §08 근거</td></tr>
+      <tr><td>실기 계측 (지연·오도메트리·수 초 꼬리 유지)</td><td>사람</td><td>결정 대기</td><td class="why">개루프 결론이 폐루프에서도 맞는지. 명령은 1호기가 준비</td></tr>
+    </tbody>
+  </table></div>
+  <p><b>더 하지 않는 것</b>: SmolVLA 추가 실험 · 시드 3개 이상 · 90K 이상 · 시간 앙상블 · GIST 재검(우선순위 낮음).</p>
+</section>
+
+<!-- ───────── 14 ───────── -->
+<section id="s14">
+  <h2><span class="n">14</span>재현 경로</h2>
+  <div class="tbl"><table>
+    <thead><tr><th>무엇</th><th>어디</th></tr></thead>
+    <tbody>
+      <tr><td>정본 기록</td><td class="w"><code>docs/mobile_base_investigation.md</code> (1호기 §, 2호기 S2-)</td></tr>
+      <tr><td>2호기 작업 지시</td><td class="w"><code>docs/multi_server_setup.md</code></td></tr>
+      <tr><td>롤아웃 채점</td><td class="w"><code>scripts/eval_rollout.py</code> — <code>--self-base</code> · <code>--exec</code> · <code>--dump-pred</code> · 교란 옵션</td></tr>
+      <tr><td>관측 미사용 기준선</td><td class="w"><code>scripts/eval_baseline.py</code> — zero·const·profile·fixed</td></tr>
+      <tr><td>앙상블 채점</td><td class="w"><code>scripts/eval_rollout_ens.py</code> (공용 함수로 수정됨)</td></tr>
+      <tr><td>다중 데이터셋 학습</td><td class="w"><code>scripts/train_multi.py</code> — base_state · task_onehot · balance</td></tr>
+      <tr><td>런처</td><td class="w"><code>scripts/launch_ddp.sh</code> (GPU 쌍 배치, 증강 필수 인자)</td></tr>
+      <tr><td>매니페스트</td><td class="w"><code>configs/datasets/move4_*</code> · <code>all11_*</code> · <code>mix2_*</code> · <code>*cap80*</code></td></tr>
+      <tr><td>채점 산출물</td><td class="w"><code>/raid/kiro-ai/eval/*.json</code></td></tr>
+    </tbody>
+  </table></div>
+</section>
+
+<!-- ───────── 15 ───────── -->
+<section id="s15">
+  <h2><span class="n">15</span>2호기 판정 기록 (원 자료)</h2>
+  <p>2호기(RTX 3090 ×4)가 낸 판정 원표. 전부 실기 조건(<code>--self-base</code>) · base_step_mae · 시간순 홀드아웃. 위 절들의 요약이 여기서 나왔다. 정본은 문서의 S2- 절.</p>
+
+  <h3>T8 · 11단계 단일 ACT (S2-24) — exec=30, 80K(60·70·80K 평균), 1시드, 증강 on</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>이동 단계</th><th>바닥</th><th>T7 이동4 원핫</th><th>T8 11단계 원핫</th><th>T8 11단계 원핫 없음</th><th>SmolVLA 11단계</th></tr></thead>
+    <tbody>
+      <tr><td>task01</td><td class="n">0.0540</td><td class="n">0.0448</td><td class="n win">0.0398</td><td class="n">0.0425</td><td class="n lose">0.0517</td></tr>
+      <tr><td>task03</td><td class="n">0.0537</td><td class="n">0.0518</td><td class="n">0.0494</td><td class="n win">0.0422</td><td class="n">0.0553</td></tr>
+      <tr><td>task06</td><td class="n">0.0635</td><td class="n win">0.0314</td><td class="n">0.0343</td><td class="n">0.0328</td><td class="n lose">0.0459</td></tr>
+      <tr><td>task10</td><td class="n">0.1346</td><td class="n">0.0645</td><td class="n">0.0671</td><td class="n win">0.0638</td><td class="n lose">0.0808</td></tr>
+    </tbody>
+  </table></div>
+  <p>T8 원핫 − T7: −0.0050 · −0.0024 · +0.0029 · +0.0025, 전부 문턱 0.0101 미만 → 조작 7단계를 붙여도 이동 단계가 희생되지 않는다.
+  SmolVLA − ACT 원핫: +0.0118 · +0.0059 · +0.0116 · +0.0137, 3/4 문턱 초과. 원핫 있음/없음은 네 칸 모두 문턱 미만.
+  「원핫이 조작 단계 베이스 표류를 줄인다」(50K 한 점)는 60~80K 에서 방향이 엇갈려 <b>철회</b>.</p>
+
+  <h3>J7 · 이동4 단일 ACT vs 단계별 ACT (S2-18) — 2시드 × 20·25·30K, 문턱 0.007</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>태스크</th><th>단계별</th><th>단일·원핫</th><th>단일·원핫 없음</th><th>바닥</th><th>단계별 − 원핫</th><th>꼬리 회전 단계별 → 원핫</th></tr></thead>
+    <tbody>
+      <tr><td>task01</td><td class="n">0.0611</td><td class="n win">0.0448</td><td class="n">0.0488</td><td class="n">0.0540</td><td class="n win">+0.0163 · 2.3×</td><td class="n">— → 0.17°</td></tr>
+      <tr><td>task03</td><td class="n">0.0607</td><td class="n">0.0518</td><td class="n win">0.0506</td><td class="n">0.0537</td><td class="n win">+0.0089 · 1.3×</td><td class="n">— → 0.71°</td></tr>
+      <tr><td>task06</td><td class="n">0.0413</td><td class="n win">0.0314</td><td class="n">0.0344</td><td class="n">0.0635</td><td class="n win">+0.0099 · 1.4×</td><td class="n">0.32° → 0.28°</td></tr>
+      <tr><td>task10</td><td class="n">0.0857</td><td class="n win">0.0645</td><td class="n">0.0691</td><td class="n">0.1346</td><td class="n win">+0.0212 · 3.0×</td><td class="n win">4.34° → 1.05°</td></tr>
+    </tbody>
+  </table></div>
+  <p>학습량 교란 검사 T7c(단계별을 30K 로 재학습): 단계별 − 원핫 = task01 +0.0261 · task10 +0.0222 · task06 +0.0037(미만) — 이득은 학습량이 아니라 데이터 공유였다(§08).</p>
+
+  <h3>베이스 state 판정 J1·J2·J3·J6 (S2-15·16)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>판정</th><th>vel</th><th>zero (14D)</th><th>odom</th><th>바닥</th><th>zero − odom</th><th>판정</th></tr></thead>
+    <tbody>
+      <tr><td>J1 · task03 시간순 · 2시드 × 10K·20K</td><td class="n lose">0.0757</td><td class="n">0.0607</td><td class="n">0.0608</td><td class="n">0.0537</td><td class="n">−0.0000</td><td class="mid">문턱 미만</td></tr>
+      <tr><td>J2 · task01 시간순 · 4시드 × 7.5K·10K</td><td class="n lose">0.0709</td><td class="n">0.0611</td><td class="n">0.0644</td><td class="n">0.0540</td><td class="n">−0.0033</td><td class="mid">문턱 미만</td></tr>
+      <tr><td>J3 · task03 i.i.d. · 2시드 × 7.5K·10K</td><td class="n">—</td><td class="n">0.0606</td><td class="n">0.0576</td><td class="n">0.0635</td><td class="n">+0.0030</td><td class="mid">문턱 미만</td></tr>
+      <tr><td>J6 · task06 (160/40ep)</td><td class="n">—</td><td class="n win">0.0413</td><td class="n">0.0578</td><td class="n">0.0635</td><td class="n">−0.0165</td><td class="win">zero 우세 · 2.4×</td></tr>
+      <tr><td>J6 · task10 (86/21ep)</td><td class="n">—</td><td class="n">0.0857</td><td class="n">0.0878</td><td class="n">0.1346</td><td class="n">−0.0021</td><td class="mid">문턱 미만</td></tr>
+    </tbody>
+  </table></div>
+  <p>vel − zero = +0.0150(J1) · +0.0098(J2), 문턱 초과. 이동 네 단계와 1호기 합본까지 <b>odom 이 zero 보다 나은 판정은 하나도 없다</b> → 14D.
+  J1·J2 의 이 시점(7.5~20K, 단계별) 정책은 시간순 바닥보다 +13~19% 나빴다 — 바닥 아래로 내려온 것은 이동4 단일 모델(J7)부터다.
+  J6 의 task06 odom 은 왕복을 절반만 돌았다(총회전비 0.49).</p>
+
+  <h3>2호기 결론 한 표 (S2-21)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>질문</th><th>결론</th><th>근거</th></tr></thead>
+    <tbody>
+      <tr><td>베이스 state 에 속도(vel)</td><td class="lose">넣지 않는다</td><td class="why">J1 +0.0150 · J2 +0.0098 (zero 대비)</td></tr>
+      <tr><td>odom vs zero</td><td class="win">구분 안 됨 → 14D</td><td class="why">J1·J2·J3·J6-task10 미만, J6-task06 은 zero 우세</td></tr>
+      <tr><td>정책이 odom 을 쓰나</td><td>거의 안 쓴다</td><td class="why">T5 교란 전부 ≤0.003</td></tr>
+      <tr><td>영상이 주는 것</td><td>그 에피소드의 타이밍</td><td class="why">다른 에피소드 영상이면 +0.024~0.065</td></tr>
+      <tr><td>이동 4단계를 한 모델로</td><td class="win">단일이 이긴다</td><td class="why">J7 원핫 4/4 문턱 초과</td></tr>
+      <tr><td>원핫이 필요한가</td><td>성능 근거 없음</td><td class="why">J7 hot−nohot 4/4 미만 → 배포 요건으로 결정</td></tr>
+      <tr><td>끝난 뒤 유지 (task10)</td><td class="win">단일로 4.3° → 1.0°</td><td class="why">J6·J7 꼬리 회전</td></tr>
+    </tbody>
+  </table></div>
+  <p>2호기 환경: Ubuntu 20.04 라 isaacsim 불가 — <code>uv.lock</code> 버전(lerobot 0.4.1, torch 2.7.0, numpy 1.26.0) 별도 venv 로 학습만. 채점은 <code>eval_pool.py</code> 로 빈 GPU 에 분산. SmolVLA 는 2장 bf16(3090)으로 1장 fp32 대비 3배 빠르다.</p>
+</section>
+
+<!-- ───────── 16 ───────── -->
+<section id="s16">
+  <h2><span class="n">16</span>10-02 정정 · 실기 Eval 준비</h2>
+  <div class="box bad">
+    <span class="lbl">정정 — exec=5 는 「채택」 에서 「보류」 로</span>
+    <p style="margin:0">지금까지의 채점은 <b>녹화 재생</b>이다 — 팔 state 와 영상이 늘 시연에서 오니, 로봇이 느려지거나 경로를 벗어나는 효과가 안 보인다.
+    다른 프로젝트(SmolVLA)에서 이 방식이 짧은 재질의를 과대평가하고, 폐루프 근사에서는 순위가 뒤집힌 기록이 볼트에 있었다.
+    같은 검사를 우리 ACT 에 했더니 <b>뒤집혔다.</b> 실기 기본은 exec=30, exec=5 는 실기 A/B 로 정한다.</p>
+  </div>
+  <h3>재생 폐루프 근사 — 조작 7단계 (§84)</h3>
+  <p>팔 state 가 실행한 명령을 2스텝 늦게 따라가고(데이터 실측 지연), 영상은 지금 팔 자세에 가장 가까운 시연 프레임. 11단계 모델 s1000·120K, 홀드아웃 12ep.
+  검증: 정책 대신 시연 액션을 넣으면 완주 1.00. 수치는 진행도 / 시연 경로 이탈(rad).</p>
+  <div class="tbl"><table>
+    <thead><tr><th>단계</th><th>exec 30</th><th>exec 10</th><th>exec 5</th><th>exec 1</th><th>진행도 승자</th></tr></thead>
+    <tbody>
+      <tr><td>task02</td><td class="n">0.27 / 0.74</td><td class="n">0.23 / 1.01</td><td class="n">0.25 / 1.13</td><td class="n">0.15 / 1.37</td><td class="mid">동률</td></tr>
+      <tr><td>task04</td><td class="n">0.97 / 1.05</td><td class="n">1.00 / 1.06</td><td class="n">0.97 / 1.25</td><td class="n">0.93 / 1.33</td><td class="mid">동률</td></tr>
+      <tr><td>task05</td><td class="n win">0.79 / 0.60</td><td class="n">0.40 / 0.60</td><td class="n">0.45 / 0.63</td><td class="n">0.38 / 1.00</td><td class="win">exec 30</td></tr>
+      <tr><td>task07</td><td class="n win">0.32 / 0.91</td><td class="n">0.20 / 0.76</td><td class="n">0.22 / 0.87</td><td class="n">0.18 / 0.89</td><td class="win">exec 30</td></tr>
+      <tr><td>task08</td><td class="n win">0.63 / 0.65</td><td class="n">0.64 / 0.95</td><td class="n">0.39 / 1.67</td><td class="n">0.33 / 2.15</td><td class="win">exec 30</td></tr>
+      <tr><td>task09</td><td class="n">0.21 / 0.35</td><td class="n">0.38 / 0.74</td><td class="n win">0.49 / 1.28</td><td class="n">0.48 / 1.68</td><td class="lose">exec 5</td></tr>
+      <tr><td>task11</td><td class="n win">0.38 / 0.46</td><td class="n">0.29 / 0.56</td><td class="n">0.29 / 0.63</td><td class="n">0.30 / 0.70</td><td class="win">exec 30</td></tr>
+    </tbody>
+  </table></div>
+  <p>이탈은 7단계 모두 exec=5 가 크다. 녹화 재생은 짧은 재질의 쪽으로, 이 근사는 반대쪽으로 치우친다(경로를 벗어나면 영상과 state 가 어긋난다) — 어느 쪽도 실기를 대표하지 못한다. 근사의 절대 완주율은 실기 성공률의 예측이 아니다.</p>
+
+  <h3>조작 단계 판정 — 11단계 모델이 단계별을 이긴다 (2호기 S2-26 + 1호기 §85)</h3>
+  <div class="tbl"><table>
+    <thead><tr><th>태스크 (자기 ep)</th><th>단계별 ACT (2호기, 시드폭)</th><th>11단계 2호기 T8 (증강 on)</th><th>11단계 1호기 s1000 / s2000 (증강 off·120K)</th><th>개선 · 시드폭 대비</th></tr></thead>
+    <tbody>
+      <tr><td>task02 (106)</td><td class="n">0.0839 (0.0052)</td><td class="n">0.0336</td><td class="n">0.0333 / <b>0.0285</b></td><td class="n win">−63% · 10.2×</td></tr>
+      <tr><td>task08 (201)</td><td class="n">0.0518 (0.0059)</td><td class="n">0.0335</td><td class="n">0.0349 / <b>0.0186</b></td><td class="n win">−48% · 4.2×</td></tr>
+      <tr><td>task07 (223)</td><td class="n">0.0607 (0.0067)</td><td class="n">0.0446</td><td class="n">0.0467 / <b>0.0351</b></td><td class="n win">−33% · 3.0×</td></tr>
+    </tbody>
+  </table></div>
+  <p>팔 MAE(rad), exec=5, 같은 홀드아웃. 개선은 1호기 두 시드 평균 기준. <b>§08 의 규칙이 조작에도 선다</b> — 자기 에피소드가 적을수록 이득이 크다. 다만 이동(160ep 에서 소멸)과 달리 조작은 223ep 에서도 −27~33% 가 남는다.
+  ⚠️ <b>조작에서는 s2000 이 세 단계 모두 낫다</b>(task08 차이 0.0163, 문턱 ~0.007 의 2.3배). 이동은 반대로 s1000 이 4/4 — 실기에서 둘 다 올린다.</p>
+
+  <h3>실기 Eval — 준비된 것과 순서</h3>
+  <ul>
+    <li><b>실기 코드</b>: 11단계 모델은 state 가 27D(팔 14 + 베이스 0 2칸 + 원핫 11)라 기존 실기 코드로는 첫 프레임에 죽는다. <code>lerobot_trossen</code> main 에 <code>LEROBOT_TASK_ONEHOT=&lt;단계&gt;/11</code> 패치를 넣었다 — 학습 쪽 변환과 출력이 비트 단위 동일(오프라인), codex 교차 검토 반영. 로그에 <code>installed</code> 줄이 없으면 즉시 중단.</li>
+    <li><b>운용 문서 정정</b>: 「ACT 는 시간 앙상블 필수」 지시를 철회했다 — 채점 버그 시절 근거였고, 실기에서도 루프를 20.8% 늦춰 과회전 1.29× 를 냈다.</li>
+    <li><b>모델</b>: M1 <code>act_all11_hot_27D_120k_s1000</code> · M2 <code>…_s2000</code> · M3 <code>act_move4_hot_20D_60k_s1000</code> (원본과 바이트 동일, 체크섬 동봉).</li>
+  </ul>
+  <div class="tbl"><table>
+    <thead><tr><th>순서</th><th>모델</th><th>단계</th><th>확인할 것</th></tr></thead>
+    <tbody>
+      <tr><td>0</td><td>—</td><td>—</td><td class="why">녹화 런의 실제 루프 주기 · 베이스 I/O 왕복 · 베이스 응답 지연 (사람이 실행). 배포 주기 ÷ 녹화 주기 = 과회전 배수</td></tr>
+      <tr><td>1</td><td>M1</td><td>task04 · exec 30 · 3ep</td><td class="why">연결 점검 — 패치 로그, 팔 동작, 루프 주기</td></tr>
+      <tr><td>2</td><td>M1</td><td>task04·05 · exec 30 vs 5 · 각 5ep</td><td class="why">exec 결정 — 오프라인 두 방식이 반대라 여기서 정한다</td></tr>
+      <tr><td>3</td><td>M1</td><td>task03</td><td class="why">첫 이동 단계(제자리 회전)</td></tr>
+      <tr><td>4</td><td>M1 vs M3</td><td>task01·06·10</td><td class="why">이동 단계 — 11단계 vs 이동 전용</td></tr>
+      <tr><td>5</td><td>M1 vs M2 (vs 기존 전문가)</td><td>task02·07·08·09·11</td><td class="why">조작 단계 — 오프라인에선 M2 우세</td></tr>
+      <tr><td>6</td><td>단계별 승자</td><td>전 단계</td><td class="why">이동은 M1, 조작은 M2 처럼 갈리면 단계마다 체크포인트를 나눈다</td></tr>
+    </tbody>
+  </table></div>
+  <p>명령·주의사항 전문: <code>docs/real_robot_eval.md</code>.</p>
+</section>
+
+<footer>
+  <p style="margin:0">Trossen Mobile AI 주행 정책 실험 보고서 · 1호기(DGX_1) + 2호기 · 2026-09-26 → 10-01 ·
+  모든 수치는 실측(오프라인 홀드아웃)이며 출처가 2호기인 것은 표에 표시했다.</p>
+</footer>
+</div>
+</body>
+</html>

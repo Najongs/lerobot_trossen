@@ -1,0 +1,35 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task03_turn_to_face_beaker",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task03_turn_to_face_beaker",
+  "task": "Turn in place to face the beaker",
+  "weight": 1.0,
+  "episodes": [
+   93,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108,
+   109,
+   110,
+   111,
+   112,
+   113,
+   114,
+   115,
+   116
+  ],
+  "base_state": "zero"
+ }
+]

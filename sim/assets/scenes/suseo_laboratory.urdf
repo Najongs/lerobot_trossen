@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<robot name="suseo_laboratory">
+  <link name="World">
+    <visual>
+      <origin xyz="-2.0165377 -1.6840346 0.9249992" rpy="1.5707964 0. -1.696626 "/>
+      <geometry>
+        <mesh filename="file:///media/sw/HDD1/KIRO/01_assignment/04_internal/assets/enviornment_kim/meshes/desk_base_link_node__mesh_.obj" scale="1. 1. 1."/>
+      </geometry>
+    </visual>
+    <visual>
+      <origin xyz="0. 0. 1.7382364" rpy="0. 0. 0."/>
+      <geometry>
+        <mesh filename="file:///media/sw/HDD1/KIRO/01_assignment/04_internal/assets/enviornment_kim/meshes/_08room_base_link_node__mesh_.obj" scale="1. 1. 1."/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="-2.0165377 -1.6840346 0.9249992" rpy="1.5707964 0. -1.696626 "/>
+      <geometry>
+        <mesh filename="file:///media/sw/HDD1/KIRO/01_assignment/04_internal/assets/enviornment_kim/meshes/desk_base_link_node__mesh_.obj" scale="1. 1. 1."/>
+      </geometry>
+    </collision>
+    <collision>
+      <origin xyz="0. 0. 1.7382364" rpy="0. 0. 0."/>
+      <geometry>
+        <mesh filename="file:///media/sw/HDD1/KIRO/01_assignment/04_internal/assets/enviornment_kim/meshes/_08room_base_link_node__mesh_.obj" scale="1. 1. 1."/>
+      </geometry>
+    </collision>
+  </link>
+</robot>

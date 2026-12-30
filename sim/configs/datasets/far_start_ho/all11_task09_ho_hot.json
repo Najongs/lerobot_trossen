@@ -1,0 +1,28 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task09_close_refrigerator",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task09_close_refrigerator",
+  "task": "Close the fridge door while holding the beaker",
+  "weight": 1.0,
+  "episodes": [
+   201,
+   202,
+   203,
+   216,
+   221,
+   228,
+   229,
+   230,
+   231,
+   232,
+   235,
+   239,
+   249
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   8,
+   11
+  ]
+ }
+]

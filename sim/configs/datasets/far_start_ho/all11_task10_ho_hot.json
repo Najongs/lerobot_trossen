@@ -1,0 +1,21 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task10_move_to_beaker_shelf",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task10_move_to_beaker_shelf",
+  "task": "Move to the beaker storage shelf",
+  "weight": 1.0,
+  "episodes": [
+   86,
+   89,
+   91,
+   95,
+   97,
+   105
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   9,
+   11
+  ]
+ }
+]

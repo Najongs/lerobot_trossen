@@ -1,0 +1,5 @@
+[
+  {"repo_id": "gist/task8-swap-beakers-in-fridge", "root": "data/gist/task8-swap-beakers-in-fridge", "weight": 1.0},
+  {"repo_id": "gist/task11-place-beaker-on-storage-shelf_0804", "root": "data/gist/task11-place-beaker-on-storage-shelf_0804", "weight": 2.0},
+  {"repo_id": "gist/task4-pour-tubes-into-leftmost-beaker", "root": "data/gist/task4-pour-tubes-into-leftmost-beaker", "weight": 1.0}
+]

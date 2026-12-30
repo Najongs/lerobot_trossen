@@ -1,0 +1,20 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task11_place_beaker_on_the_shelf",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task11_place_beaker_on_the_shelf",
+  "task": "Place the beaker on the shelf",
+  "weight": 1.0,
+  "episodes": [
+   80,
+   81,
+   86,
+   90,
+   93
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   10,
+   11
+  ]
+ }
+]

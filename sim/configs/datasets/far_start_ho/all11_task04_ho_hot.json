@@ -1,0 +1,22 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker",
+  "task": "Pour the liquid from the tubes into the leftmost beaker",
+  "weight": 1.0,
+  "episodes": [
+   105,
+   106,
+   109,
+   110,
+   112,
+   117,
+   122
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   3,
+   11
+  ]
+ }
+]

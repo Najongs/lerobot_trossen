@@ -1,0 +1,14 @@
+defaults:
+  - tasks: stationary_transfer_cube
+  - _self_
+
+dataset:
+  hf_user: "jwhong1209"   # HuggingFace username e.g. "jwhong1209"
+  # repo_id: ""             # repo_id is auto-derived as {hf_user}/{robot_type}_{task_name}
+  root: "data"    # local root dir; datasets saved to {root}/{hf_user}/{robot_type}_{task_name}/
+
+record:
+  enabled: false    # whether to record or not during teleoperation
+
+sync:
+  direction: push   # push | pull dataset via HuggingFace Hub

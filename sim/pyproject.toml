@@ -1,0 +1,49 @@
+[project]
+name = "trossen-ai-simulation"
+version = "0.1.0"
+description = "Trossen AI simulation workspace"
+# requires-python = ">=3.11"
+requires-python = "==3.11.*"
+dependencies = [
+    "trossen-ai-sim",
+    "gym-trossen-ai",
+    # NOTE: Isaac Sim requires numpy==1.26.0 → lerobot 0.4.1 is the last compatible version
+    "lerobot==0.4.1",  
+    "isaacsim[all,extscache]==5.1.0",
+    # "isaaclab[all]==2.3.2.post1",
+    "hydra-core>=1.3",
+]
+
+[[tool.uv.index]]
+name = "nvidia"
+url = "https://pypi.nvidia.com"
+explicit = true
+
+[tool.uv.workspace]
+members = ["packages/*"]
+
+[tool.uv.sources]
+trossen-ai-sim = { workspace = true }
+gym-trossen-ai = { workspace = true }
+isaacsim = { index = "nvidia" }
+# isaaclab = { index = "nvidia" }
+
+# isaacsim (and lerobot) depends on opencv-python-headless (no GUI / no imshow).
+# Force it to resolve as opencv-python instead, which has GUI support.
+
+[tool.uv]
+# build only in Linux — constrain Windows-exclusive packages (e.g. pywin32) not to be resolveed
+environments = ["sys_platform == 'linux'"]
+
+override-dependencies = [
+    "packaging>=24.2",
+    # exclude pywin32 (Windows-exclusive package) — unable to install in Linux
+    "pywin32 ; sys_platform == 'never'",
+    "opencv-python-headless ; sys_platform == 'never'",
+    # Isaac Sim 5.1.0 requires numpy 1.x; lerobot 0.4.1 is compatible w/ numpy 1.26
+    "numpy==1.26.0",
+]
+
+# [build-system]
+# requires = ["hatchling"]
+# build-backend = "hatchling.build"

@@ -1,0 +1,29 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task07_open_refrigerator",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task07_open_refrigerator",
+  "task": "Open the fridge door while holding the beaker",
+  "weight": 1.0,
+  "episodes": [
+   224,
+   227,
+   233,
+   235,
+   237,
+   242,
+   244,
+   245,
+   247,
+   248,
+   249,
+   274,
+   277,
+   278
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   6,
+   11
+  ]
+ }
+]

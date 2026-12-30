@@ -1,0 +1,248 @@
+<mujoco model="mobile_aloha">
+    <compiler angle="radian" meshdir="assets" autolimits="true" inertiafromgeom="auto" inertiagrouprange="4 5"/>
+
+    <option cone="elliptic" impratio="10"/>
+
+    <asset>
+        <texture type="2d" file="trossen_black.png"/>
+        <material name="trossen" texture="trossen_black"/>
+        <material name="white" rgba="1 1 1 1"/>
+        <material name="black" rgba="0.3 0.3 0.3 1"/>
+        
+        <mesh name="mobile_base"        file="mobile_base.stl" scale="0.001 0.001 0.001" />
+        <mesh name="base_link"          file="base_link.stl"/>
+        <mesh name="link_1"             file="link_1.stl"/>
+        <mesh name="link_2"             file="link_2.stl"/>
+        <mesh name="link_3"             file="link_3.stl"/>
+        <mesh name="link_4"             file="link_4.stl"/>
+        <mesh name="link_5"             file="link_5.stl"/>
+        <mesh name="link_6"             file="link_6.stl"/>
+        <mesh name="carriage_left"      file="carriage_left.stl"/>
+        <mesh name="carriage_right"     file="carriage_right.stl"/>
+        <mesh name="gripper_left"       file="gripper_left.stl"/>
+        <mesh name="gripper_right"      file="gripper_right.stl"/>
+        <mesh name="camera_mount_d405"  file="camera_mount_d405.stl"/>
+        <mesh name="camera_d405"        file="d405.stl" scale="0.001 0.001 0.001"/>
+    </asset>
+
+  <!-- TODO: Change limits -->
+  <default>
+    <default class="wxai">
+      <joint axis="0 1 0" limited="true" frictionloss="30"/>
+      <default class="joint_0">  <!-- waist -->
+        <joint axis="0 0 1" range="-3.1416 3.1416" frictionloss="50"/>
+      </default>
+      <default class="joint_1">  <!-- shoulder -->
+        <joint range="0 3.1416" frictionloss="60"/>
+      </default>
+      <default class="joint_2">  <!-- elbow -->
+        <!-- TODO: Change axis direction -->
+        <joint axis="0 -1 0" range="0 2.3562" frictionloss="60"/>
+      </default>
+      <default class="joint_3">  <!-- forearm roll -->
+        <joint axis="0 -1 0" range="-1.5708 1.5708"/>
+      </default>
+      <default class="joint_4">  <!-- wrist angle -->
+        <joint axis="0 0 1" range="-1.5708 1.5708"/>
+      </default>
+      <default class="joint_5">  <!-- wrist rotate -->
+        <joint axis="1 0 0" range="-3.1416 3.1416"/>
+      </default>
+      <default class="gripper">  <!-- gripper -->
+        <joint type="slide" axis="0 1 0"/>
+        <default class="gripper_left">  <!-- left finger -->
+          <joint range="0 0.02"/>
+        </default>
+        <default class="gripper_right">  <!-- right finger -->
+          <joint range="-0.02 0"/>
+        </default>
+      </default>
+    </default>
+
+    <default class="visual">
+      <geom type="mesh" mass="0" group="2" material="black" contype="0" conaffinity="0"/>
+    </default>
+
+    <default class="collision">
+      <!-- NOTE: Possibly collision parameters should be tuned -->
+      <geom group="3" type="mesh" rgba="0.2 0.2 0.5 1" condim="6" solimp="2 1 0.01" solref="0.01 1" friction="1 5e-3 1e-4"/>
+      <default class="base_collision">
+        <geom type="box" size="0.3 0.3 0.4"/>
+      </default>
+      <default class="sphere_collision">  <!-- * For fingertip -->
+        <geom type="sphere" size="0.0006"/>
+      </default>
+    </default>
+  </default>
+
+  <worldbody>
+    <!-- * Mobile Base -->
+    <body name="mobile_base" pos="0 0 0" quat="1 0 0 0">
+      <joint name="mobile_base/linvel_x" type="slide" axis="1 0 0"/>
+      <joint name="mobile_base/linvel_y" type="slide" axis="0 1 0"/>
+      <joint name="mobile_base/angvel_z" type="hinge" axis="0 0 1"/>
+      <inertial pos="0 0 0.4" mass="100" diaginertia="5.0 5.0 2.5" />
+      <!-- TODO: Modify collision part -->  
+      <geom pos="0 0 0.4" class="base_collision"/>
+      <geom class="visual" mesh="mobile_base" material="trossen"/>
+      <!-- * Top camera -->
+      <geom pos="0.23385 0.00237 1.2516" euler="0 2.2171 1.5708" name="mobile_base/top_cam" material="white" class="visual" mesh="camera_d405"/>
+      <camera pos="0.23385 0.00237 1.2516" name="top_cam" mode="fixed" euler="0 -0.9245 -1.5708"/>
+
+      <!-- * Left Arm -->
+      <!-- ! Kinematic tree is modified corresponding to the WindowX AI Arm -->
+      <!-- ! Inertial properties are not correct -->
+      <body name="wxai_left/base_link" childclass="wxai" pos="0.337 0.3245 1.04316">  <!-- * pos: from world origin to base origin -->
+        <geom class="visual" mesh="base_link"/>
+        <geom class="collision" mesh="base_link"/>
+        <!-- ! fullinertia can not be assigned with euler -->
+        <inertial pos="-0.00014175 -0.00005228 0.03175177" euler="0 0 0" mass="0.45969858" diaginertia="0.00041660 0.00044896 0.00021403"/>
+        <body name="wxai_left/link_1" pos="0 0 0.05725">  <!-- * pos: from base origin to link_1 origin -->
+          <inertial pos="-0.00011075 0.00171176 0.02044592" euler="0 0 0" mass="0.15270428" diaginertia="0.00018509 0.00008358 0.00019219" />
+          <joint name="wxai_left/joint_0" class="joint_0"/>
+          <geom class="visual" mesh="link_1"/>
+          <geom class="collision" mesh="link_1"/>
+          <body name="wxai_left/link_2" pos="0.02 0 0.04625"> <!-- * pos: from link_1 origin to link_2 origin -->
+            <inertial pos="-0.13121451 -0.00292583 0.00021345" euler="0 0 0" mass="1.15316319" diaginertia="0.00102632 0.01736118 0.01794489"/>
+            <joint name="wxai_left/joint_1" class="joint_1"/>
+            <geom class="visual" mesh="link_2"/>
+            <geom class="collision" mesh="link_2"/>
+            <body name="wxai_left/link_3" pos="-0.264 0 0"> <!-- * pos: from link_2 origin to link_3 origin -->
+              <inertial pos="0.18083602 -0.00094090 0.05554937" euler="0 0 0" mass="0.68666638" diaginertia="0.00064876 0.00547407 0.00561509"/>
+              <joint name="wxai_left/joint_2" class="joint_2"/>
+              <geom class="visual" mesh="link_3"/>
+              <geom class="collision" mesh="link_3"/>
+              <body name="wxai_left/link_4" pos="0.24507 -0.00002 0.0604">  <!-- * pos: from link_3 origin to link_4 origin -->
+                <inertial pos="0.05797842 0.00027145 0.05884447" euler="0 0 0" mass="0.45789905" diaginertia="0.00053839 0.00066138 0.00042116"/>
+                <joint name="wxai_left/joint_3" class="joint_3"/>
+                <geom class="visual" mesh="link_4"/>
+                <geom class="collision" mesh="link_4"/>
+                <body name="wxai_left/link_5" pos="0.06768 0.00002 0.0451">  <!-- * pos: from link_4 origin to link_5 origin -->
+                  <inertial pos="0.00412447 -0.00001138 -0.04283184" euler="0 0 0" mass="0.36693910" diaginertia="0.00018912 0.00032062 0.00026750"/>
+                  <joint name="wxai_left/joint_4" class="joint_4"/>
+                  <geom class="visual" mesh="link_5"/>
+                  <geom class="collision" mesh="link_5"/>
+                  <body name="wxai_left/link_6" pos="0.02895 0 -0.0455">  <!-- * pos: from link_5 origin to link_6 origin -->
+                    <inertial pos="0.04572768 -0.00000726 0.00001402" euler="0 0 0" mass="0.55469347" diaginertia="0.00082429 0.00048759 0.00108600"/>
+                    <joint name="wxai_left/joint_5" class="joint_5"/>
+                    <geom class="visual" mesh="link_6"/>
+                    <geom class="collision" mesh="link_6"/>
+                    <!-- * Left wrist camera -->
+                    <body name="wxai_left/camera_mount_d405" pos="0.01175 0 0">
+                      <inertial pos="0.03023383 0.00679835 0.05006687" euler="0 0 0" mass="0.04518012" diaginertia="0.00003426 0.00001980 0.00002470"/>
+                      <geom pos="0 0 0" class="visual" mesh="camera_mount_d405"/>
+                      <geom pos="0 0 0" class="collision" mesh="camera_mount_d405"/>
+                    </body>
+                    <!-- ! Complex camera settings in URDF have been simplified -->
+                    <geom pos="0.06205 0.00051 0.05321" euler="0 1.9199 1.5708" class="visual" mesh="camera_d405" material="white"/>
+                    <camera name="wrist_cam_left" pos="0.06205 0.00051 0.05321" euler="0 -1.2217 -1.5708" mode="fixed"/>
+                    <body name="wxai_left/carriage_left" pos="0.0865 0.02281 0">  <!-- * pos: from link_6 origin to carriage_left origin 0.078 + 0.0085 = 0.0865 -->
+                      <inertial pos="-0.00889602 -0.00403515 -0.00457908" euler="0 0 0" mass="0.05036313" diaginertia="0.00001736 0.00000591 0.00001378"/>
+                      <joint name="wxai_left/gripper_left" class="gripper_left"/>
+                      <geom class="visual" mesh="carriage_left"/>
+                      <!-- <geom class="collision" mesh="carriage_left"/> -->
+                      <body name="wxai_left/gripper_left" pos="0 0 0">
+                        <inertial pos="0.01893993 -0.00901223 -0.00215453" euler="0 0 0" mass="0.03090787" diaginertia="0.00000769 0.00001487 0.00001184"/>
+                        <geom class="visual" mesh="gripper_left"/>
+                        <geom class="collision" mesh="gripper_left"/>
+                        <!-- TODO: add sphere collision -->
+                      </body>
+                    </body>
+                    <body name="wxai_left/carriage_right" pos="0.0865 -0.02281 0">  <!-- * pos: from link_6 origin to carriage_right origin 0.078 + 0.0085 = 0.0865 -->
+                      <inertial pos="-0.00889602 0.00403514 0.00457901" euler="0 0 0" mass="0.05036313" diaginertia="0.00001736 0.00000591 0.00001378"/>
+                      <joint name="wxai_left/gripper_right" class="gripper_right"/>
+                      <geom class="visual" mesh="carriage_right"/>
+                      <!-- <geom class="collision" mesh="carriage_right"/> -->
+                      <body name="wxai_left/gripper_right" pos="0 0 0">
+                        <inertial pos="0.01893989 0.00901216 -0.00215461" euler="0 0 0" mass="0.03090786" diaginertia="0.00000769 0.00001487 0.00001184"/>
+                        <geom class="visual" mesh="gripper_right"/>
+                        <geom class="collision" mesh="gripper_right"/>
+                        <!-- TODO: add sphere collision -->
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+
+      <!-- * Right Arm -->
+      <body name="wxai_right/base_link" childclass="wxai" pos="0.337 -0.3245 1.04316">
+        <geom class="visual" mesh="base_link"/>
+        <geom class="collision" mesh="base_link"/>
+        <inertial pos="-0.00014175 -0.00005228 0.03175177" euler="0 0 0" mass="0.45969858" diaginertia="0.00041660 0.00044896 0.00021403"/>
+        <body name="wxai_right/link_1" pos="0 0 0.05725">
+          <inertial pos="-0.00011075 0.00171176 0.02044592" euler="0 0 0" mass="0.15270428" diaginertia="0.00018509 0.00008358 0.00019219" />
+          <joint name="wxai_right/joint_0" class="joint_0"/>
+          <geom class="visual" mesh="link_1"/>
+          <geom class="collision" mesh="link_1"/>
+          <body name="wxai_right/link_2" pos="0.02 0 0.04625">
+            <inertial pos="-0.13121451 -0.00292583 0.00021345" euler="0 0 0" mass="1.15316319" diaginertia="0.00102632 0.01736118 0.01794489"/>
+            <joint name="wxai_right/joint_1" class="joint_1"/>
+            <geom class="visual" mesh="link_2"/>
+            <geom class="collision" mesh="link_2"/>
+            <body name="wxai_right/link_3" pos="-0.264 0 0">
+              <inertial pos="0.18083602 -0.00094090 0.05554937" euler="0 0 0" mass="0.68666638" diaginertia="0.00064876 0.00547407 0.00561509"/>
+              <joint name="wxai_right/joint_2" class="joint_2"/>
+              <geom class="visual" mesh="link_3"/>
+              <geom class="collision" mesh="link_3"/>
+              <body name="wxai_right/link_4" pos="0.24507 -0.00002 0.0604">
+                <inertial pos="0.05797842 0.00027145 0.05884447" euler="0 0 0" mass="0.45789905" diaginertia="0.00053839 0.00066138 0.00042116"/>
+                <joint name="wxai_right/joint_3" class="joint_3"/>
+                <geom class="visual" mesh="link_4"/>
+                <geom class="collision" mesh="link_4"/>
+                <body name="wxai_right/link_5" pos="0.06768 0.00002 0.0451">
+                  <inertial pos="0.00412447 -0.00001138 -0.04283184" euler="0 0 0" mass="0.36693910" diaginertia="0.00018912 0.00032062 0.00026750"/>
+                  <joint name="wxai_right/joint_4" class="joint_4"/>
+                  <geom class="visual" mesh="link_5"/>
+                  <geom class="collision" mesh="link_5"/>
+                  <body name="wxai_right/link_6" pos="0.02895 0 -0.0455">
+                    <inertial pos="0.04572768 -0.00000726 0.00001402" euler="0 0 0" mass="0.55469347" diaginertia="0.00082429 0.00048759 0.00108600"/>
+                    <joint name="wxai_right/joint_5" class="joint_5"/>
+                    <geom class="visual" mesh="link_6"/>
+                    <geom class="collision" mesh="link_6"/>
+                    <!-- * Right wrist camera -->
+                    <body name="wxai_right/camera_mount_d405" pos="0.01175 0 0">
+                      <inertial pos="0.03023383 0.00679835 0.05006687" euler="0 0 0" mass="0.04518012" diaginertia="0.00003426 0.00001980 0.00002470"/>
+                      <geom pos="0 0 0" class="visual" mesh="camera_mount_d405"/>
+                      <geom pos="0 0 0" class="collision" mesh="camera_mount_d405"/>
+                    </body>
+                    <!-- ! Complex camera settings in URDF have been simplified -->
+                    <geom pos="0.06205 0.00051 0.05321" euler="0 1.9199 1.5708" class="visual" mesh="camera_d405" material="white"/>
+                    <camera name="wrist_cam_right" pos="0.06205 0.00051 0.05321" euler="0 -1.2217 -1.5708" mode="fixed"/>
+                    <body name="wxai_right/carriage_left" pos="0.0865 0.02281 0">
+                      <inertial pos="-0.00889602 -0.00403515 -0.00457908" euler="0 0 0" mass="0.05036313" diaginertia="0.00001736 0.00000591 0.00001378"/>
+                      <joint name="wxai_right/gripper_left" class="gripper_left"/>
+                      <geom class="visual" mesh="carriage_left"/>
+                      <!-- <geom class="collision" mesh="carriage_left"/> -->
+                      <body name="wxai_right/gripper_left" pos="0 0 0">
+                        <inertial pos="0.01893993 -0.00901223 -0.00215453" euler="0 0 0" mass="0.03090787" diaginertia="0.00000769 0.00001487 0.00001184"/>
+                        <geom class="visual" mesh="gripper_left"/>
+                        <geom class="collision" mesh="gripper_left"/>
+                        <!-- TODO: add sphere collision -->
+                      </body>
+                    </body>
+                    <body name="wxai_right/carriage_right" pos="0.0865 -0.02281 0">
+                      <inertial pos="-0.00889602 0.00403514 0.00457901" euler="0 0 0" mass="0.05036313" diaginertia="0.00001736 0.00000591 0.00001378"/>
+                      <joint name="wxai_right/gripper_right" class="gripper_right"/>
+                      <geom class="visual" mesh="carriage_right"/>
+                      <!-- <geom class="collision" mesh="carriage_right"/> -->
+                      <body name="wxai_right/gripper_right" pos="0 0 0">
+                        <inertial pos="0.01893989 0.00901216 -0.00215461" euler="0 0 0" mass="0.03090786" diaginertia="0.00000769 0.00001487 0.00001184"/>
+                        <geom class="visual" mesh="gripper_right"/>
+                        <geom class="collision" mesh="gripper_right"/>
+                        <!-- TODO: add sphere collision -->
+                      </body>
+                    </body>
+                  </body>
+                </body>
+              </body>
+            </body>
+          </body>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>

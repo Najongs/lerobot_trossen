@@ -1,0 +1,8 @@
+[
+  {
+    "repo_id": "kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
+    "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
+    "task": "Grab and shake the filled beaker, then move to the front of the fridge",
+    "weight": 1.0
+  }
+]

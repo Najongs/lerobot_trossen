@@ -1,0 +1,68 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task01_move_to_tube_rack",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task01_move_to_tube_rack",
+  "task": "Move to the tube rack",
+  "weight": 0.02906931
+ },
+ {
+  "repo_id": "kiroaiseoul/task02_pickup_tubes",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task02_pickup_tubes",
+  "task": "Pick up the two tubes from the rack with both hands",
+  "weight": 0.08817421
+ },
+ {
+  "repo_id": "kiroaiseoul/task03_turn_to_face_beaker",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task03_turn_to_face_beaker",
+  "task": "Turn in place to face the beaker",
+  "weight": 0.04837491
+ },
+ {
+  "repo_id": "kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task04_pour_liquid_from_tubes_to_beaker",
+  "task": "Pour the liquid from the tubes into the leftmost beaker",
+  "weight": 0.06390067
+ },
+ {
+  "repo_id": "kiroaiseoul/task05_tube_disposal",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task05_tube_disposal",
+  "task": "Drop the two empty tubes into the tube disposal tray",
+  "weight": 0.03701366
+ },
+ {
+  "repo_id": "kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task06_pickup_beaker_and_move_to_refrigerator",
+  "task": "Grab and shake the filled beaker, then move to the front of the fridge",
+  "weight": 0.20407299
+ },
+ {
+  "repo_id": "kiroaiseoul/task07_open_refrigerator",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task07_open_refrigerator",
+  "task": "Open the fridge door while holding the beaker",
+  "weight": 0.16486153
+ },
+ {
+  "repo_id": "kiroaiseoul/task08_takeout_and_put_beaker",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task08_takeout_and_put_beaker",
+  "task": "Take out the stored beaker and put the held beaker into the fridge",
+  "weight": 0.15024933
+ },
+ {
+  "repo_id": "kiroaiseoul/task09_close_refrigerator",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task09_close_refrigerator",
+  "task": "Close the fridge door while holding the beaker",
+  "weight": 0.11045003
+ },
+ {
+  "repo_id": "kiroaiseoul/task10_move_to_beaker_shelf",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task10_move_to_beaker_shelf",
+  "task": "Move to the beaker storage shelf",
+  "weight": 0.06166565
+ },
+ {
+  "repo_id": "kiroaiseoul/task11_place_beaker_on_the_shelf",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task11_place_beaker_on_the_shelf",
+  "task": "Place the beaker on the shelf",
+  "weight": 0.04216771
+ }
+]

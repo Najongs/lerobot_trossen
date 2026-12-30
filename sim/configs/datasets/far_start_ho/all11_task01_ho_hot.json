@@ -1,0 +1,20 @@
+[
+ {
+  "repo_id": "kiroaiseoul/task01_move_to_tube_rack",
+  "root": "/raid/kiro-ai/lerobot/kiroaiseoul/task01_move_to_tube_rack",
+  "task": "Move to the tube rack",
+  "weight": 1.0,
+  "episodes": [
+   80,
+   91,
+   92,
+   98,
+   99
+  ],
+  "base_state": "zero",
+  "task_onehot": [
+   0,
+   11
+  ]
+ }
+]

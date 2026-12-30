@@ -1,0 +1,35 @@
+.claude/
+
+# VSCode editor setting folder
+.vscode/
+
+# build output
+build/ 
+
+# Data (recorded datasets at project root)
+*.mp4
+*.MP4
+
+# data/ -> push to HuggingFace Hub
+# exclude data submodules e.g. packages/trossen_ai_sim/src/trossen_ai_sim/data/
+/data/
+
+# Training & evaluation outputs (checkpoints, eval videos, logs)
+outputs/
+
+# Python
+# Python이 .py 파일을 임포트할 때 자동 생성하는 바이트코드 캐시 디렉토리 (.pyc 파일들이 여기 저장됨)
+__pycache__/
+
+# Python 컴파일된 바이트코드 파일. __pycache__/와 겹치지만, 구버전 Python(2.x)에서는 소스 파일 옆에 직접 생성되므로 별도로 지정
+*.pyc
+
+# pip install -e . (editable install) 시 생성되는 패키지 메타데이터 디렉토리
+*.egg-info/
+
+# python -m build 등으로 패키지를 빌드할 때 생성되는 배포용 파일 (.whl, .tar.gz)
+dist/
+
+# Python 가상환경 디렉토리. 프로젝트별 의존성을 격리하는 용도인데, 용량이 크고 머신마다 다르므로 추적 불필요
+.venv/
+
