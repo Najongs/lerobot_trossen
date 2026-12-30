@@ -223,7 +223,7 @@ stages:
 
 - `timeout_s` 하한 — 재생 = `0.5 + (행 수 - 1) × row_period_s + 6`초, 정렬 = `max_moves` 6일 때 57초. 모자라면 connect 전에 종료 코드 `2`(필요한 초가 메시지에)
 - 재생 목표 속도 상한 — 행 간 최대 변화 ÷ `row_period_s`가 0.6 m/s 또는 0.7 rad/s를 넘으면 connect 전에 종료 코드 `2`(맞는 `row_period_s`가 메시지에). 10/24 실측 최대 = 0.49 m/s·0.57 rad/s
-- `start_pose`는 베이스 단계 **다음** 정책 단계에. 예외로 `base_replay`에는 둘 수 있다 — 다음 조작 단계의 시작 자세를 두면 이동 전에 팔을 옮기고 재생 내내 그 자세로 잡아 둔다. `base_align`에 두면 거부
+- `start_pose`는 베이스 단계 **다음** 정책 단계에. 예외로 `base_replay`·`base_align`에는 둘 수 있다 — 다음 조작 단계의 시작 자세를 두면 이동 전에 팔을 옮기고 그 단계 내내 그 자세로 잡아 둔다. `base_align`은 옆 보정(`lateral`)으로 30° 돌기 전에 팔을 접을 때(이슈 #112)
 - 이동이 여럿 → 이동마다 한 쌍. 쌍마다 자기 `episode`·행 범위·기준 화면·`landmark_roi`·`landmark_distance_m`
 - 기준 화면을 데이터셋 프레임 대신 그 자리에서 찍은 사진으로 → `reference_image: <PNG 경로>`(`reference_dataset` 대신, 둘 중 하나만)
 - 나머지 필드·기본값 → [베이스 단계 설정 필드](#베이스-단계-설정-필드)
@@ -427,12 +427,17 @@ mock 드라이버는 즉시·정확하게 도착하므로 아래는 첫 실기 �
 | `landmark_roi` | (필수) | 기준 화면 속 고정물 상자 `[x, y, w, h]` — 거리 추정이 이 상자의 크기 변화로 잰다 |
 | `landmark_distance_m` | (필수) | 기준 화면에서 고정물까지 거리(m) |
 | `yaw_tol_deg`·`dist_tol_cm` | `2.0`·`1.0` | 정렬 판정 허용 오차 |
+| `yaw_offset_deg` | `0.0` | 목표 방향을 기준 화면에서 옮김(°, `+` = 위에서 볼 때 반시계). `0`이면 기준 화면 방향 그대로. 방향만 맞추는 단계용 — `dist_tol_cm`을 넉넉히, `lateral`과 함께 쓰면 connect 전에 종료 코드 `2` → [정렬 단계가 하는 일](#정렬-단계가-하는-일) |
 | `max_moves` | `6` | 보정 이동 최대 횟수(측정은 최대 `max_moves + 1`번) |
 | `coarse_heading` | `true` | 정밀 추정이 안 될 때 고정물 덩어리 위치로 대략 돌린 뒤 다시 잼 → [정렬 단계가 하는 일](#정렬-단계가-하는-일) |
 | `edge_heading` | `false` | 정밀 추정이 안 될 때 화면 띠 안의 수평에 가까운 가장 긴 직선(선반 아랫단) 기울기로 헤딩 — 대략 헤딩보다 먼저, 오차 안이면 정렬로 끝냄 → [정렬 단계가 하는 일](#정렬-단계가-하는-일) |
 | `edge_band_px` · `edge_slope_per_deg` | `[110, 225]` · `0.455` | 직선을 찾는 화면 높이 범위(480 높이 기준) · 헤딩 1°당 화면 기울기(°), 비커 선반 도착에서 잰 값 |
 | `edge_min_length_px` · `edge_max_dy_px` | `180` · `80` | 직선 최소 길이 · 기준 화면 직선과 높이 차 상한(넘으면 다른 선으로 보고 버림) |
 | `edge_distance` · `edge_px_per_m` | `false` · `254` | SIFT 거리를 못 읽을 때 같은 직선의 짙은 띠 높이 차 ÷ `edge_px_per_m`으로 거리, 한 번에 최대 10 cm씩 직진 후 다시 잼 → [정렬 단계가 하는 일](#정렬-단계가-하는-일) |
+| `edge_first` | `false` | `edge_heading`이 켜져 있을 때 직선 헤딩을 정밀 추정보다 먼저 — 정밀 추정은 옆 차이를 헤딩으로 읽는다(1호기 12월 7일 r13 같은 화면에서 직선 0.0°·정밀 −2.7°). `lateral`과 같이 켠다 |
+| `lateral` · `lateral_width_m` | `false` · `0.0` | 헤딩이 맞은 뒤 남은 옆 차이를 비켜 가기로 보정 → [정렬 단계가 하는 일](#정렬-단계가-하는-일) · 고정물 양 끝 검은 발 바깥 끝 사이 실제 거리(m), 비커 선반 0.72 |
+| `lateral_band_px` · `lateral_tol_cm` | `[150, 215]` · `2.0` | 발을 찾는 화면 높이 범위(480 높이 기준) · 옆 차이 허용 오차 |
+| `lateral_turn_deg` · `lateral_max_m` · `lateral_max_manoeuvres` | `30` · `0.10` · `2` | 비켜 가기 회전각 · 한 번에 옆으로 옮기는 최대 거리(후진 = 이 값 ÷ sin 회전각, 기본 20 cm) · 최대 횟수 |
 | `camera_up` | 10/24 추정값 | 카메라 좌표의 로봇 세로축(제자리 회전으로 산출) |
 | `camera_matrix`·`dist_coeffs` | `null` | 렌즈값. `null` = RealSense 장치에서 읽음. RealSense가 아닌 카메라면 둘 다 필수 |
 | `turn_kp`·`min_turn_rate_rad_s` | `2.0`·`0.0` | 작은 회전이 덜 도는 것을 보완하는 손잡이 — 기본값이 10/24 동작 |
@@ -455,6 +460,9 @@ mock 드라이버는 즉시·정확하게 도착하므로 아래는 첫 실기 �
 
 1. 베이스가 0.3초 연속 정지하면 cam_high 프레임을 복사해 **작업 스레드**에서 잰다 — 그동안 본 루프는 베이스 0 명령으로 정지 프레임을 계속 기록. 3초 안에 안 서면 `not_still`.
 2. 헤딩 먼저 — `|헤딩| > yaw_tol_deg`면 `-헤딩`만큼 회전(0.6 rad/s 램프 + 1초 유지).
+	- **목표 방향 오프셋**(`yaw_offset_deg`, 이슈 #116) — 0이 아니면 아래 모든 헤딩 판정(오차 안인지·회전량·발산)이 「잰 헤딩 − `yaw_offset_deg`」를 쓴다. 이벤트의 `final_yaw_deg`·측정 `heading_yaw_deg`는 기준 화면 대비 잰 값 그대로이고, 사유 문구에 `from the +4.00 deg target`이 붙는다
+		- 쓰임 — 회전 뒤 방향만 맞추고 측정 없이 직진하는 이동에서 직진 중 한쪽으로 흐르는 만큼 미리 더 돌려 둔다(1호기 12월 7~8일 15바퀴: 회전 뒤 기준 화면 대비 ±1.2° 안, 1.6 m 직진 뒤 랙 앞 첫 측정 −1.0°~−9.8°, 중앙 −5.6°)
+		- 거리는 목표 방향에서 재므로 기준 화면과 몇 cm 다르게 읽힌다 — 거리까지 맞추는 도착 정렬에는 쓰지 않는다
 3. 헤딩이 맞으면 거리 — 고정물 상자 크기 비율로 `|거리| > dist_tol_cm`면 직진(0.1 m/s 램프 + 1초 유지, 헤딩 유지).
 4. 둘 다 맞으면 `aligned`. 헤딩은 맞는데 거리를 못 읽으면 `heading_only`(10/24 `RESULT=HEADING_ONLY`와 같음, 체인 계속).
 5. **대략 헤딩**(`coarse_heading: true`) — 정밀 추정이 안 되고(맞는 점 15개 미만 또는 20° 초과) 고정물 덩어리가 보이면 그 위치로 대략 회전하고 다시 잰다. 대략 추정은 오차 안이어도 정렬로 끝내지 않는다. 대략 회전도 `max_moves`에 들어가고, 3번째 대략 회전이 필요하면 `estimate_unusable`. 랙 덩어리가 안 보이는 곳(비커 쪽·냉장고 앞·선반)에선 정밀 추정이 맞는 점 8개 이상·20° 이내면 그 값을 대략 헤딩으로 쓴다. 정밀·대략 둘 다 안 되면 그 자리에서 `estimate_unusable`. 측정마다 `heading_mode`(`fine`·`edge`·`coarse`)가 기록된다.
@@ -466,7 +474,14 @@ mock 드라이버는 즉시·정확하게 도착하므로 아래는 첫 실기 �
 		- 10 cm 상한으로 버리지 않고, 한 번에 최대 10 cm만 움직인 뒤 헤딩부터 다시 잰다. 발산 판정의 기준은 잘린 이동량이 아니라 잰 거리.
 		- 띠 가운데를 쓰는 이유 — 직선 검출은 띠의 위·아래 모서리를 번갈아 잡아 서 있는 로봇에서도 높이가 14 px 오갔고, 띠 가운데는 0.7 px(replay `1025c` 프레임 2240~2315)
 		- 비커 선반 도착에서 잰 값 — 띠 높이 254 px/m(프레임 2175~2245, 위치 라벨 `x.pos` 대조, 잔차 0.75 px ≈ 0.3 cm), chain r01 도착 15.9 cm·r51 도착 22.8 cm 가까움, 정밀 추정이 되던 r03 도착 0.1 cm
-6. 같은 종류 보정의 오차가 직전보다 커지면(헤딩 +0.5°·거리 +5 mm 초과) `diverging`, `max_moves`를 다 쓰면 `not_converged`. 직진은 헤딩 기준을 초기화하지 않는다(10/24 규칙).
+	- **옆 보정**(`lateral: true`, 이슈 #112) — 헤딩이 맞은 뒤(대략 헤딩 제외) 거리보다 먼저, 옆 차이가 `lateral_tol_cm` 밖이면 네 동작을 측정 없이 잇고 다시 잰다(`decision: lateral`, 이동 기록 `manoeuvre` 번호). 차동 구동이라 옆으로 못 가서다.
+		- 가려는 쪽 반대로 `lateral_turn_deg` 회전 → 옆 차이 ÷ sin(회전각)만큼 후진 → 첫 회전이 실제로 돈 만큼(오도메트리) 되돌려 회전 → 후진 거리 × cos(회전각)만큼 전진
+		- 옆 차이 = 고정물 양 끝 검은 발(열마다 어두운 세로 길이 9 px 이상)의 바깥 끝 두 점을 광선으로 바꾸고, 잰 헤딩만큼 되돌려 돌린 뒤 `lateral_width_m`로 m 환산. + = 기준 자리보다 왼쪽(이벤트 `lateral_m`·`lateral_live_px`·`lateral_ref_px`)
+		- 발 사이 그림자 띠의 끝은 쓰지 않는다 — 비커 선반에서 밝기 문턱 60·70 사이에 20~26 px 움직였고, 발 바깥 끝은 1 px
+		- 비켜 가기 한 번 = `max_moves` 한 번. 비켜 가기 뒤 옆 차이가 2 cm 넘게 커지면 `diverging`, `lateral_max_manoeuvres`를 다 쓰면 `not_converged`. 발을 못 찾으면 옆 보정 없이 거리로 넘어가고 사유에 `not measured`
+		- 1호기 12월 7일 r13 사진 — 제자리 회전만 한 네 측정이 −5.8~−7.1 cm(헤딩을 안 되돌리면 −3.5~−6.3 cm), 녹화 11단계 직전 자리가 출발 자리보다 −6.8 cm
+		- 30° 돌 때 팔이 선반에 닿지 않게 그 정렬 단계에 다음 이동 단계의 `start_pose`를 둔다
+6. 같은 종류 보정의 오차가 직전보다 커지면(헤딩 +0.5°·거리 +5 mm 초과) `diverging`, `max_moves`를 다 쓰면 `not_converged`. 직진은 헤딩 기준을 초기화하지 않는다(10/24 규칙). 옆 비켜 가기는 헤딩·거리 기준을 둘 다 초기화한다.
 7. 측정 실패 셋(`estimate_unusable`·`diverging`·`not_converged`)은 체인을 멈추지 않는다 — 그 자리에서 베이스를 세우고 다음 단계로 간다. 사유는 `stage_base_align`에 남는다(2026-10-25 실기 결정, 옆에서 보는 사람이 `ESC`로 끊을 수 있다). 안전 실패는 아래 표대로 시행 중단.
 8. 끝나면 베이스에 직접 0 명령, 작업 스레드는 기다리지 않고 종료 → `base/<단계 id>_align.csv` → `stage_base_align` 한 줄.
 
@@ -504,7 +519,7 @@ mock 드라이버는 즉시·정확하게 도착하므로 아래는 첫 실기 �
 | 이벤트 | 주요 필드 |
 |---|---|
 | `stage_base_replay` | `outcome`·`reason` · 데이터셋·행 범위(`dataset`·`episode`·`from_row`·`until_row`·`rows`) · `anchor_odom` · `final_target_*`·`final_*`·`final_error_m`·`final_error_deg` · `max_tracking_error_m`·`_deg` · 오도메트리·명령 실패 수 · `tick_mean_s`·`tick_p95_s` · `gripper_hold_source`(`reset`·`recorded`·`measured`) · `csv` |
-| `stage_base_align` | `outcome`·`reason` · `reference`(출처·타임스탬프) · `intrinsics`(K·D·출처)·`field_intrinsics_delta`(10/24 상수와 차이) · `landmark_roi`·`auto_roi` · 허용 오차·`max_moves`·`coarse_heading` · `measurements`·`moves`·`move_count`·`coarse_turns` · `final_yaw_deg`·`final_move_cm` · `measure_s_total`·`tick_p95_s_while_measuring` · `gripper_hold_source`(`reset`·`recorded`·`measured`) · `csv` |
+| `stage_base_align` | `outcome`·`reason` · `reference`(출처·타임스탬프) · `intrinsics`(K·D·출처)·`field_intrinsics_delta`(10/24 상수와 차이) · `landmark_roi`·`auto_roi` · 허용 오차·`yaw_offset_deg`·`max_moves`·`coarse_heading` · `measurements`·`moves`·`move_count`·`coarse_turns` · `final_yaw_deg`·`final_move_cm` · `measure_s_total`·`tick_p95_s_while_measuring` · `gripper_hold_source`(`reset`·`recorded`·`measured`) · `csv` |
 | `stage_base_align_step` (`kind: measure`) | `step` · `capture_frame_idx` · `still_wait_s` · `yaw_deg`·`inliers`·`heading_mode`·`heading_yaw_deg`·`coarse_yaw_deg` · `scale`·`scale_inliers`·`scale_source`·`move_m`·`distance_valid` · `measure_s` · `live_png`·`overlay_png` · `decision` |
 | `stage_base_align_step` (`kind: move`) | `move`(`turn`·`drive`) · `commanded`·`achieved`·`ratio` · `ramp_s`·`hold_s`·`still_at_exit` · `max_tracking_error_*` · `frame_idx_start`·`frame_idx_end` |
 
@@ -517,7 +532,7 @@ mock 드라이버는 즉시·정확하게 도착하므로 아래는 첫 실기 �
 
 connect 전 종료 코드 `2`.
 
-- 베이스 단계에 `policy_path`·`instruction`이 있음, `base_align`에 `start_pose`가 있음, `name`이 비었음, `terminator.type`이 `timeout`이 아님
+- 베이스 단계에 `policy_path`·`instruction`이 있음, `name`이 비었음, `terminator.type`이 `timeout`이 아님
 - `base_replay`에 `replay:`가 없거나 `align:`이 있음(정렬은 반대), 정책·리셋 단계에 `replay:`·`align:`이 있음
 - 베이스 단계 `name`이 다른 단계의 task 문자열과 같음
 - 행 범위·허용 오차·ROI·거리·`camera_up`·렌즈값 형식이 틀림, `timeout_s`가 하한 미만

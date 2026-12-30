@@ -102,6 +102,7 @@ def test_the_blocks_parse_with_field_defaults(tmp_path: Path) -> None:
     assert align.replay is None
     assert align.align is not None
     assert align.align.yaw_tol_deg == 2.0
+    assert align.align.yaw_offset_deg == 0.0
     assert align.align.dist_tol_cm == 1.0
     assert align.align.max_moves == 6
     assert align.align.coarse_heading is True

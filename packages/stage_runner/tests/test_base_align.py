@@ -80,6 +80,7 @@ ALIGN_EVENT_FIELDS = {
     "auto_roi",
     "landmark_distance_m",
     "yaw_tol_deg",
+    "yaw_offset_deg",
     "dist_tol_cm",
     "max_moves",
     "turn_kp",
@@ -629,6 +630,132 @@ def test_the_moves_follow_the_field_sign_convention(
     assert x == pytest.approx(0.02 * math.cos(math.radians(-4.0)), abs=0.003)
 
 
+@pytest.mark.parametrize(
+    ("offset", "script", "outcome", "decisions", "heading"),
+    [
+        pytest.param(
+            # On the reference heading, 4 deg short of a target 4 deg LEFT of
+            # it: turn left by 4.
+            4.0,
+            [_measurement(0.0), _measurement(4.2)],
+            "aligned",
+            ["turn", "aligned"],
+            4.0,
+            id="turns-left-to-a-left-target",
+        ),
+        pytest.param(
+            # Already at the target: outside the tolerance of the reference,
+            # inside the tolerance of the target, so nothing moves.
+            4.0,
+            [_measurement(4.5)],
+            "aligned",
+            ["aligned"],
+            0.0,
+            id="at-the-target-nothing-moves",
+        ),
+        pytest.param(
+            # Inside the tolerance of the REFERENCE is not aligned any more.
+            4.0,
+            [_measurement(1.0), _measurement(3.6)],
+            "aligned",
+            ["turn", "aligned"],
+            3.0,
+            id="near-the-reference-still-turns",
+        ),
+        pytest.param(
+            -3.0,
+            [_measurement(0.0), _measurement(-3.0)],
+            "aligned",
+            ["turn", "aligned"],
+            -3.0,
+            id="a-right-target-turns-right",
+        ),
+        pytest.param(
+            # Divergence is judged on the error against the target (-4 -> -5),
+            # though both readings are inside the tolerance of the reference.
+            4.0,
+            [_measurement(0.0), _measurement(-1.0)],
+            "diverging",
+            ["turn", "diverging"],
+            4.0,
+            id="diverging-against-the-target",
+        ),
+        pytest.param(
+            # ... and a reading that left the reference toward the target is
+            # progress (-4 -> -2.5), not divergence.
+            4.0,
+            [_measurement(0.0), _measurement(1.5), _measurement(4.0)],
+            "aligned",
+            ["turn", "turn", "aligned"],
+            6.5,
+            id="toward-the-target-is-progress",
+        ),
+    ],
+)
+def test_a_target_heading_off_the_reference(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    quick: None,
+    offset: float,
+    script: list[landmark_align.Measurement],
+    outcome: str,
+    decisions: list[str],
+    heading: float,
+) -> None:
+    # align.yaw_offset_deg (issue 116): every heading rule acts on the measured
+    # heading minus the offset. The scripted readings do not follow the base,
+    # so the mock's true heading is the sum of the turns that were commanded.
+    _script(monkeypatch, script)
+    context, stage = _direct(tmp_path, yaw_offset_deg=offset)
+    _run(context, stage)
+    event = _align_event(tmp_path)
+    assert event["outcome"] == outcome, event["reason"]
+    assert [m["decision"] for m in event["measurements"]] == decisions
+    assert event["yaw_offset_deg"] == offset
+    assert f"from the {offset:+.2f} deg target" in event["reason"]
+    for measurement, move in zip(event["measurements"], event["moves"], strict=False):
+        assert move["move"] == "turn"
+        assert move["commanded"] == pytest.approx(
+            -(measurement["heading_yaw_deg"] - offset)
+        )
+    # What was measured stays as measured against the reference.
+    assert event["final_yaw_deg"] == script[len(decisions) - 1].heading_yaw_deg
+    _, _, true_heading = context.robot.base.true_pose()
+    assert math.degrees(true_heading) == pytest.approx(heading, abs=0.3)
+
+
+def test_without_a_target_offset_nothing_mentions_one(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    quick: None,
+) -> None:
+    _script(monkeypatch, [_measurement(0.5)])
+    context, stage = _direct(tmp_path)
+    assert stage.align.yaw_offset_deg == 0.0
+    _run(context, stage)
+    event = _align_event(tmp_path)
+    assert event["outcome"] == "aligned"
+    assert event["yaw_offset_deg"] == 0.0
+    assert "target" not in event["reason"]
+
+
+def test_a_target_heading_is_reached_on_the_real_estimator(tmp_path: Path) -> None:
+    # The base starts ON the reference pose and the target is 4 deg left of it.
+    # A heading-only check, as the option is meant for: the distance is read
+    # off the reference heading, so it gets room.
+    context, stage = _direct(tmp_path, yaw_offset_deg=4.0, dist_tol_cm=300.0)
+    result = _run(context, stage)
+    assert result.terminated_by == "converged", result.reason
+    event = _align_event(tmp_path)
+    assert event["outcome"] == "aligned"
+    assert [m["decision"] for m in event["measurements"]] == ["turn", "aligned"]
+    assert event["measurements"][0]["heading_yaw_deg"] == pytest.approx(0.0, abs=0.3)
+    assert event["moves"][0]["commanded"] == pytest.approx(4.0, abs=0.3)
+    assert event["final_yaw_deg"] == pytest.approx(4.0, abs=stage.align.yaw_tol_deg)
+    _, _, heading = context.robot.base.true_pose()
+    assert math.degrees(heading) == pytest.approx(4.0, abs=stage.align.yaw_tol_deg)
+
+
 def test_the_small_turn_rate_floor_is_off_by_default_and_floors_when_on(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -697,9 +824,9 @@ def test_hold_frames_are_recorded_while_the_worker_measures(
     # are wait_capture too, so an off-by-one index would pass the first alone.
     for measurement in _align_event(tmp_path)["measurements"]:
         capture = measurement["capture_frame_idx"]
-        assert (
-            rows[capture]["state"] == "wait_capture"
-        ), "the frame captured is recorded"
+        assert rows[capture]["state"] == "wait_capture", (
+            "the frame captured is recorded"
+        )
         assert rows[capture + 1]["state"] == "measuring"
         assert capture + 1 == per_step[rows[capture + 1]["step"]][0]
 
@@ -1258,3 +1385,174 @@ def test_an_edge_distance_drives_in_capped_steps_and_measures_again(
     )
     x, _, _ = context.robot.base.true_pose()
     assert x == pytest.approx(-0.22, abs=0.01)
+
+
+# --------------------------------------------------------------------------
+# Sideways correction (align.lateral, issue 112).
+
+
+def _sideways(lateral: float | None, yaw: float = 0.0, move: float | None = 0.0):
+    import dataclasses
+
+    return dataclasses.replace(
+        _measurement(yaw, mode="edge", move=move), lateral_m=lateral
+    )
+
+
+LATERAL = {"lateral": True, "lateral_width_m": 0.72, "edge_heading": True}
+
+
+def test_a_sideways_offset_is_backed_out_in_four_moves(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, quick: None
+) -> None:
+    # 7 cm right of the demo spot, heading and distance right: turn right 30,
+    # back up 14 cm (which moves the base 7 cm left), turn back, drive 12 cm.
+    _script(monkeypatch, [_sideways(-0.07), _sideways(0.0)])
+    context, stage = _direct(tmp_path, **LATERAL)
+    context.robot.base.place(0.0, -0.07, 0.0)
+    result = _run(context, stage)
+    assert result.terminated_by == "converged", result.reason
+    event = _align_event(tmp_path)
+    assert event["outcome"] == "aligned", event["reason"]
+    assert "sideways +0.0 cm after 1 manoeuvres" in event["reason"]
+    first = event["measurements"][0]
+    assert first["decision"] == "lateral"
+    assert first["commanded"] == pytest.approx(0.07)
+    assert [(m["move"], m["manoeuvre"]) for m in event["moves"]] == [
+        ("turn", 1),
+        ("drive", 1),
+        ("turn", 1),
+        ("drive", 1),
+    ]
+    commanded = [m["commanded"] for m in event["moves"]]
+    assert commanded[0] == pytest.approx(-30.0)
+    assert commanded[1] == pytest.approx(-0.14, abs=1e-6)
+    assert commanded[2] == pytest.approx(-event["moves"][0]["achieved"])
+    assert commanded[3] == pytest.approx(0.14 * math.cos(math.radians(30.0)))
+    assert event["move_count"] == 1, "비켜 가기 한 번 = 이동 한 번"
+    assert event["lateral_manoeuvres"] == 1
+    assert event["final_lateral_cm"] == pytest.approx(0.0)
+    x, y, heading = context.robot.base.true_pose()
+    assert y == pytest.approx(0.0, abs=0.01), "옆으로 7 cm 되돌아옴"
+    assert x == pytest.approx(0.0, abs=0.01)
+    assert math.degrees(heading) == pytest.approx(0.0, abs=0.5)
+    # Two measurements only: the four moves run without measuring in between.
+    assert [(s["kind"], s["step"]) for s in _steps(tmp_path)] == [
+        ("measure", 0),
+        ("move", 0),
+        ("move", 0),
+        ("move", 0),
+        ("move", 0),
+        ("measure", 1),
+    ]
+
+
+def test_a_left_offset_turns_left_first_and_a_large_one_is_capped(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, quick: None
+) -> None:
+    _script(monkeypatch, [_sideways(0.15), _sideways(0.05), _sideways(0.0)])
+    context, stage = _direct(tmp_path, **LATERAL)
+    context.robot.base.place(0.0, 0.15, 0.0)
+    _run(context, stage)
+    event = _align_event(tmp_path)
+    assert event["outcome"] == "aligned", event["reason"]
+    assert [m["decision"] for m in event["measurements"]] == [
+        "lateral",
+        "lateral",
+        "aligned",
+    ]
+    assert event["measurements"][0]["commanded"] == pytest.approx(-0.10), "상한 10 cm"
+    assert event["moves"][0]["commanded"] == pytest.approx(30.0), (
+        "왼쪽에 있으면 왼쪽으로"
+    )
+    assert event["moves"][1]["commanded"] == pytest.approx(-0.20, abs=1e-6)
+    _, y, _ = context.robot.base.true_pose()
+    assert y == pytest.approx(0.0, abs=0.01)
+
+
+@pytest.mark.parametrize(
+    ("script", "settings", "outcome", "decisions"),
+    [
+        pytest.param(
+            [_sideways(-0.07), _sideways(-0.10)],
+            {},
+            "diverging",
+            ["lateral", "diverging"],
+            id="grew",
+        ),
+        pytest.param(
+            [_sideways(-0.07), _sideways(-0.05)],
+            {"lateral_max_manoeuvres": 1},
+            "not_converged",
+            ["lateral", "not_converged"],
+            id="too-many",
+        ),
+        pytest.param(
+            [_sideways(-0.07)],
+            {"lateral": False},
+            "aligned",
+            ["aligned"],
+            id="off-by-default",
+        ),
+        pytest.param(
+            [_sideways(-0.015)],
+            {},
+            "aligned",
+            ["aligned"],
+            id="inside-tolerance",
+        ),
+        pytest.param(
+            [_sideways(-0.07, yaw=5.0), _sideways(-0.07)],
+            {},
+            "aligned",
+            ["turn", "lateral"],
+            id="heading-first",
+        ),
+    ],
+)
+def test_the_sideways_decision(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    quick: None,
+    script: list[landmark_align.Measurement],
+    settings: dict[str, Any],
+    outcome: str,
+    decisions: list[str],
+) -> None:
+    if decisions[-1] == "lateral":
+        script = [*script, _sideways(0.0)]
+        decisions = [*decisions, "aligned"]
+    _script(monkeypatch, script)
+    context, stage = _direct(tmp_path, **{**LATERAL, **settings})
+    result = _run(context, stage)
+    assert result.terminated_by == "converged", "정렬 실패도 다음 단계로"
+    event = _align_event(tmp_path)
+    assert event["outcome"] == outcome, event["reason"]
+    assert [m["decision"] for m in event["measurements"]] == decisions
+
+
+def test_an_unmeasured_offset_goes_on_and_says_so(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, quick: None
+) -> None:
+    _script(monkeypatch, [_sideways(None)])
+    context, stage = _direct(tmp_path, **LATERAL)
+    _run(context, stage)
+    event = _align_event(tmp_path)
+    assert event["outcome"] == "aligned"
+    assert "sideways none (not measured)" in event["reason"]
+
+
+def test_a_coarse_heading_never_starts_a_manoeuvre(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, quick: None
+) -> None:
+    import dataclasses
+
+    coarse = dataclasses.replace(
+        _measurement(0.5, mode="coarse", move=None), lateral_m=-0.07
+    )
+    _script(monkeypatch, [coarse, _sideways(0.0)])
+    context, stage = _direct(tmp_path, **LATERAL)
+    _run(context, stage)
+    event = _align_event(tmp_path)
+    assert event["measurements"][0]["decision"] == "turn"
+    assert event["lateral_manoeuvres"] == 0

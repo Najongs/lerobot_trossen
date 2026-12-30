@@ -236,6 +236,26 @@ MAX_COARSE_TURNS: int = 2
 # as a negative fraction; the fine measurement after it is the real check.
 MOVE_JUDGE_MIN_RAD: float = math.radians(1.0)
 MOVE_JUDGE_MIN_M: float = 0.005
+# A sideways manoeuvre (align.lateral) that leaves the sideways offset larger
+# by more than this ends the stage "diverging": a wrong sign, or the feet
+# measured are not the reference's. The offset measured with the base turning
+# in place moved by 1.3 cm over four measurements (robot PC 1, 2026-12-07 r13).
+DIVERGE_LATERAL_M: float = 0.02
+
+
+def lateral_manoeuvre_s(turn_deg: float, max_m: float) -> float:
+    """Longest a sideways manoeuvre takes: two turns and two drives, each with its hold.
+
+    The backing drive is ``max_m / sin(turn)``, the forward drive that times
+    ``cos(turn)``. 9.5 s at 30 deg and 0.10 m.
+    """
+    turn = math.radians(turn_deg)
+    back = max_m / math.sin(turn)
+    return (
+        2.0 * (turn / TURN_RATE_RAD_S + MOVE_HOLD_S)
+        + (back / DRIVE_RATE_M_S + MOVE_HOLD_S)
+        + (back * math.cos(turn) / DRIVE_RATE_M_S + MOVE_HOLD_S)
+    )
 
 
 def replay_ceiling_floor_s(rows: int, row_period_s: float) -> float:
@@ -253,17 +273,20 @@ def replay_ceiling_floor_s(rows: int, row_period_s: float) -> float:
     )
 
 
-def align_ceiling_floor_s(max_moves: int) -> float:
+def align_ceiling_floor_s(max_moves: int, manoeuvre_extra_s: float = 0.0) -> float:
     """The shortest ``terminator.timeout_s`` an align with ``max_moves`` can live with.
 
     Every one of the max_moves + 1 measurements may wait CAPTURE_STILL_MAX_S for
     stillness and take MEASURE_BUDGET_S, and every one of the max_moves moves
     takes at most MOVE_RAMP_MAX_S plus MOVE_HOLD_S. 56.5 s at max_moves 6.
+    ``manoeuvre_extra_s`` is what sideways manoeuvres add on top: each counts
+    as one of the max_moves but takes lateral_manoeuvre_s.
     """
     return (
         ALIGN_ENTRY_S
         + (max_moves + 1) * (CAPTURE_STILL_MAX_S + MEASURE_BUDGET_S)
         + max_moves * (MOVE_RAMP_MAX_S + MOVE_HOLD_S)
+        + manoeuvre_extra_s
         + CEILING_MARGIN_S
     )
 
@@ -382,6 +405,12 @@ STATE_MOVING: str = "moving"
 # The two kinds of align move.
 MOVE_TURN: str = "turn"
 MOVE_DRIVE: str = "drive"
+# The decision that queues a sideways manoeuvre (align.lateral): four moves of
+# the two kinds above, run without measuring in between.
+DECISION_LATERAL: str = "lateral"
+# Placeholder delta in the manoeuvre queue: turn back by what the first turn
+# of the manoeuvre achieved (odometry), not by what it was commanded.
+_UNDO_TURN: None = None
 
 # Columns of run_directory/base/<stage_id>_align.csv, one row per recorded
 # frame: the state the tick was in, the move's ramp target and the tracker's
@@ -1011,8 +1040,12 @@ class _Move:
         step: int,
         heading_mode: str | None,
         frame_idx_start: int,
+        manoeuvre: int | None = None,
     ) -> None:
         self.kind = kind
+        # Which sideways manoeuvre (align.lateral) this move belongs to, 1-based;
+        # None for a move of its own.
+        self.manoeuvre = manoeuvre
         # Radians for a turn, metres for a drive; signed.
         self.delta = float(delta)
         self.step = step
@@ -1085,6 +1118,14 @@ class _Align:
         # baseline (spec §4 step 4; the reset is a proposed deviation, §11).
         self.last_turn_yaw: float | None = None
         self.last_drive_move: float | None = None
+        # align.lateral: the sideways offset before the last manoeuvre (its
+        # divergence baseline), the manoeuvres made, the moves still queued in
+        # the current one as (kind, delta or _UNDO_TURN), and what its first
+        # turn achieved (rad) for the turn back.
+        self.last_lateral: float | None = None
+        self.lateral_manoeuvres = 0
+        self.pending_moves: list[tuple[str, float | None]] = []
+        self.manoeuvre_turn_achieved: float | None = None
         self.measuring_periods: list[float] = []
         self.measure_s_total = 0.0
         self.csv_rows: list[list[Any]] = []
@@ -1132,7 +1173,34 @@ class _Align:
             edge_max_dy_px=int(self.align.edge_max_dy_px),
             edge_distance=bool(self.align.edge_distance),
             edge_px_per_m=float(self.align.edge_px_per_m),
+            edge_first=bool(self.align.edge_first),
+            lateral_width_m=(
+                float(self.align.lateral_width_m) if self.align.lateral else 0.0
+            ),
+            lateral_band_px=(
+                int(self.align.lateral_band_px[0]),
+                int(self.align.lateral_band_px[1]),
+            ),
         )
+        if self.align.lateral:
+            ref_feet = landmark_align.feet_span(
+                self.reference.image, self.params.lateral_band_px
+            )
+            # Said at stage start for the same reason as the edge line below.
+            logger.info(
+                f"stage {self.stage.id!r}: sideways correction on, feet "
+                f"{self.align.lateral_width_m:.3f} m apart in band "
+                f"{list(self.params.lateral_band_px)} px, reference feet "
+                + (
+                    "NOT FOUND -- the offset cannot be measured"
+                    if ref_feet is None
+                    else f"{ref_feet[0]:.0f}-{ref_feet[1]:.0f} px at y {ref_feet[2]:.0f}"
+                )
+                + f", tolerance {self.align.lateral_tol_cm:.1f} cm, turn "
+                f"{self.align.lateral_turn_deg:.0f} deg, at most "
+                f"{self.align.lateral_max_m * 100:.0f} cm x "
+                f"{self.align.lateral_max_manoeuvres}"
+            )
         if self.align.edge_heading or self.align.edge_distance:
             ref_line = landmark_align.edge_line(
                 self.reference.image,
@@ -1176,7 +1244,13 @@ class _Align:
             f"(roi {list(roi)}, auto {self.auto_roi}, landmark "
             f"{self.align.landmark_distance_m:.2f} m, tolerances "
             f"{self.align.yaw_tol_deg:.1f} deg / {self.align.dist_tol_cm:.1f} cm, "
-            f"max {self.align.max_moves} moves, coarse heading "
+            + (
+                f"target heading {self.align.yaw_offset_deg:+.2f} deg off the "
+                "reference, "
+                if self.align.yaw_offset_deg
+                else ""
+            )
+            + f"max {self.align.max_moves} moves, coarse heading "
             f"{'on' if self.align.coarse_heading else 'off'}, intrinsics from "
             f"{self.intrinsics['source']})"
         )
@@ -1352,7 +1426,7 @@ class _Align:
         logger.info(
             f"stage {self.stage.id!r} step {record['step']}: heading "
             f"{self._fmt_deg(measurement.heading_yaw_deg)} "
-            f"[{measurement.heading_mode}] (fine "
+            f"[{measurement.heading_mode}] ({self._target_note(measurement)}fine "
             f"{self._fmt_deg(measurement.yaw_deg)}, {measurement.inliers}/"
             f"{measurement.matches} inliers"
             + (
@@ -1364,19 +1438,34 @@ class _Align:
             )
             + "), distance "
             f"{self._fmt_cm(measurement.move_m)} "
-            f"[{measurement.scale_source}, {measurement.scale_inliers} inliers] "
-            f"-> {record['decision']} ({measurement.measure_s:.2f}s)"
+            f"[{measurement.scale_source}, {measurement.scale_inliers} inliers]"
+            + (
+                f", sideways {self._fmt_cm(measurement.lateral_m)} (+ = left)"
+                if self.align.lateral
+                else ""
+            )
+            + f" -> {record['decision']} ({measurement.measure_s:.2f}s)"
         )
         self.capture = None
         if isinstance(decision, _Ended):
             raise decision
         kind, delta = decision
+        manoeuvre = None
+        if kind == DECISION_LATERAL:
+            self._queue_manoeuvre(delta)
+            kind, delta = self.pending_moves.pop(0)
+            manoeuvre = self.lateral_manoeuvres
         self.move = _Move(
             kind,
             delta,
             record["step"],
-            measurement.heading_mode if kind == MOVE_TURN else None,
+            (
+                measurement.heading_mode
+                if kind == MOVE_TURN and manoeuvre is None
+                else None
+            ),
             self.context.buffered_frame_count(),
+            manoeuvre,
         )
         self.move_count += 1
         self.state = STATE_MOVING
@@ -1435,7 +1524,12 @@ class _Align:
                 f"heading not usable at step {len(self.measurements)}: {fine}; "
                 f"{edge}{coarse}. Align by hand",
             )
-        yaw = float(m.heading_yaw_deg)
+        # The error every rule below acts on. Without align.yaw_offset_deg it is
+        # the measured heading itself; with it, the measured heading against a
+        # target that many degrees left of the reference.
+        offset = float(align.yaw_offset_deg)
+        yaw = float(m.heading_yaw_deg) - offset
+        target = f" from the {offset:+.2f} deg target" if offset else ""
         coarse = m.heading_mode == self.landmark.HEADING_COARSE
         coarse_far = (
             coarse
@@ -1450,8 +1544,8 @@ class _Align:
             ):
                 return _Ended(
                     OUTCOME_DIVERGING,
-                    f"heading {self.last_turn_yaw:+.2f} -> {yaw:+.2f} deg after a "
-                    f"turn (worse by more than {DIVERGE_YAW_DEG} deg): a wrong sign, "
+                    f"heading {self.last_turn_yaw:+.2f} -> {yaw:+.2f} deg{target} "
+                    f"after a turn (worse by more than {DIVERGE_YAW_DEG} deg): a wrong sign, "
                     "or the landmark moved?",
                 )
             if coarse:
@@ -1459,21 +1553,26 @@ class _Align:
                 if self.coarse_turns > MAX_COARSE_TURNS:
                     return _Ended(
                         OUTCOME_ESTIMATE_UNUSABLE,
-                        f"still only a coarse heading ({yaw:+.2f} deg) after "
+                        f"still only a coarse heading ({yaw:+.2f} deg{target}) after "
                         f"{MAX_COARSE_TURNS} coarse turns. Align by hand",
                     )
             if self.move_count >= align.max_moves:
                 return _Ended(
                     OUTCOME_NOT_CONVERGED,
-                    f"heading {yaw:+.2f} deg [{m.heading_mode}] still outside "
+                    f"heading {yaw:+.2f} deg{target} [{m.heading_mode}] still outside "
                     f"+-{align.yaw_tol_deg:.1f} deg after {self.move_count} moves",
                 )
             self.last_turn_yaw = yaw
             return MOVE_TURN, math.radians(-yaw)
+        if align.lateral and not coarse:
+            sideways = self._lateral_decision(m)
+            if sideways is not None:
+                return sideways
         if not m.distance_valid:
             return _Ended(
                 OUTCOME_HEADING_ONLY,
-                f"heading {yaw:+.2f} deg inside +-{align.yaw_tol_deg:.1f} deg; distance "
+                f"heading {yaw:+.2f} deg{target} inside +-{align.yaw_tol_deg:.1f} deg; "
+                "distance "
                 f"not usable ({self._fmt_cm(m.move_m)}, {m.scale_inliers} scale "
                 "inliers), so it was not corrected",
             )
@@ -1508,8 +1607,86 @@ class _Align:
             return MOVE_DRIVE, move_m
         return _Ended(
             OUTCOME_ALIGNED,
-            f"heading {yaw:+.2f} deg, distance {move_m * 100:+.1f} cm after "
-            f"{self.move_count} moves",
+            f"heading {yaw:+.2f} deg{target}, distance {move_m * 100:+.1f} cm"
+            + (
+                f", sideways {self._fmt_cm(m.lateral_m)}"
+                + (" (not measured)" if m.lateral_m is None else "")
+                + f" after {self.lateral_manoeuvres} manoeuvres"
+                if align.lateral
+                else ""
+            )
+            + f" after {self.move_count} moves",
+        )
+
+    def _lateral_decision(self, m: Any) -> _Ended | tuple[str, float] | None:
+        """align.lateral, with the heading inside tolerance: a manoeuvre, an end, or None.
+
+        None = go on to the distance: the offset is inside lateral_tol_cm, or
+        it could not be measured (the stage then goes on as without the
+        option, and its reason says "not measured"). Otherwise the decision is
+        DECISION_LATERAL with the sideways shift to make (m, + = left, capped at
+        lateral_max_m), or an end: diverging when the offset grew by more than
+        DIVERGE_LATERAL_M since the last manoeuvre, not_converged after
+        lateral_max_manoeuvres manoeuvres or max_moves moves (a manoeuvre counts
+        as one).
+        """
+        align = self.align
+        if m.lateral_m is None:
+            return None
+        offset = float(m.lateral_m)
+        if abs(offset) * 100.0 <= align.lateral_tol_cm:
+            return None
+        if (
+            self.last_lateral is not None
+            and abs(offset) > abs(self.last_lateral) + DIVERGE_LATERAL_M
+        ):
+            return _Ended(
+                OUTCOME_DIVERGING,
+                f"sideways {self.last_lateral * 100:+.1f} -> {offset * 100:+.1f} cm "
+                f"after a manoeuvre (worse by more than {DIVERGE_LATERAL_M * 100:.0f} "
+                "cm): a wrong sign, or not the reference's feet?",
+            )
+        if (
+            self.lateral_manoeuvres >= align.lateral_max_manoeuvres
+            or self.move_count >= align.max_moves
+        ):
+            return _Ended(
+                OUTCOME_NOT_CONVERGED,
+                f"sideways {offset * 100:+.1f} cm still outside "
+                f"+-{align.lateral_tol_cm:.1f} cm after {self.lateral_manoeuvres} "
+                f"manoeuvres and {self.move_count} moves",
+            )
+        self.last_lateral = offset
+        cap = float(align.lateral_max_m)
+        return DECISION_LATERAL, max(-cap, min(cap, -offset))
+
+    def _queue_manoeuvre(self, shift_m: float) -> None:
+        """Queue the four moves that shift the base sideways by ``shift_m`` (+ = left).
+
+        A differential base backing up while turned by -a moves sideways by
+        back * sin(a) toward +: turn away from the side to go to, back up
+        |shift| / sin(a), turn back by what the first turn achieved, drive
+        forward back * cos(a). The heading and distance baselines start over:
+        the error before the manoeuvre is not comparable with the one after.
+        """
+        turn = math.radians(float(self.align.lateral_turn_deg))
+        side = 1.0 if shift_m > 0 else -1.0
+        back = abs(shift_m) / math.sin(turn)
+        self.pending_moves = [
+            (MOVE_TURN, -side * turn),
+            (MOVE_DRIVE, -back),
+            (MOVE_TURN, _UNDO_TURN),
+            (MOVE_DRIVE, back * math.cos(turn)),
+        ]
+        self.manoeuvre_turn_achieved = None
+        self.lateral_manoeuvres += 1
+        self.last_turn_yaw = None
+        self.last_drive_move = None
+        logger.info(
+            f"stage {self.stage.id!r}: sideways manoeuvre {self.lateral_manoeuvres} "
+            f"of {self.align.lateral_max_manoeuvres}, shift {shift_m * 100:+.1f} cm: "
+            f"turn {math.degrees(-side * turn):+.0f} deg, back {back * 100:.1f} cm, "
+            f"turn back, forward {back * math.cos(turn) * 100:.1f} cm"
         )
 
     def _move_tick(
@@ -1624,11 +1801,19 @@ class _Align:
             "frame_idx_start": move.frame_idx_start,
             "frame_idx_end": self.context.buffered_frame_count(),
             "ended_by": ended_by,
+            "manoeuvre": move.manoeuvre,
         }
 
     def _finish_move(self, now: float) -> None:
         """Record the finished move, judge it, and go back to WAIT_CAPTURE."""
         record = self._move_record(now, None)
+        finished = self.move
+        if (
+            finished.manoeuvre is not None
+            and finished.kind == MOVE_TURN
+            and self.manoeuvre_turn_achieved is None
+        ):
+            self.manoeuvre_turn_achieved = finished.achieved()
         self._close_move(record)
         ratio = record["ratio"]
         if record["judged"] and ratio is not None:
@@ -1644,6 +1829,22 @@ class _Align:
                     f"base did not move: e-stop or torque off? {what} (ratio "
                     f"{ratio:.2f} < {MIN_MOVE_FRACTION})",
                 )
+        if self.pending_moves:
+            # The rest of a sideways manoeuvre, without measuring in between: a
+            # frame taken turned 30 deg away is past every heading estimate.
+            kind, delta = self.pending_moves.pop(0)
+            if delta is _UNDO_TURN:
+                delta = -float(self.manoeuvre_turn_achieved or 0.0)
+            self.move = _Move(
+                kind,
+                delta,
+                finished.step,
+                None,
+                self.context.buffered_frame_count(),
+                finished.manoeuvre,
+            )
+            self.state = STATE_MOVING
+            return
         self.state = STATE_WAIT_CAPTURE
         self.wait_started = now
         self.still_since = None
@@ -1657,6 +1858,8 @@ class _Align:
 
     def interrupt_move(self, outcome: str) -> None:
         """At exit: record a move a guard or key cut short. Never raises."""
+        # The rest of a sideways manoeuvre is not run (and not recorded).
+        self.pending_moves = []
         if self.move is None:
             return
         try:
@@ -1729,6 +1932,14 @@ class _Align:
             return None
         return relative.as_posix()
 
+    def _target_note(self, measurement: Any) -> str:
+        """For the step log: the target and the error against it, when one is set."""
+        offset = float(self.align.yaw_offset_deg)
+        if not offset or measurement.heading_yaw_deg is None:
+            return ""
+        error = float(measurement.heading_yaw_deg) - offset
+        return f"target {offset:+.2f} deg, error {error:+.2f} deg; "
+
     @staticmethod
     def _fmt_deg(value: float | None) -> str:
         return "none" if value is None else f"{value:+.2f} deg"
@@ -1752,6 +1963,9 @@ class _Align:
             "auto_roi": self.auto_roi,
             "landmark_distance_m": align.landmark_distance_m,
             "yaw_tol_deg": align.yaw_tol_deg,
+            # final_yaw_deg and each measurement's heading_yaw_deg stay as
+            # measured against the reference; the error is that minus this.
+            "yaw_offset_deg": align.yaw_offset_deg,
             "dist_tol_cm": align.dist_tol_cm,
             "max_moves": align.max_moves,
             "turn_kp": align.turn_kp,
@@ -1763,6 +1977,15 @@ class _Align:
             "edge_slope_per_deg": align.edge_slope_per_deg,
             "edge_distance": align.edge_distance,
             "edge_px_per_m": align.edge_px_per_m,
+            "edge_first": align.edge_first,
+            "lateral": align.lateral,
+            "lateral_width_m": align.lateral_width_m,
+            "lateral_band_px": list(align.lateral_band_px),
+            "lateral_tol_cm": align.lateral_tol_cm,
+            "lateral_turn_deg": align.lateral_turn_deg,
+            "lateral_max_m": align.lateral_max_m,
+            "lateral_max_manoeuvres": align.lateral_max_manoeuvres,
+            "lateral_manoeuvres": self.lateral_manoeuvres,
             "control_time_s": self.plan.control_time_s,
             "measurements": self.measurements,
             "moves": self.moves,
@@ -1774,6 +1997,11 @@ class _Align:
                 None if last is None or last.move_m is None else last.move_m * 100.0
             ),
             "final_distance_valid": None if last is None else last.distance_valid,
+            "final_lateral_cm": (
+                None
+                if last is None or getattr(last, "lateral_m", None) is None
+                else last.lateral_m * 100.0
+            ),
             "measure_s_total": self.measure_s_total,
             "ticks": loop.ticks if loop else 0,
             "base_state_last": loop.base_state_name() if loop else None,
@@ -1831,7 +2059,9 @@ def align(context: StageContext, stage: StageConfig) -> StageResult:
     2. MEASURING: the worker thread runs landmark_align.measure on the copy
        while this loop keeps recording hold frames at fps.
     3. DECIDE, in the field's order: heading first -- a turn of -yaw while it
-       is outside yaw_tol_deg, or whenever it is only the COARSE rack-blob
+       is outside yaw_tol_deg (yaw = the measured heading minus
+       align.yaw_offset_deg, 0 unless a target off the reference is set), or
+       whenever it is only the COARSE rack-blob
        estimate (A2: the fine SIFT estimate is unusable, the rack blob is not;
        a coarse estimate never counts as aligned) -- then the distance, which
        is only read once the heading is inside tolerance. "aligned" when both
