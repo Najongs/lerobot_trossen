@@ -11,6 +11,7 @@
 """
 import argparse
 import importlib.util
+import inspect
 import json
 import sys
 import tempfile
@@ -29,8 +30,14 @@ def load(folder, name):
     return mod
 
 
-def run(mod, rollout, entries, trained=None, beside=False, extra=()):
-    """가짜 rollout 으로 main() 을 돌려 (종료 코드, 까닭, 결과 JSON 또는 None) 을 돌려준다."""
+def run(mod, rollout, entries, trained=None, beside=False, extra=(), old_result=False):
+    """가짜 rollout 으로 main() 을 돌려 (종료 코드, 까닭, 결과 JSON, 일부 결과 JSON) 을 돌려준다. 없으면 None."""
+    signature = mod.__dict__.setdefault("_signature", inspect.signature(mod.rollout))
+
+    def checked(*a, **k):
+        signature.bind(*a, **k)             # 진짜 rollout() 이 못 받는 호출이면 여기서 실패한다
+        return rollout(*a, **k)
+
     with tempfile.TemporaryDirectory() as tmp:
         tmp = Path(tmp)
         ckpt = tmp / "run/checkpoints/000010/pretrained_model"
@@ -39,7 +46,9 @@ def run(mod, rollout, entries, trained=None, beside=False, extra=()):
             (ckpt if beside else tmp / "run").joinpath("multi_manifest.json").write_text(json.dumps([trained]))
         man, out = tmp / "man.json", tmp / "out.json"
         man.write_text(json.dumps(entries))
-        mod.rollout = rollout
+        if old_result:
+            out.write_text(json.dumps({"per_dataset": {"옛것": [ROW]}}))
+        mod.rollout = checked
         if hasattr(mod, "load_with_ensemble"):
             mod.load_with_ensemble = lambda *a: (CFG, None, None, None)
         else:
@@ -53,7 +62,8 @@ def run(mod, rollout, entries, trained=None, beside=False, extra=()):
             code, why = (exc.code, "") if isinstance(exc.code, int) else (1, str(exc.code))
         finally:
             sys.argv = old
-        return code, why, json.loads(out.read_text()) if out.exists() else None
+        return code, why, *(json.loads(p.read_text()) if p.exists() else None
+                            for p in (out, tmp / "out.partial.json"))
 
 
 def good(entry, *a, **k):
@@ -88,11 +98,13 @@ def main():
               and "failed" not in r[2], r)
         r = run(mod, broken, [A, B], trained=A)
         check(f"{name} · ① 모두 실패", r[0] != 0 and "가짜 고장" in r[1] and r[2] is None, r)
+        r = run(mod, broken, [A], trained=A, old_result=True)
+        check(f"{name} · ① 모두 실패하면 지난 결과가 새 결과로 안 읽힘", r[0] != 0 and r[2] is None, r)
         r = run(mod, lambda *a, **k: [], [A], trained=A)
         check(f"{name} · ① 에피소드가 하나도 없음", r[0] != 0 and r[2] is None, r)
         r = run(mod, half, [A, B], trained=A)
-        check(f"{name} · ① 일부 실패는 성공분을 남기고 알림", r[0] != 0 and r[2] is not None
-              and set(r[2]["per_dataset"]) == {"a"} and set(r[2].get("failed", {})) == {"b"}, r)
+        check(f"{name} · ① 일부 실패는 성공분을 남기고 알림", r[0] != 0 and r[2] is None and r[3] is not None
+              and set(r[3]["per_dataset"]) == {"a"} and set(r[3]["failed"]) == {"b"}, r)
         r = run(mod, good, [A, A | {"episodes": [1]}], trained=A)
         check(f"{name} · ③ 같은 데이터셋 두 번", r[0] != 0 and "두 번" in r[1] and r[2] is None, r)
         # ② eval_rollout 은 rollout() 안에서 대조하므로 진짜 rollout 을 부르되 데이터셋 여는 곳만 가짜로 둔다
@@ -109,15 +121,24 @@ def main():
             r = run(mod, stub, [VEL], trained=A, beside=beside)
             where = "허브에서 받은 사본 자리" if beside else "학습 폴더 자리"
             check(f"{name} · ② 학습 zero · 채점 vel ({where})", r[0] != 0 and "학습됐는데" in r[1] and r[2] is None, r)
+        AODOM = A | {"base_action": "odom"}
+        r = run(mod, stub, [A], trained=AODOM)
+        check(f"{name} · ② 학습 행동 odom · 채점 vel", r[0] != 0 and "학습됐는데" in r[1] and r[2] is None, r)
+        r = run(mod, stub, [A], trained=A)   # eval_rollout 은 대조를 지난 뒤 가짜 데이터셋(None)에서 멈춘다
+        check(f"{name} · ② 표현이 같으면 막지 않음", "학습됐는데" not in r[1]
+              and (r[0] == 0 or "NoneType" in r[1]), r)
         if name == "eval_rollout_ens":
+            SODOM = {"repo_id": "a", "base_state": "odom"}
+            r = run(mod, good, [SODOM], trained=SODOM)
+            check(f"{name} · ② 누적 상태(odom)는 다루지 않음", r[0] != 0 and "다루지 않는다" in r[1], r)
             odom = {"repo_id": "a", "base_state": "zero", "base_action": "odom"}
             r = run(mod, good, [odom], trained=odom)
             check(f"{name} · ② 누적 목표(odom)는 다루지 않음", r[0] != 0 and r[2] is None, r)
             r = run(mod, good, [A], trained=None)
             check(f"{name} · 사본이 없으면 막지 않음", r[0] == 0 and r[2] is not None, r)
         else:
-            r = run(mod, good, [A], trained=A, extra=("--datasets", "없는것"))
-            check(f"{name} · ① 고른 데이터셋이 목록에 없음", r[0] != 0 and r[2] is None, r)
+            r = run(mod, good, [A, B], trained=A, extra=("--datasets", "a", "없는것"))
+            check(f"{name} · ① 고른 데이터셋 하나가 목록에 없음", r[0] != 0 and r[2] is None, r)
 
     print(f"{sum(results)}/{len(results)} 통과")
     raise SystemExit(0 if all(results) else 1)

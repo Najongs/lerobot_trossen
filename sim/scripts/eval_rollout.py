@@ -118,12 +118,28 @@ def check_manifest(manifest: list[dict], path: str) -> None:
     같은 데이터셋을 두 번 적은 학습 매니페스트(``all11_tr_hot_tph*.json``)가 실제로 있다.
     """
     if not manifest:
-        raise SystemExit(f"{path}: 채점할 데이터셋이 없다 (매니페스트가 비었거나 --datasets 와 맞는 것이 없다)")
+        raise SystemExit(f"{path}: 채점할 데이터셋이 없다 (매니페스트가 비었다)")
     repos = [e["repo_id"] for e in manifest]
     dup = sorted({r for r in repos if repos.count(r) > 1})
     if dup:
         raise SystemExit(f"{path}: 같은 데이터셋이 두 번 있다 {dup} -- 앞 결과가 뒤 결과에 덮인다. "
                          f"항목을 하나로 합치거나 매니페스트를 나눠라")
+
+
+def set_aside(path: str | None) -> None:
+    """같은 이름의 지난 결과를 ``<이름>.prev`` 로 비켜 둔다. 이번 채점이 중간에 멈춰도 옛 값이 새 결과로 읽히지 않게."""
+    if path and Path(path).exists():
+        Path(path).replace(path + ".prev")
+        logging.info(f"지난 결과를 {path}.prev 로 옮겼다")
+
+
+def result_path(path: str, failed: dict[str, str]) -> Path:
+    """일부가 실패했으면 ``<이름>.partial.json`` 에 쓴다.
+
+    결과를 읽는 쪽(``eval_pool``·``judge_all11``·``judge_mae``)은 첫 데이터셋만 보거나 파일이 있는지만 봐서,
+    제 이름으로 남기면 온전한 결과로 읽힌다.
+    """
+    return Path(path).with_suffix(".partial.json") if failed else Path(path)
 
 
 def stop_if_empty(results: dict, failed: dict[str, str]) -> None:
@@ -141,7 +157,7 @@ def stop_if_partial(results: dict, failed: dict[str, str]) -> None:
     if failed:
         why = " · ".join(f"{r}: {m}" for r, m in failed.items())
         raise SystemExit(f"{len(results) + len(failed)}개 중 {len(failed)}개 데이터셋을 채점하지 못했다 "
-                         f"(나머지는 저장했다). {why}")
+                         f"(나머지는 .partial.json 에 저장했다). {why}")
 
 
 def _undiff_base(chunk, start, fps):
@@ -445,8 +461,13 @@ def main():
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    set_aside(args.out)
+    set_aside(args.dump_pred)
     manifest = json.loads(Path(args.manifest).read_text())
     if args.datasets:
+        missing = sorted(set(args.datasets) - {e["repo_id"] for e in manifest})
+        if missing:
+            raise SystemExit(f"{args.manifest}: --datasets 에 적은 {missing} 이 매니페스트에 없다")
         manifest = [e for e in manifest if e["repo_id"] in set(args.datasets)]
     check_manifest(manifest, args.manifest)
     # rel_eef·state_free 체크포인트를 받는다 -- 청크를 rel_chunk_to_joint 로 관절로 되돌려 채점한다.
@@ -515,18 +536,19 @@ def main():
 
     stop_if_empty(allrows, failed)
     if args.out:
-        Path(args.out).write_text(json.dumps(
+        result_path(args.out, failed).write_text(json.dumps(
             {"checkpoint": args.checkpoint, "chunk_size": cfg.chunk_size,
              "exec_steps": exec_steps, "self_base": args.self_base, "probe": dict(PROBE),
              "base_state": {e["repo_id"]: e.get("base_state", "vel") for e in manifest},
              **({"failed": failed} if failed else {}),
              "per_dataset": allrows}, indent=1, ensure_ascii=False))
     if args.dump_pred:
-        Path(args.dump_pred).write_text(json.dumps(
+        result_path(args.dump_pred, failed).write_text(json.dumps(
             {"checkpoint": args.checkpoint, "self_base": args.self_base,
              "base_action": args.base_action, "per_dataset": dumps}))
-        print(f"명령열 덤프 -> {args.dump_pred}")
-        print(f"\n-> {args.out}")
+        print(f"명령열 덤프 -> {result_path(args.dump_pred, failed)}")
+    if args.out:
+        print(f"\n-> {result_path(args.out, failed)}")
     stop_if_partial(allrows, failed)
 
 

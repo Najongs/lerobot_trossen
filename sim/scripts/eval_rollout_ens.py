@@ -184,6 +184,7 @@ def main():
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     coeff = None if args.no_ensemble else args.coeff
+    _er.set_aside(args.out)
     manifest = json.loads(Path(args.manifest).read_text())
     _er.check_manifest(manifest, args.manifest)
     check_entries(args.checkpoint, manifest)
@@ -224,12 +225,12 @@ def main():
 
     _er.stop_if_empty(out, failed)
     if args.out:
-        Path(args.out).write_text(json.dumps(
+        _er.result_path(args.out, failed).write_text(json.dumps(
             {"checkpoint": args.checkpoint, "coeff": coeff,
              "chunk_size": cfg.chunk_size,
              "base_state": {e["repo_id"]: e.get("base_state", "vel") for e in manifest},
              **({"failed": failed} if failed else {}), "per_dataset": out}, indent=1, ensure_ascii=False))
-        print(f"\n-> {args.out}")
+        print(f"\n-> {_er.result_path(args.out, failed)}")
     _er.stop_if_partial(out, failed)
 
 
