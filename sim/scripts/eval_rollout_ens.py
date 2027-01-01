@@ -78,7 +78,7 @@ def load_with_ensemble(checkpoint: str, device: str, coeff: float | None):
 
 
 @torch.no_grad()
-def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames):
+def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames, manifest):
     kwargs = {}
     if entry.get("tolerance_s") is not None:
         kwargs["tolerance_s"] = float(entry["tolerance_s"])
@@ -185,7 +185,7 @@ def main():
     for entry in manifest:
         try:
             rows = rollout(entry, cfg, policy, pre, post, args.device,
-                           args.episodes, args.max_frames)
+                           args.episodes, args.max_frames, manifest)
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
             continue
