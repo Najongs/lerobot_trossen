@@ -75,10 +75,12 @@ def _trained_modes(ckpt: str):
 
     ``train_multi.py`` 가 ``<output_dir>/multi_manifest.json`` 에 남긴다.
     체크포인트 경로는 ``<output_dir>/checkpoints/<step>/pretrained_model`` 이므로 세 단계 위다.
+    허브에서 받은 사본은 같은 폴더에 있다 (``tm.trained_action_space`` 와 같은 자리들).
     없으면 ``None`` -- 사본을 남기기 전에 만든 체크포인트다.
     """
-    for up in (3, 2, 4):
-        f = Path(ckpt).resolve().parents[up - 1] / "multi_manifest.json"
+    here = Path(ckpt).resolve()
+    for folder in (here, *here.parents[:4]):
+        f = folder / "multi_manifest.json"
         if f.exists():
             try:
                 e = json.loads(f.read_text())
@@ -88,6 +90,58 @@ def _trained_modes(ckpt: str):
                 return None
             return e[0].get("base_state", "vel"), e[0].get("base_action", "vel")
     return None
+
+
+def check_trained_modes(ckpt: str, entry: dict) -> None:
+    """채점 항목의 베이스 표현이 학습 때와 다르면 멈춘다. ``eval_rollout_ens.py`` 도 이 함수를 쓴다.
+
+    사본 매니페스트가 없으면(구 체크포인트) 대조할 수 없으니 그렇다고 알리고 넘어간다.
+    """
+    trained = _trained_modes(ckpt)
+    if trained is None:
+        logging.warning(f"{entry['repo_id']}: 학습 매니페스트 사본(multi_manifest.json)을 못 읽어 "
+                        f"베이스 표현이 학습 때와 같은지 확인하지 못했다")
+        return
+    tb, ta = trained
+    eb, ea = entry.get("base_state", "vel"), entry.get("base_action", "vel")
+    if (tb, ta) != (eb, ea):
+        raise SystemExit(
+            f"{entry['repo_id']}: 체크포인트는 base_state={tb!r} base_action={ta!r} 로 학습됐는데 "
+            f"채점 매니페스트는 base_state={eb!r} base_action={ea!r} 이다. "
+            f"표현이 다르면 조용히 틀린 수치가 나온다 (docs §50).")
+
+
+def check_manifest(manifest: list[dict], path: str) -> None:
+    """채점할 항목이 없거나 같은 데이터셋이 두 번 있으면 시작하기 전에 멈춘다.
+
+    결과를 ``repo_id`` 로 담으므로 두 번째 항목이 첫 번째 결과를 덮는다. 에피소드 구간만 나눠
+    같은 데이터셋을 두 번 적은 학습 매니페스트(``all11_tr_hot_tph*.json``)가 실제로 있다.
+    """
+    if not manifest:
+        raise SystemExit(f"{path}: 채점할 데이터셋이 없다 (매니페스트가 비었거나 --datasets 와 맞는 것이 없다)")
+    repos = [e["repo_id"] for e in manifest]
+    dup = sorted({r for r in repos if repos.count(r) > 1})
+    if dup:
+        raise SystemExit(f"{path}: 같은 데이터셋이 두 번 있다 {dup} -- 앞 결과가 뒤 결과에 덮인다. "
+                         f"항목을 하나로 합치거나 매니페스트를 나눠라")
+
+
+def stop_if_empty(results: dict, failed: dict[str, str]) -> None:
+    """채점된 데이터셋이 하나도 없으면 결과 파일을 쓰지 않고 종료 코드 1 로 끝낸다.
+
+    빈 파일을 남기면 ``eval_pool.py`` 가 「이미 있는 결과」로 보고 다시 돌리지 않는다.
+    """
+    if not results:
+        why = " · ".join(f"{r}: {m}" for r, m in failed.items())
+        raise SystemExit(f"채점된 데이터셋이 하나도 없다 ({len(failed)}개 모두 실패) -- 결과 파일을 쓰지 않았다. {why}")
+
+
+def stop_if_partial(results: dict, failed: dict[str, str]) -> None:
+    """일부만 실패했으면 성공분을 저장한 **뒤에** 종료 코드 1 로 알린다."""
+    if failed:
+        why = " · ".join(f"{r}: {m}" for r, m in failed.items())
+        raise SystemExit(f"{len(results) + len(failed)}개 중 {len(failed)}개 데이터셋을 채점하지 못했다 "
+                         f"(나머지는 저장했다). {why}")
 
 
 def _undiff_base(chunk, start, fps):
@@ -200,16 +254,8 @@ def rollout(entry, cfg, policy, pre, post, device, n_episodes, exec_steps, seed,
     # 그 구간이 체계적으로 쉬웠다 (docs §35: 8ep 26.5% vs 나머지 34.0%).
     chosen = choose_episodes(spans, n_episodes)
     # 체크포인트가 **어떤 표현으로 학습됐는지**를 사본 매니페스트에서 읽어 대조한다.
-    # 없으면(구 체크포인트) 경고만 하고 넘어간다.
-    trained = _trained_modes(cfg_dir) if cfg_dir else None
-    if trained is not None:
-        tb, ta = trained
-        if tb != entry.get("base_state", "vel") or ta != entry.get("base_action", "vel"):
-            raise SystemExit(
-                f"체크포인트는 base_state={tb!r} base_action={ta!r} 로 학습됐는데 "
-                f"채점 매니페스트는 base_state={entry.get('base_state','vel')!r} "
-                f"base_action={entry.get('base_action','vel')!r} 이다. "
-                f"표현이 다르면 조용히 틀린 수치가 나온다 (docs §50).")
+    if cfg_dir:
+        check_trained_modes(cfg_dir, entry)
 
     want = entry.get("base_action", "vel")
     if want != base_action:
@@ -399,15 +445,15 @@ def main():
     args = ap.parse_args()
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    manifest = json.loads(Path(args.manifest).read_text())
+    if args.datasets:
+        manifest = [e for e in manifest if e["repo_id"] in set(args.datasets)]
+    check_manifest(manifest, args.manifest)
     # rel_eef·state_free 체크포인트를 받는다 -- 청크를 rel_chunk_to_joint 로 관절로 되돌려 채점한다.
     # state_free 도 배치에 state 를 그대로 넣는다: 정책 features 에 없어 normalizer 가 건너뛰고 모델은 값을 안 읽는다.
     cfg, policy, pre, post = _eo.load_policy(args.checkpoint, args.device, allow_rel_eef=True)
     action_space, state_free = tm.checkpoint_action_space(args.checkpoint, cfg, allow_rel_eef=True)
     exec_steps = args.exec_steps or getattr(cfg, "n_action_steps", None) or cfg.chunk_size
-
-    manifest = json.loads(Path(args.manifest).read_text())
-    if args.datasets:
-        manifest = [e for e in manifest if e["repo_id"] in set(args.datasets)]
 
     print(f"체크포인트: {args.checkpoint}")
     print(f"chunk_size={cfg.chunk_size}  실행 {exec_steps} 스텝마다 재질의  seed={args.seed}"
@@ -423,6 +469,7 @@ def main():
 
     allrows = {}
     dumps = {}
+    failed = {}
     for entry in manifest:
         dump = [] if args.dump_pred else None
         try:
@@ -430,8 +477,11 @@ def main():
                            args.episodes, exec_steps, args.seed, args.max_frames,
                            args.skip_head, args.self_base, args.base_action,
                            args.checkpoint, dump, action_space)
+            if not rows:
+                raise ValueError("채점된 에피소드가 없다")
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
+            failed[entry["repo_id"]] = f"{type(exc).__name__}: {exc}"
             continue
         allrows[entry["repo_id"]] = rows
         if dump is not None:
@@ -463,11 +513,13 @@ def main():
               f"   비율 {tp.mean()/max(tt.mean(),1e-9):.2f}")
         print("     (왕복 궤적은 순 회전이 0 이라 총회전량으로 봐야 한다)")
 
+    stop_if_empty(allrows, failed)
     if args.out:
         Path(args.out).write_text(json.dumps(
             {"checkpoint": args.checkpoint, "chunk_size": cfg.chunk_size,
              "exec_steps": exec_steps, "self_base": args.self_base, "probe": dict(PROBE),
              "base_state": {e["repo_id"]: e.get("base_state", "vel") for e in manifest},
+             **({"failed": failed} if failed else {}),
              "per_dataset": allrows}, indent=1, ensure_ascii=False))
     if args.dump_pred:
         Path(args.dump_pred).write_text(json.dumps(
@@ -475,6 +527,7 @@ def main():
              "base_action": args.base_action, "per_dataset": dumps}))
         print(f"명령열 덤프 -> {args.dump_pred}")
         print(f"\n-> {args.out}")
+    stop_if_partial(allrows, failed)
 
 
 if __name__ == "__main__":

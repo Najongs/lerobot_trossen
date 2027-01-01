@@ -77,6 +77,16 @@ def load_with_ensemble(checkpoint: str, device: str, coeff: float | None):
     return cfg, policy, pre, post
 
 
+def check_entries(checkpoint: str, manifest: list[dict]) -> None:
+    """이 스크립트가 바르게 채점할 수 없는 항목이면 모델을 올리기 전에 멈춘다."""
+    for entry in manifest:
+        # 여기서는 누적 위치(odom)를 만들지도, 누적 목표를 속도로 되돌리지도 않는다.
+        if entry.get("base_state", "vel") == "odom" or entry.get("base_action", "vel") != "vel":
+            raise SystemExit(f"{entry['repo_id']}: base_state=odom · base_action=odom 은 이 스크립트가 다루지 않는다 "
+                             f"-- eval_rollout.py 로 채점하라")
+        _er.check_trained_modes(checkpoint, entry)
+
+
 @torch.no_grad()
 def rollout(entry, cfg, policy, pre, post, device, n_episodes, max_frames, manifest):
     kwargs = {}
@@ -174,20 +184,26 @@ def main():
 
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     coeff = None if args.no_ensemble else args.coeff
+    manifest = json.loads(Path(args.manifest).read_text())
+    _er.check_manifest(manifest, args.manifest)
+    check_entries(args.checkpoint, manifest)
     cfg, policy, pre, post = load_with_ensemble(args.checkpoint, args.device, coeff)
 
-    manifest = json.loads(Path(args.manifest).read_text())
     print(f"체크포인트: {args.checkpoint}")
     print(f"chunk={cfg.chunk_size}  n_action_steps={cfg.n_action_steps}  "
           f"ensemble_coeff={cfg.temporal_ensemble_coeff}")
 
     out = {}
+    failed = {}
     for entry in manifest:
         try:
             rows = rollout(entry, cfg, policy, pre, post, args.device,
                            args.episodes, args.max_frames, manifest)
+            if not rows:
+                raise ValueError("채점된 에피소드가 없다")
         except Exception as exc:
             logging.warning(f"{entry['repo_id']}: 건너뜀 ({type(exc).__name__}: {exc})")
+            failed[entry["repo_id"]] = f"{type(exc).__name__}: {exc}"
             continue
         out[entry["repo_id"]] = rows
         a = np.array([r["arm_mae"] for r in rows])
@@ -206,11 +222,15 @@ def main():
         print(f"  총회전량        예측 {tp.mean():.1f}° / 정답 {tt.mean():.1f}°"
               f"   비율 {tp.mean()/max(tt.mean(),1e-9):.2f}")
 
+    _er.stop_if_empty(out, failed)
     if args.out:
         Path(args.out).write_text(json.dumps(
             {"checkpoint": args.checkpoint, "coeff": coeff,
-             "chunk_size": cfg.chunk_size, "per_dataset": out}, indent=1, ensure_ascii=False))
+             "chunk_size": cfg.chunk_size,
+             "base_state": {e["repo_id"]: e.get("base_state", "vel") for e in manifest},
+             **({"failed": failed} if failed else {}), "per_dataset": out}, indent=1, ensure_ascii=False))
         print(f"\n-> {args.out}")
+    _er.stop_if_partial(out, failed)
 
 
 if __name__ == "__main__":
