@@ -1,0 +1,1450 @@
+판정	경로(옮기기 전)	크기	까닭
+남김	Start.txt	12319	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/CLAUDE.md	1293	들머리 글
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1537_base_t01_e100_gtime.arrive.csv	6929	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1537_base_t01_e100_gtime.basevel.csv	18788	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1537_base_t01_e100_gtime.log	17243	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1537_base_t01_e100_gtime.report.md	1361	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1538_base_t01_e100_godom.arrive.csv	7845	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1538_base_t01_e100_godom.basevel.csv	21192	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1538_base_t01_e100_godom.log	16213	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1538_base_t01_e100_godom.report.md	1362	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1550_base_t01_e100_godom.arrive.csv	4938	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1550_base_t01_e100_godom.basevel.csv	11656	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1550_base_t01_e100_godom.log	14901	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1550_base_t01_e100_godom.report.md	1359	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1647_base_t01_e100_godom.arrive.csv	5188	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1647_base_t01_e100_godom.basevel.csv	12412	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1647_base_t01_e100_godom.log	14902	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1647_base_t01_e100_godom.report.md	1359	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1651_base_t01_e100_godom.arrive.csv	5723	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1651_base_t01_e100_godom.basevel.csv	13606	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1651_base_t01_e100_godom.log	15286	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1651_base_t01_e100_godom.report.md	1359	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1701_base_t01_e100_godom_cyaw.arrive.csv	13547	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1701_base_t01_e100_godom_cyaw.basevel.csv	21907	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1701_base_t01_e100_godom_cyaw.log	19586	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1701_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1704_base_t01_e100_godom_cyaw.arrive.csv	12427	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1704_base_t01_e100_godom_cyaw.basevel.csv	21788	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1704_base_t01_e100_godom_cyaw.log	17740	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1704_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1705_base_t01_e100_godom_cyaw.arrive.csv	14764	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1705_base_t01_e100_godom_cyaw.basevel.csv	24290	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1705_base_t01_e100_godom_cyaw.log	18469	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1705_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1706_base_t01_e100_godom_cyaw.arrive.csv	12930	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1706_base_t01_e100_godom_cyaw.basevel.csv	21464	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1706_base_t01_e100_godom_cyaw.log	18088	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1706_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1707_base_t01_e100_godom_cyaw.log	3990	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1707_base_t01_e100_godom_cyaw.report.md	901	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1708_base_t01_e100_godom_cyaw.arrive.csv	11894	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1708_base_t01_e100_godom_cyaw.basevel.csv	19658	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1708_base_t01_e100_godom_cyaw.log	17357	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1708_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1709_base_t01_e100_godom_cyaw.arrive.csv	8832	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1709_base_t01_e100_godom_cyaw.basevel.csv	16022	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1709_base_t01_e100_godom_cyaw.log	16629	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1709_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1710_base_t01_e100_godom_cyaw.arrive.csv	15185	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1710_base_t01_e100_godom_cyaw.basevel.csv	26162	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1710_base_t01_e100_godom_cyaw.log	18757	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1710_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1711_base_t01_e100_godom_cyaw.arrive.csv	13806	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1711_base_t01_e100_godom_cyaw.basevel.csv	22407	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1711_base_t01_e100_godom_cyaw.log	18086	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1711_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1713_base_t01_e100_godom_cyaw.arrive.csv	12262	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1713_base_t01_e100_godom_cyaw.basevel.csv	20632	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1713_base_t01_e100_godom_cyaw.log	17742	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1713_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1714_base_t01_e100_godom_cyaw.arrive.csv	15407	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1714_base_t01_e100_godom_cyaw.basevel.csv	24222	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1714_base_t01_e100_godom_cyaw.log	18816	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1714_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1715_base_t01_e100_godom_cyaw.arrive.csv	15554	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1715_base_t01_e100_godom_cyaw.basevel.csv	24601	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1715_base_t01_e100_godom_cyaw.log	18813	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1715_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1716_base_t01_e100_godom_cyaw.arrive.csv	12687	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1716_base_t01_e100_godom_cyaw.basevel.csv	22350	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1716_base_t01_e100_godom_cyaw.log	17745	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1716_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1717_base_t01_e100_godom_cyaw.arrive.csv	14507	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1717_base_t01_e100_godom_cyaw.basevel.csv	22717	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1717_base_t01_e100_godom_cyaw.log	18811	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1717_base_t01_e100_godom_cyaw.report.md	1366	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1718_base_t01_e100_godom_cyaw.arrive.csv	18245	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1718_base_t01_e100_godom_cyaw.basevel.csv	28033	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1718_base_t01_e100_godom_cyaw.log	19929	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1718_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1719_base_t01_e100_godom_cyaw.arrive.csv	17598	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1719_base_t01_e100_godom_cyaw.basevel.csv	27191	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1719_base_t01_e100_godom_cyaw.log	19923	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1719_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1720_base_t01_e100_godom_cyaw.arrive.csv	12186	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1720_base_t01_e100_godom_cyaw.basevel.csv	20490	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1720_base_t01_e100_godom_cyaw.log	17741	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1720_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1721_base_t01_e100_godom_cyaw.arrive.csv	16978	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1721_base_t01_e100_godom_cyaw.basevel.csv	25779	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1721_base_t01_e100_godom_cyaw.log	19537	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1721_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1722_base_t01_e100_godom_cyaw.arrive.csv	11914	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1722_base_t01_e100_godom_cyaw.basevel.csv	19977	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1722_base_t01_e100_godom_cyaw.log	17355	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1722_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1723_base_t01_e100_godom_cyaw.arrive.csv	17235	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1723_base_t01_e100_godom_cyaw.basevel.csv	29139	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1723_base_t01_e100_godom_cyaw.log	19147	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1723_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1724_base_t01_e100_godom_cyaw.arrive.csv	13225	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1724_base_t01_e100_godom_cyaw.basevel.csv	21763	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1724_base_t01_e100_godom_cyaw.log	18084	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1724_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1725_base_t01_e100_godom_cyaw.arrive.csv	14244	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1725_base_t01_e100_godom_cyaw.basevel.csv	24502	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1725_base_t01_e100_godom_cyaw.log	18033	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1725_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1726_base_t01_e100_godom_cyaw.arrive.csv	13727	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1726_base_t01_e100_godom_cyaw.basevel.csv	22100	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1726_base_t01_e100_godom_cyaw.log	18087	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1726_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1727_base_t01_e100_godom_cyaw.arrive.csv	13514	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1727_base_t01_e100_godom_cyaw.basevel.csv	21842	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1727_base_t01_e100_godom_cyaw.log	18085	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1727_base_t01_e100_godom_cyaw.report.md	1365	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1728_base_t01_e100_godom_cyaw.arrive.csv	11971	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1728_base_t01_e100_godom_cyaw.basevel.csv	20121	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1728_base_t01_e100_godom_cyaw.log	8058	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1728_base_t01_e100_godom_cyaw.report.md	1339	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1729_base_t01_e100_godom_cyaw.arrive.csv	14327	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1729_base_t01_e100_godom_cyaw.basevel.csv	23220	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1729_base_t01_e100_godom_cyaw.log	18469	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1729_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1730_base_t01_e100_godom_cyaw.arrive.csv	13949	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1730_base_t01_e100_godom_cyaw.basevel.csv	22627	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1730_base_t01_e100_godom_cyaw.log	18467	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1730_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1731_base_t01_e100_godom_cyaw.arrive.csv	11889	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1731_base_t01_e100_godom_cyaw.basevel.csv	19828	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1731_base_t01_e100_godom_cyaw.log	17353	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1731_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1732_base_t01_e100_godom_cyaw.arrive.csv	14318	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1732_base_t01_e100_godom_cyaw.basevel.csv	22697	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1732_base_t01_e100_godom_cyaw.log	18817	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1732_base_t01_e100_godom_cyaw.report.md	1366	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1735_base_t01_e100_godom_cyaw.arrive.csv	12033	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1735_base_t01_e100_godom_cyaw.basevel.csv	20038	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1735_base_t01_e100_godom_cyaw.log	17356	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/1029_1735_base_t01_e100_godom_cyaw.report.md	1364	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/eval_logs_1029_pc1/trials_table_1711-1735.csv	2596	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/data/refs_pc1_t01/ref_gray.png	103577	10-29 실기 21회차 원본 — 논문 그림과 표가 여기서 나온다
+남김	base_arrival/docs/HANDOFF_1029_pc1.md	2978	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	base_arrival/docs/figures/fig1_overview.png	83898	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/fig2_timeline.png	135887	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/fig3_before_after.png	182465	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/fig4_convergence.png	228237	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/fig5_overlay_1718.png	436350	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/fig6_overlay_all.png	515299	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/fig7_control_loop.png	114005	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/fig8_method.png	288825	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/final/exp_v2_frames.png	400803	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/final/method_v4_combined.png	434846	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/final/nocap/exp_v2_frames.png	281036	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/figures/final/nocap/method_v4_combined.png	271938	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/results_1029_pc1.md	4534	README · 초록이 부르는 고른 그림
+남김	base_arrival/docs/results_1029_pc1_grid.jpg	343429	README · 초록이 부르는 고른 그림
+남김	base_arrival/scripts/arrival_gate.py	16220	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/arrive.py	11498	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/base_drive.py	15675	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/base_turn.py	15619	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/check_rack.py	5142	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/compare_frames.py	2851	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/demo_endpoints.py	3194	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/depth_approach.py	14614	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/depth_probe.py	9741	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/depth_yaw.py	9382	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/marker_yaw.py	9250	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/measure_base.py	24832	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/rack_correct.py	6235	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/rack_pose.py	6693	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/record_arrive.py	841	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/robot_hw.sh	2272	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/scripts/trials_table.py	4596	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	base_arrival/tests/test_rack.py	4222	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	configs/align_refs/20261026_s8start_task08_ep156.png	163302	학습 · 평가가 읽는 설정
+남김	configs/align_refs/20261026_s8start_task08_ep156_cw3deg.png	169697	학습 · 평가가 읽는 설정
+남김	configs/chain/README.md	27197	학습 · 평가가 읽는 설정
+남김	docs/HANDOFF_najy_1009.md	14566	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/act_checkpoints_najy.md	6349	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/data_layout_traps.md	9715	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy.md	34168	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1002.md	5933	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1006.md	59002	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1007.md	44329	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1008.md	66513	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1011.md	14242	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1013.md	24636	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1014.md	8803	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1015.md	47611	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1019.md	15050	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_results_1020.md	28862	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_najy_session_guide.md	9161	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_queue_1008.md	26104	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/eval_scoreboard.md	6202	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/goal_direction_1111.md	6330	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/model_selection_1009.md	18063	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/model_selection_1014.md	10761	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/najy_attempts_insights_1014.md	12932	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/najy_overview.md	19410	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/najy_plan_1008.md	8743	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/najy_synthesis_1110.md	33270	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/offline_eval_2026-09-22.md	26201	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/offline_eval_findings_act.md	5788	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/paper_plan_1111.md	11202	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/recording_t01_add_1021.md	6321	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/research_status_plan_1111.md	10137	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/run_logs/2026-09-21_smolvla/README.md	1900	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/acc_eval.py	4217	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/acc_eval2.py	3909	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/bf16diff.py	1784	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/commit_ta_test.py	2123	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/commit_test.py	1969	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/compile_test.py	2234	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/e2e.py	2365	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/gil_base.py	1262	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/index_runs.py	3837	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/kens.py	2242	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/knob_test.py	1953	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/make_run_doc.py	7162	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/merge_test.py	1196	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/nsteps.py	1912	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/prefetch_test.py	1928	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/repro.py	3005	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/repro2.py	2559	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/repro3.py	2610	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/bench/repro4.py	4169	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_async_latest_231237.log	67014	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_async_latest_231522.log	19598	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_async_latest_231900.log	61724	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_async_proc_230148.log	101183	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_async_proc_230358.log	37563	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_async_proc_230617.log	52592	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_000203.log	109011	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_000540.log	38529	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_000736.log	13018	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_000810.log	24166	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_000932.log	113655	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_001238.log	24745	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_001403.log	71957	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_001601.log	41516	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_001751.log	35159	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_001907.log	30712	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_002036.log	11004	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_002050.log	11004	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_002105.log	22932	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_232328.log	25683	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_232751.log	23024	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_233008.log	23836	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_233120.log	36237	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_233320.log	28114	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_233440.log	164115	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_233722.log	58327	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_233940.log	32965	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_234056.log	59195	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_234317.log	62675	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_234513.log	56133	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_234649.log	28397	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_234812.log	48800	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_234933.log	24520	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_235059.log	33713	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_235248.log	88079	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_235519.log	147029	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_commit40_235915.log	66250	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_every25_s50.log	35709	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_noTA_bf16_s20.log	110072	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-21_smolvla/smolvla_ns05_k4_s50.log	78620	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/README.md	1934	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/act60k_t06.json	618	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/foundation_smolvla_v1_190000_t02.json	1141	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/foundation_smolvla_v1_190000_t06.json	1268	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/foundation_smolvla_v1_190k_30k_aug_t02.json	1159	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/foundation_smolvla_v1_190k_30k_aug_t06.json	1286	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t02.json	1302	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t02_p3.json	1447	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t02_pGIST.json	1235	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t02_pWRONG.json	1326	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t02_shift15.json	1197	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t02gist.json	1234	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t06.json	1443	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t06_p3.json	1595	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t06_pPICK.json	1406	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t06_pWRONG.json	1415	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t06_s3ref.json	1318	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t06_shift15.json	1324	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t06_zbase.json	1357	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/m80_t06gist.json	1329	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/smolvla_190k_30k_aug_10k_kirogist_t02.json	1156	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/chunks/smolvla_190k_30k_aug_10k_kirogist_t06.json	1283	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/cl36_a.jsonl	40640	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/cl36_b.jsonl	40672	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/cl36_c.jsonl	40677	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/cl36_perfect.jsonl	124573	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/perfect_check.jsonl	4309	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/t02_drift_nooff.jsonl	14643	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/t02_drift_off.jsonl	14685	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/t02_m80.jsonl	32121	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/t02_m80_offset.jsonl	9693	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/closedloop/t02_perfect.jsonl	30884	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_cl.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_cl36.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_cldrift.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_cloff.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_gist.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_phase1.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_phase2.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_phase3.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_phase4.out	0	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/_status.txt	828	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl36_a.log	2173	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl36_b.log	2166	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl36_c.log	2173	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl36_perfect.log	5219	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl_t02_drift_nooff.log	2172	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl_t02_drift_off.log	2203	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl_t02_m80.log	5296	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl_t02_m80_offset.log	2050	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/cl_t02_perfect.log	4865	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/foundation_smolvla_v1_190000_t02.log	1087	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/foundation_smolvla_v1_190000_t06.log	1289	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/foundation_smolvla_v1_190k_30k_aug_t02.log	1135	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/foundation_smolvla_v1_190k_30k_aug_t06.log	1355	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t02.log	1384	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t02_p3.log	1446	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t02_pGIST.log	937	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t02_pWRONG.log	945	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t02_shift15.log	953	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t02gist.log	966	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t06.log	1393	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t06_p3.log	1451	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t06_pPICK.log	1082	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t06_pWRONG.log	1093	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t06_s3ref.log	1082	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t06_shift15.log	1104	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t06_zbase.log	1082	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/m80_t06gist.log	1109	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/sim_m80_t02.log	106386	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/smolvla_190k_30k_aug_10k_kirogist_t02.log	1127	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/logs/smolvla_190k_30k_aug_10k_kirogist_t06.log	1344	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/openloop_all.jsonl	47071	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/openloop_table.md	7406	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/sim/m80_t02.jsonl	106386	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/sim/m80_t02_fade.jsonl	34256	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/sim/m80_t02_p3.jsonl	8098	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/sim/m80_t06_p3_sched.jsonl	10134	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-09-22_offline_eval/sim/m80_t06_sched.jsonl	10107	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1002_step0_baseline.txt	2348	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1038_base_t05_e100.latency.txt	811	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1038_base_t05_e100.motion.txt	376	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1038_base_t05_e100.summary.txt	1662	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1054_m1_t05_e30.latency.txt	725	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1054_m1_t05_e30.motion.txt	372	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1054_m1_t05_e30.summary.txt	1813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1126_m1_t01_e30.base.txt	1073	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1126_m1_t01_e30.latency.txt	881	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1126_m1_t01_e30.motion.txt	584	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1126_m1_t01_e30.report.md	1971	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1126_m1_t01_e30.summary.txt	2762	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1156_m3_t01_e30.base.txt	1012	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1156_m3_t01_e30.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1156_m3_t01_e30.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1156_m3_t01_e30.report.md	1778	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1156_m3_t01_e30.summary.txt	2993	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1347_m1_t01_e30.base.txt	1036	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1347_m1_t01_e30.latency.txt	882	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1347_m1_t01_e30.motion.txt	583	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1347_m1_t01_e30.report.md	2021	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1347_m1_t01_e30.summary.txt	3015	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1350_m1_t03_e30.base.txt	2015	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1350_m1_t03_e30.latency.txt	884	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1350_m1_t03_e30.motion.txt	789	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1350_m1_t03_e30.report.md	2442	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/1006_1350_m1_t03_e30.summary.txt	4312	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/base_pred.py	2483	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/base_pred_m1_vs_m3.txt	1563	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/onehot_sens.py	4628	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/onehot_sensitivity.txt	3265	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/scene_rows.py	2898	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/stage_nearness.py	1589	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/stage_nearness_t04_vs_t05.txt	5130	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/stepA_latency.txt	3631	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/swap.py	3965	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/swap_effects.txt	1149	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/t03_pose_gate.py	3011	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/t03_pose_gate.txt	5107	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/t03_stall_pred.py	3322	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/t03_stall_pred.txt	7030	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/t03_stall_swap.py	3218	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-06_eval_najy/t03_stall_swap.txt	3321	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1045_chain_resets_e30.chain.md	2804	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1045_chain_resets_e30.config.resolved.yaml	6381	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1045_chain_resets_e30.events.jsonl	26474	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1045_chain_resets_e30.loop_and_resets.txt	10571	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1532_chain_resets2_e30.chain.md	2892	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1532_chain_resets2_e30.events.jsonl	27398	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1532_chain_resets2_e30.loop_and_resets.txt	10295	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1551_chain_hup2_e30.chain.md	1836	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1551_chain_hup2_e30.events.jsonl	5283	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1551_chain_hup2_e30.signal_path.txt	1303	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1626_chain_resets_tube_e30.chain.md	1902	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1626_chain_resets_tube_e30.events.jsonl	4500	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1630_chain_resets_tube_e30.chain.md	1901	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1630_chain_resets_tube_e30.events.jsonl	4377	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1725_chain_resets_tube_e30.chain.md	2045	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1725_chain_resets_tube_e30.events.jsonl	9015	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1725_chain_resets_tube_e30.teleop_and_resets.txt	8099	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1731_chain_resets_beaker_e30.chain.md	2399	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1731_chain_resets_beaker_e30.events.jsonl	16310	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1735_chain_one4_e30.chain.md	2136	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1735_chain_one4_e30.events.jsonl	6922	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1735_chain_one4_e30.policy_stage.txt	5474	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1743_chain_s1_3_e30.chain.md	2042	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1743_chain_s1_3_e30.events.jsonl	7584	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1746_chain_s2_4_e30.chain.md	2043	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1746_chain_s2_4_e30.events.jsonl	7605	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1751_chain_s2_4_e30.chain.md	2135	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1751_chain_s2_4_e30.events.jsonl	7605	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1756_chain_s3_4_e30.chain.md	2283	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1756_chain_s3_4_e30.events.jsonl	12222	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/1007_1756_chain_s3_4_e30.stages.txt	3127	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/mock_reset_hz.py	812	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-07_eval_najy/mock_reset_hz.txt	271	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1040_chain_r4_t01_e30.chain.md	2045	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1040_chain_r4_t01_e30.events.jsonl	6912	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1046_chain_r4_t01_e30.chain.md	2013	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1046_chain_r4_t01_e30.events.jsonl	6917	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1047_chain_r4_t01_e30.chain.md	2011	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1047_chain_r4_t01_e30.events.jsonl	6912	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1101_chain_r4_t02_e30.chain.md	2109	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1101_chain_r4_t02_e30.events.jsonl	6941	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1102_chain_r4_t02_e30.chain.md	2103	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1102_chain_r4_t02_e30.events.jsonl	6942	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1110_chain_r4_t03~_e30.chain.md	2049	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1110_chain_r4_t03~_e30.events.jsonl	6928	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1123_chain_r4_t04_e30.chain.md	2047	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1123_chain_r4_t04_e30.events.jsonl	6940	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1128_chain_r4_t04_e15.chain.md	1964	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1128_chain_r4_t04_e15.complete_line.txt	377	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1128_chain_r4_t04_e15.events.jsonl	7153	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1135_chain_r4_t05_e30.chain.md	1962	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/1008_1135_chain_r4_t05_e30.events.jsonl	7146	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/r3_t01_onehot_probe.py	2866	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/r3_t01_onehot_probe.txt	2819	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/r4_t01_onehot_probe.py	2739	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/r4_t01_onehot_probe.txt	2801	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/scene_rows.py	2898	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t01_aug_probe.py	3476	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t01_aug_probe.txt	1853	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t01_start_diversity.py	1920	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t01_start_diversity.txt	624	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t02_arm_sync_probe.py	2909	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t02_arm_sync_probe.txt	1156	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t02_start_diversity.py	1874	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t02_start_diversity.txt	527	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t03_onset.py	3421	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t03_onset.txt	624	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t03_r4_probe.py	3020	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t03_r4_probe.txt	3123	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t03_start_chunk_gt.py	3032	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t03_start_chunk_gt.txt	606	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t03_start_diversity.py	1912	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t03_start_diversity.txt	558	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t04_chunk_shape.py	2913	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t04_chunk_shape.txt	2083	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t05_probe.py	3846	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-08_eval_najy/t05_probe.txt	2829	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2141_base_t01_e60.base.txt	843	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2141_base_t01_e60.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2141_base_t01_e60.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2141_base_t01_e60.report.md	1289	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2141_base_t01_e60.summary.txt	2343	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2143_base_t01_e60.base.txt	723	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2143_base_t01_e60.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2143_base_t01_e60.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2143_base_t01_e60.report.md	1288	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2143_base_t01_e60.summary.txt	2342	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2149_chain_b60_t01_e60.chain.md	2059	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2149_chain_b60_t01_e60.events.jsonl	7043	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2154_base_t02_e60.base.txt	456	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2154_base_t02_e60.latency.txt	232	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2154_base_t02_e60.motion.txt	294	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2154_base_t02_e60.report.md	1200	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2154_base_t02_e60.summary.txt	771	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2155_base_t02_e60.base.txt	922	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2155_base_t02_e60.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2155_base_t02_e60.motion.txt	375	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2155_base_t02_e60.report.md	1363	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2155_base_t02_e60.summary.txt	2361	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2157_base_t02_e60.base.txt	938	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2157_base_t02_e60.latency.txt	811	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2157_base_t02_e60.motion.txt	375	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2157_base_t02_e60.report.md	1366	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2157_base_t02_e60.summary.txt	2361	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2203_chain_b60_t02_e60.chain.md	2066	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-11_eval_najy/1011_2203_chain_b60_t02_e60.events.jsonl	7318	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_101354_sv_t01_rec_7139.summary.txt	1542	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_101534_sv_t01_rec_7760.summary.txt	58	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_101615_sv_t01_rec_7900.summary.txt	58	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_101659_sv_t01_rec_8034.summary.txt	1542	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_101830_sv_t01_rec_8513.summary.txt	1542	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1049_chain_j14run_t02_e60.chain.md	2062	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1049_chain_j14run_t02_e60.events.jsonl	7198	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1050_hot_t02_e60.base.txt	454	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1050_hot_t02_e60.latency.txt	229	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1050_hot_t02_e60.motion.txt	293	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1050_hot_t02_e60.report.md	1174	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1050_hot_t02_e60.summary.txt	486	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1052_hot_t02_e60.base.txt	775	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1052_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1052_hot_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1052_hot_t02_e60.report.md	1373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1052_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1053_hot_t02_e60.base.txt	763	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1053_hot_t02_e60.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1053_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1053_hot_t02_e60.report.md	1371	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1053_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1057_hot_t02_e60.base.txt	921	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1057_hot_t02_e60.latency.txt	877	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1057_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1057_hot_t02_e60.report.md	1484	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1057_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1100_hot_t02_e60.base.txt	937	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1100_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1100_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1100_hot_t02_e60.report.md	1372	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1100_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1103_hot_t02_e60.base.txt	921	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1103_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1103_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1103_hot_t02_e60.report.md	1372	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1103_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1105_hot_t02_e60.base.txt	937	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1105_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1105_hot_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1105_hot_t02_e60.report.md	1373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1105_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1112_hot_t02_e100.base.txt	788	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1112_hot_t02_e100.latency.txt	810	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1112_hot_t02_e100.motion.txt	375	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1112_hot_t02_e100.report.md	1374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1112_hot_t02_e100.summary.txt	2361	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1114_hot_t02_e100.base.txt	824	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1114_hot_t02_e100.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1114_hot_t02_e100.motion.txt	375	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1114_hot_t02_e100.report.md	1372	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1114_hot_t02_e100.summary.txt	2361	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_111855_sv_t02_rec_17175.summary.txt	1562	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_112129_sv_t02_rec_17736.summary.txt	1562	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_112346_sv_t02_rec_18239.summary.txt	1562	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1139_hot_t03_e60.base.txt	833	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1139_hot_t03_e60.latency.txt	815	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1139_hot_t03_e60.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1139_hot_t03_e60.report.md	1300	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1139_hot_t03_e60.summary.txt	2372	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1141_hot_t03_e60.base.txt	931	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1141_hot_t03_e60.latency.txt	881	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1141_hot_t03_e60.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1141_hot_t03_e60.report.md	1366	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1141_hot_t03_e60.summary.txt	2372	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1143_chain_b60_t03_e60.chain.md	2029	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_1143_chain_b60_t03_e60.events.jsonl	7140	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_114526_sv_t03_rec_21689.summary.txt	1574	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_t02_exec100_traj.png	318681	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/1013_t02_exec100_traj.py	3145	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/dgx_t02_rack_real_vs_demo.png	650700	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-13_eval_najy/dgx_t02_wrist_close_real_vs_demo.png	917161	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1606_hot_t02_e60.base.txt	835	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1606_hot_t02_e60.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1606_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1606_hot_t02_e60.report.md	1371	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1606_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1608_hot_t02_e60.base.txt	775	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1608_hot_t02_e60.latency.txt	805	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1608_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1608_hot_t02_e60.report.md	1368	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1608_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1611_hot_t02_e60.base.txt	937	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1611_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1611_hot_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1611_hot_t02_e60.report.md	1376	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1611_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1618_hot_t02_e60.base.txt	811	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1618_hot_t02_e60.latency.txt	807	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1618_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1618_hot_t02_e60.report.md	1370	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1618_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1622_hot_t02_e60.base.txt	454	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1622_hot_t02_e60.latency.txt	229	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1622_hot_t02_e60.motion.txt	112	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1622_hot_t02_e60.report.md	988	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1622_hot_t02_e60.summary.txt	486	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1623_hot_t02_e60.base.txt	643	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1623_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1623_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1623_hot_t02_e60.report.md	1373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1623_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1624_hot_t02_e60.base.txt	811	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1624_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1624_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1624_hot_t02_e60.report.md	1372	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1624_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1627_hot_t02_e60.base.txt	727	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1627_hot_t02_e60.latency.txt	810	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1627_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1627_hot_t02_e60.report.md	1373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1627_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1632_hot_t02_e60.base.txt	691	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1632_hot_t02_e60.latency.txt	806	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1632_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1632_hot_t02_e60.report.md	1369	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1632_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1638_hot_t02_e60_replay_ep102.summary.txt	1438	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1644_hot_t02_e60_replay_ep102.summary.txt	1438	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1647_hot_t02_e60_replay_ep102.summary.txt	1438	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1657_hot_t02_e60.base.txt	799	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1657_hot_t02_e60.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1657_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1657_hot_t02_e60.report.md	1371	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1657_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1711_hot_t02_e60.base.txt	739	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1711_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1711_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1711_hot_t02_e60.report.md	1372	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1711_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1714_hot_t02_e60.base.txt	897	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1714_hot_t02_e60.latency.txt	876	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1714_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1714_hot_t02_e60.report.md	1441	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_1714_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-14_eval_najy/1014_t02_place_demo_vs_today.png	170250	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0054_hot_t01_e60.base.txt	674	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0054_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0054_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0054_hot_t01_e60.report.md	1297	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0054_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_005604_sv_t01_rec_6284.summary.txt	1479	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0058_hot_t01_e60.base.txt	461	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0058_hot_t01_e60.latency.txt	229	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0058_hot_t01_e60.motion.txt	298	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0058_hot_t01_e60.report.md	1097	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0058_hot_t01_e60.summary.txt	486	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0100_hot_t01_e60.base.txt	686	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0100_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0100_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0100_hot_t01_e60.report.md	1296	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0100_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0101_hot_t01_e60.base.txt	662	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0101_hot_t01_e60.latency.txt	812	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0101_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0101_hot_t01_e60.report.md	1297	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0101_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0103_hot_t01_e60.base.txt	461	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0103_hot_t01_e60.latency.txt	229	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0103_hot_t01_e60.motion.txt	298	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0103_hot_t01_e60.report.md	1097	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0103_hot_t01_e60.summary.txt	486	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0104_hot_t01_e60.base.txt	854	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0104_hot_t01_e60.latency.txt	880	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0104_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0104_hot_t01_e60.report.md	1362	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0104_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0107_hot_t01_e60.base.txt	794	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0107_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0107_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0107_hot_t01_e60.report.md	1297	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0107_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0110_hot_t01_e60.base.txt	674	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0110_hot_t01_e60.latency.txt	812	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0110_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0110_hot_t01_e60.report.md	1296	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0110_hot_t01_e60.summary.txt	2343	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0113_hot_t02_e60_replay_ep102.summary.txt	1296	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0128_hot_t02_e60.base.txt	703	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0128_hot_t02_e60.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0128_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0128_hot_t02_e60.report.md	1371	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0128_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0129_hot_t02_e60.base.txt	739	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0129_hot_t02_e60.latency.txt	810	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0129_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0129_hot_t02_e60.report.md	1373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0129_hot_t02_e60.summary.txt	2356	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0130_hot_t02_e60.base.txt	691	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0130_hot_t02_e60.latency.txt	810	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0130_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0130_hot_t02_e60.report.md	1375	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0130_hot_t02_e60.summary.txt	2362	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0134_hot_t02_e60.base.txt	691	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0134_hot_t02_e60.latency.txt	724	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0134_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0134_hot_t02_e60.report.md	1403	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0134_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0135_hot_t02_e60.base.txt	703	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0135_hot_t02_e60.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0135_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0135_hot_t02_e60.report.md	1371	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0135_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0136_base_t02_e60.base.txt	874	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0136_base_t02_e60.latency.txt	642	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0136_base_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0136_base_t02_e60.report.md	1405	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0136_base_t02_e60.summary.txt	2068	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_013856_sv_t02_rec_18443.summary.txt	1663	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0141_hot_t02_e60.base.txt	739	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0141_hot_t02_e60.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0141_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0141_hot_t02_e60.report.md	1371	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_0141_hot_t02_e60.summary.txt	2360	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1023_hot_t01_e60.base.txt	650	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1023_hot_t01_e60.latency.txt	812	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1023_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1023_hot_t01_e60.report.md	1295	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1023_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1024_hot_t01_e60.base.txt	614	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1024_hot_t01_e60.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1024_hot_t01_e60.motion.txt	377	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1024_hot_t01_e60.report.md	1296	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1024_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1025_hot_t01_e60.base.txt	770	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1025_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1025_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1025_hot_t01_e60.report.md	1421	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1025_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1028_hot_t01_e60.base.txt	614	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1028_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1028_hot_t01_e60.motion.txt	377	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1028_hot_t01_e60.report.md	1295	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1028_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1029_hot_t01_e60.base.txt	686	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1029_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1029_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1029_hot_t01_e60.report.md	1297	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1029_hot_t01_e60.summary.txt	2354	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1031_hot_t01_e60.base.txt	818	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1031_hot_t01_e60.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1031_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1031_hot_t01_e60.report.md	1295	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1031_hot_t01_e60.summary.txt	2345	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1037_hot_t01_e60_replay_ep30.summary.txt	1226	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1040_hot_t01_e60_replay_ep30.summary.txt	1226	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1042_hot_t01_e60_replay_ep30.summary.txt	1226	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1045_hot_t01_e60.base.txt	722	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1045_hot_t01_e60.latency.txt	881	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1045_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1045_hot_t01_e60.report.md	1364	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1045_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1047_hot_t01_e60.base.txt	600	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1047_hot_t01_e60.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1047_hot_t01_e60.motion.txt	377	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1047_hot_t01_e60.report.md	1296	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1047_hot_t01_e60.summary.txt	1956	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1048_hot_t01_e60.base.txt	626	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1048_hot_t01_e60.latency.txt	811	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1048_hot_t01_e60.motion.txt	377	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1048_hot_t01_e60.report.md	1295	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1048_hot_t01_e60.summary.txt	2357	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1050_hot_t01_e60.base.txt	674	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1050_hot_t01_e60.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1050_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1050_hot_t01_e60.report.md	1273	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1050_hot_t01_e60.summary.txt	2345	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1051_hot_t01_e60.base.txt	614	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1051_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1051_hot_t01_e60.motion.txt	377	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1051_hot_t01_e60.report.md	1338	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1051_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1053_hot_t01_e60.base.txt	880	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1053_hot_t01_e60.latency.txt	880	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1053_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1053_hot_t01_e60.report.md	1361	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1053_hot_t01_e60.summary.txt	2341	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1057_hot_t06_e60_replay_ep93.summary.txt	1295	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1059_hot_t06_e60_replay_ep93.summary.txt	1227	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_110222_sv_t06_rec_39240.summary.txt	1663	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1650_base_t01_e60.base.txt	463	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1650_base_t01_e60.latency.txt	232	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1650_base_t01_e60.motion.txt	299	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1650_base_t01_e60.report.md	1106	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_1650_base_t01_e60.summary.txt	430	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_t01_cams_cmp_0104_vs_1025.png	312227	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_t01_ep30_reference.png	199453	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_t01_high_0104_1025_1028.png	187881	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_t01_high_0104_vs_1029.png	130482	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_t01_high_0104_vs_1031.png	127066	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-15_eval_najy/1015_t01_start_cmp_0104_vs_1023.png	178923	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1401_hot_t01_e60_replay_ep30.base.txt	686	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1401_hot_t01_e60_replay_ep30.latency.txt	825	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1401_hot_t01_e60_replay_ep30.motion.txt	390	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1401_hot_t01_e60_replay_ep30.report.md	1307	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1401_hot_t01_e60_replay_ep30.summary.txt	1226	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1403_hot_t01_e60_replay_ep30.base.txt	662	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1403_hot_t01_e60_replay_ep30.latency.txt	824	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1403_hot_t01_e60_replay_ep30.motion.txt	390	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1403_hot_t01_e60_replay_ep30.report.md	1307	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1403_hot_t01_e60_replay_ep30.summary.txt	1226	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1405_base_t01_e60.base.txt	615	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1405_base_t01_e60.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1405_base_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1405_base_t01_e60.report.md	1309	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1405_base_t01_e60.summary.txt	2107	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1406_base_t01_e60.base.txt	651	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1406_base_t01_e60.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1406_base_t01_e60.motion.txt	379	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1406_base_t01_e60.report.md	1311	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1406_base_t01_e60.summary.txt	2107	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1407_hot_t01_e60.base.txt	830	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1407_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1407_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1407_hot_t01_e60.report.md	1295	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1407_hot_t01_e60.summary.txt	2401	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1410_hot_t01_e60_bb105.base.txt	812	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1410_hot_t01_e60_bb105.latency.txt	885	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1410_hot_t01_e60_bb105.motion.txt	384	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1410_hot_t01_e60_bb105.report.md	1368	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1410_hot_t01_e60_bb105.summary.txt	2984	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1412_hot_t01_e30.base.txt	782	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1412_hot_t01_e30.latency.txt	881	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1412_hot_t01_e30.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1412_hot_t01_e30.report.md	1364	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1412_hot_t01_e30.summary.txt	2401	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1414_base_t01_e60.base.txt	651	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1414_base_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1414_base_t01_e60.motion.txt	379	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1414_base_t01_e60.report.md	1310	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1414_base_t01_e60.summary.txt	2107	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1416_hot_t01_e60.base.txt	830	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1416_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1416_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1416_hot_t01_e60.report.md	1296	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1416_hot_t01_e60.summary.txt	2401	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1420_hot_t01_e60_bb105.base.txt	716	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1420_hot_t01_e60_bb105.latency.txt	885	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1420_hot_t01_e60_bb105.motion.txt	384	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1420_hot_t01_e60_bb105.report.md	1368	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1420_hot_t01_e60_bb105.summary.txt	2984	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1421_hot_t01_e30.base.txt	746	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1421_hot_t01_e30.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1421_hot_t01_e30.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1421_hot_t01_e30.report.md	1298	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1421_hot_t01_e30.summary.txt	2401	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1427_base_t01_e60.base.txt	651	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1427_base_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1427_base_t01_e60.motion.txt	379	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1427_base_t01_e60.report.md	1311	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1427_base_t01_e60.summary.txt	2107	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1428_hot_t01_e60.base.txt	650	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1428_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1428_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1428_hot_t01_e60.report.md	1342	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1428_hot_t01_e60.summary.txt	2405	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1429_hot_t01_e60.base.txt	686	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1429_hot_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1429_hot_t01_e60.motion.txt	378	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1429_hot_t01_e60.report.md	1296	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1429_hot_t01_e60.summary.txt	2401	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1431_hot_t01_e60_bb105.base.txt	632	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1431_hot_t01_e60_bb105.latency.txt	819	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1431_hot_t01_e60_bb105.motion.txt	383	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1431_hot_t01_e60_bb105.report.md	1303	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1431_hot_t01_e60_bb105.summary.txt	2761	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1520_hot_t02_e60_replay_ep102.base.txt	764	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1520_hot_t02_e60_replay_ep102.latency.txt	885	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1520_hot_t02_e60_replay_ep102.motion.txt	386	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1520_hot_t02_e60_replay_ep102.report.md	1493	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1520_hot_t02_e60_replay_ep102.summary.txt	2435	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1521_hot_t02_e60.base.txt	847	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1521_hot_t02_e60.latency.txt	877	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1521_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1521_hot_t02_e60.report.md	1441	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1521_hot_t02_e60.summary.txt	2480	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1535_hot_t02_e60_replay_ep102.base.txt	776	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1535_hot_t02_e60_replay_ep102.latency.txt	890	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1535_hot_t02_e60_replay_ep102.motion.txt	386	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1535_hot_t02_e60_replay_ep102.report.md	1498	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1535_hot_t02_e60_replay_ep102.summary.txt	2435	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1537_hot_t02_e60_replay_ep102.base.txt	776	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1537_hot_t02_e60_replay_ep102.latency.txt	889	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1537_hot_t02_e60_replay_ep102.motion.txt	386	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1537_hot_t02_e60_replay_ep102.report.md	1454	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1537_hot_t02_e60_replay_ep102.summary.txt	2435	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_153903_sv_t02_rec_24267.summary.txt	1422	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1541_base_t02_e60.base.txt	776	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1541_base_t02_e60.latency.txt	642	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1541_base_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1541_base_t02_e60.report.md	1405	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1541_base_t02_e60.summary.txt	2122	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_154335_sv_t02_rec_25588.summary.txt	1221	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1556_hot_t02_e60.base.txt	775	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1556_hot_t02_e60.latency.txt	807	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1556_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1556_hot_t02_e60.report.md	1370	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1556_hot_t02_e60.summary.txt	2420	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1557_hot_t02_e60.base.txt	909	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1557_hot_t02_e60.latency.txt	809	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1557_hot_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1557_hot_t02_e60.report.md	1374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_1557_hot_t02_e60.summary.txt	2480	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-19_eval_najy/1019_t01_start_1015_vs_1019.png	208714	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1052_hot_t01_e60_replay_ep30.base.txt	485	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1052_hot_t01_e60_replay_ep30.latency.txt	265	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1052_hot_t01_e60_replay_ep30.motion.txt	310	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1052_hot_t01_e60_replay_ep30.report.md	1109	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1052_hot_t01_e60_replay_ep30.summary.txt	128	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1056_hot_t01_e60_nobase.base.txt	475	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1056_hot_t01_e60_nobase.latency.txt	250	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1056_hot_t01_e60_nobase.motion.txt	305	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1056_hot_t01_e60_nobase.report.md	1104	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1056_hot_t01_e60_nobase.summary.txt	46	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1058_hot_t01_e60_nobase.base.txt	475	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1058_hot_t01_e60_nobase.latency.txt	250	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1058_hot_t01_e60_nobase.motion.txt	305	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1058_hot_t01_e60_nobase.report.md	1104	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1058_hot_t01_e60_nobase.summary.txt	46	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1102_hot_t01_e60_replay_ep30.base.txt	485	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1102_hot_t01_e60_replay_ep30.latency.txt	265	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1102_hot_t01_e60_replay_ep30.motion.txt	310	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1102_hot_t01_e60_replay_ep30.report.md	1111	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1102_hot_t01_e60_replay_ep30.summary.txt	128	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1107_hot_t01_e60_replay_ep30.base.txt	674	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1107_hot_t01_e60_replay_ep30.latency.txt	824	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1107_hot_t01_e60_replay_ep30.motion.txt	390	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1107_hot_t01_e60_replay_ep30.report.md	1307	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1107_hot_t01_e60_replay_ep30.summary.txt	1099	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1108_hot_t01_e60_nobase.base.txt	475	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1108_hot_t01_e60_nobase.latency.txt	250	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1108_hot_t01_e60_nobase.motion.txt	305	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1108_hot_t01_e60_nobase.report.md	1147	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1108_hot_t01_e60_nobase.summary.txt	46	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1109_hot_t01_e60_nobase.base.txt	633	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1109_hot_t01_e60_nobase.latency.txt	821	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1109_hot_t01_e60_nobase.motion.txt	384	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1109_hot_t01_e60_nobase.report.md	1302	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1109_hot_t01_e60_nobase.summary.txt	1190	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1110_hot_t01_e60_nobase.base.txt	657	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1110_hot_t01_e60_nobase.latency.txt	577	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1110_hot_t01_e60_nobase.motion.txt	305	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1110_hot_t01_e60_nobase.report.md	1288	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1110_hot_t01_e60_nobase.summary.txt	1015	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t01_e60_nobase.base.txt	595	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t01_e60_nobase.latency.txt	342	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t01_e60_nobase.motion.txt	733	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t01_e60_nobase.report.md	1229	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t01_e60_nobase.summary.txt	247	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t02_e60.base.txt	631	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t02_e60.latency.txt	808	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t02_e60.report.md	1373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1111_hot_t02_e60.summary.txt	2420	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1118_hot_t01_e60_nobase.base.txt	645	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1118_hot_t01_e60_nobase.latency.txt	819	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1118_hot_t01_e60_nobase.motion.txt	385	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1118_hot_t01_e60_nobase.report.md	1301	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1118_hot_t01_e60_nobase.summary.txt	1190	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1122_hot_t01_e60_nobase.base.txt	619	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1122_hot_t01_e60_nobase.latency.txt	819	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1122_hot_t01_e60_nobase.motion.txt	384	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1122_hot_t01_e60_nobase.report.md	1422	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1122_hot_t01_e60_nobase.summary.txt	1015	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1129_hot_t01_e60_nobase.base.txt	607	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1129_hot_t01_e60_nobase.latency.txt	818	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1129_hot_t01_e60_nobase.motion.txt	384	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1129_hot_t01_e60_nobase.report.md	1298	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1129_hot_t01_e60_nobase.summary.txt	1190	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1141_hot_t01_e60_replay_ep30.base.txt	662	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1141_hot_t01_e60_replay_ep30.latency.txt	824	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1141_hot_t01_e60_replay_ep30.motion.txt	390	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1141_hot_t01_e60_replay_ep30.report.md	1350	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1141_hot_t01_e60_replay_ep30.summary.txt	1099	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1142_hot_t01_e60_replay_ep30.base.txt	650	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1142_hot_t01_e60_replay_ep30.latency.txt	824	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1142_hot_t01_e60_replay_ep30.motion.txt	390	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1142_hot_t01_e60_replay_ep30.report.md	1307	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1142_hot_t01_e60_replay_ep30.summary.txt	1099	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1145_base_t01_e60_bb84m.base.txt	777	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1145_base_t01_e60_bb84m.latency.txt	1047	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1145_base_t01_e60_bb84m.motion.txt	385	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1145_base_t01_e60_bb84m.report.md	1357	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1145_base_t01_e60_bb84m.summary.txt	3086	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1147_hot_t01_e60_bb84m.base.txt	740	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1147_hot_t01_e60_bb84m.latency.txt	886	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1147_hot_t01_e60_bb84m.motion.txt	384	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1147_hot_t01_e60_bb84m.report.md	1368	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1147_hot_t01_e60_bb84m.summary.txt	2844	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1158_base_t01_e60_bb84m.base.txt	777	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1158_base_t01_e60_bb84m.latency.txt	1046	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1158_base_t01_e60_bb84m.motion.txt	385	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1158_base_t01_e60_bb84m.report.md	1358	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1158_base_t01_e60_bb84m.summary.txt	3084	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1353_base_t01_e100_bb84m.base.txt	694	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1353_base_t01_e100_bb84m.latency.txt	888	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1353_base_t01_e100_bb84m.motion.txt	387	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1353_base_t01_e100_bb84m.report.md	1404	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1353_base_t01_e100_bb84m.summary.txt	3089	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1355_base_t01_e60_bb84m.base.txt	911	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1355_base_t01_e60_bb84m.latency.txt	887	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1355_base_t01_e60_bb84m.motion.txt	385	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1355_base_t01_e60_bb84m.report.md	1357	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1355_base_t01_e60_bb84m.summary.txt	3086	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1357_hot_t01_e100_nobase.base.txt	754	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1357_hot_t01_e100_nobase.latency.txt	821	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1357_hot_t01_e100_nobase.motion.txt	387	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1357_hot_t01_e100_nobase.report.md	1304	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1357_hot_t01_e100_nobase.summary.txt	2409	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1540_base_t01_e30.base.txt	651	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1540_base_t01_e30.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1540_base_t01_e30.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1540_base_t01_e30.report.md	1288	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1540_base_t01_e30.summary.txt	2409	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1541_base_t01_e30.base.txt	651	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1541_base_t01_e30.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1541_base_t01_e30.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1541_base_t01_e30.report.md	1288	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1541_base_t01_e30.summary.txt	2409	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1542_base_t01_e30.base.txt	639	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1542_base_t01_e30.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1542_base_t01_e30.motion.txt	379	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1542_base_t01_e30.report.md	1286	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1542_base_t01_e30.summary.txt	2409	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1543_base_t01_e60.base.txt	651	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1543_base_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1543_base_t01_e60.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1543_base_t01_e60.report.md	1287	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1543_base_t01_e60.summary.txt	2409	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1544_base_t01_e60.base.txt	651	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1544_base_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1544_base_t01_e60.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1544_base_t01_e60.report.md	1287	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1544_base_t01_e60.summary.txt	2409	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1545_base_t01_e60.base.txt	639	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1545_base_t01_e60.latency.txt	813	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1545_base_t01_e60.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1545_base_t01_e60.report.md	1287	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1545_base_t01_e60.summary.txt	2409	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1546_base_t01_e100.base.txt	652	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1546_base_t01_e100.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1546_base_t01_e100.motion.txt	382	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1546_base_t01_e100.report.md	1289	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1546_base_t01_e100.summary.txt	2410	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1547_base_t01_e100.base.txt	652	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1547_base_t01_e100.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1547_base_t01_e100.motion.txt	382	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1547_base_t01_e100.report.md	1288	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1547_base_t01_e100.summary.txt	2410	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1548_base_t01_e100.base.txt	652	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1548_base_t01_e100.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1548_base_t01_e100.motion.txt	382	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1548_base_t01_e100.report.md	1288	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1548_base_t01_e100.summary.txt	2410	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1550_hot_t02_e60_replay_ep102.base.txt	788	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1550_hot_t02_e60_replay_ep102.latency.txt	887	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1550_hot_t02_e60_replay_ep102.motion.txt	386	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1550_hot_t02_e60_replay_ep102.report.md	1495	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1550_hot_t02_e60_replay_ep102.summary.txt	2435	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1551_base_t01_e30.base.txt	663	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1551_base_t01_e30.latency.txt	814	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1551_base_t01_e30.motion.txt	380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1551_base_t01_e30.report.md	1328	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1551_base_t01_e30.summary.txt	2409	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1552_base_t02_e30.base.txt	680	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1552_base_t02_e30.latency.txt	643	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1552_base_t02_e30.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1552_base_t02_e30.report.md	1379	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1552_base_t02_e30.summary.txt	2428	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1553_base_t02_e30.base.txt	632	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1553_base_t02_e30.latency.txt	642	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1553_base_t02_e30.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1553_base_t02_e30.report.md	1381	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1553_base_t02_e30.summary.txt	2430	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1554_base_t02_e60.base.txt	608	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1554_base_t02_e60.latency.txt	641	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1554_base_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1554_base_t02_e60.report.md	1377	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1554_base_t02_e60.summary.txt	2428	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1555_base_t02_e60.base.txt	692	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1555_base_t02_e60.latency.txt	642	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1555_base_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1555_base_t02_e60.report.md	1380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1555_base_t02_e60.summary.txt	2430	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1556_base_t02_e60.base.txt	620	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1556_base_t02_e60.latency.txt	641	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1556_base_t02_e60.motion.txt	373	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1556_base_t02_e60.report.md	1379	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1556_base_t02_e60.summary.txt	2430	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1557_base_t02_e60.base.txt	656	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1557_base_t02_e60.latency.txt	641	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1557_base_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1557_base_t02_e60.report.md	1380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1557_base_t02_e60.summary.txt	2430	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1558_base_t02_e60.base.txt	668	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1558_base_t02_e60.latency.txt	642	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1558_base_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1558_base_t02_e60.report.md	1380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1558_base_t02_e60.summary.txt	2430	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1559_base_t02_e60.base.txt	668	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1559_base_t02_e60.latency.txt	642	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1559_base_t02_e60.motion.txt	374	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1559_base_t02_e60.report.md	1380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1559_base_t02_e60.summary.txt	2430	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1600_base_t02_e100.base.txt	705	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1600_base_t02_e100.latency.txt	643	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1600_base_t02_e100.motion.txt	376	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1600_base_t02_e100.report.md	1380	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1600_base_t02_e100.summary.txt	2429	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1601_base_t02_e100.base.txt	595	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1601_base_t02_e100.latency.txt	402	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1601_base_t02_e100.motion.txt	295	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1601_base_t02_e100.report.md	1368	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_1601_base_t02_e100.summary.txt	2069	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_t01_ep30_vs_replay1142.png	1026555	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_t01_firstchunk_demo.png	681799	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-10-20_eval_najy/1020_t01_firstchunk_real.png	331792	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-12-23_review/sent_command_check.py	2738	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-12-23_review/sent_command_check.txt	7988	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-12-23_review/tick_timing.py	1458	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-12-23_review/tick_timing.txt	4823	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-12-30_develop/count_turn_direction.py	1091	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-12-30_develop/count_turn_direction.txt	939	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-12-30_develop/count_turn_starts.py	678	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/run_logs/2026-12-30_develop/count_turn_starts.txt	91	회차 · 평가 기록 — 결과 글의 근거이고 로봇 회차는 다시 못 만든다
+남김	docs/smolvla_inference_experiments.md	21293	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	docs/smolvla_run_index.md	14745	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	implementation_code.sh	19771	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/README.md	37	들머리 글
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/act_stage_heads.py	10214	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/base_budget.py	11832	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/base_pose_control.py	8686	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/base_serial_rearm.py	11657	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/base_vel_log.py	5431	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/bi_widowxai_follower.py	7167	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/chunk_execution_patch.py	73065	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/config_bi_widowxai_follower.py	2514	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/config_mobileai.py	1309	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/config_widowxai_follower.py	3921	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/eef_kin.py	8324	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/fast_obs_patch.py	9431	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/intervention_patch.py	37582	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/loop_rate_log.py	17734	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/mobileai.py	26926	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/parking.py	8171	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/pose_guide.py	9003	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/rel_eef_patch.py	18758	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/replay_policy.py	8564	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/smolvla_action_query.py	8114	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/task_onehot_patch.py	23795	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/src/lerobot_robot_trossen/widowxai_follower.py	18730	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/fake_policies.py	6564	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/record_loop_probe.py	3417	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_base_budget.py	9077	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_base_lead_tail.py	3595	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_base_pose_control.py	8757	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_base_serial_rearm.py	10912	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_chunk_execution.py	15608	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_chunk_smooth.py	5682	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_follower_command_record.py	5418	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_intervention.py	26373	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_parallel_arm_moves.py	12843	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_patch_install.py	7351	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_replay_policy.py	8590	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_seam_smoothing.py	17411	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_switch_wiring.py	12165	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_task_onehot_base_vel.py	3416	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_robot_trossen/tests/test_task_onehot_zero_pad.py	3191	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_teleoperator_trossen/README.md	44	들머리 글
+남김	packages/lerobot_teleoperator_trossen/src/lerobot_teleoperator_trossen/bi_widowxai_leader.py	6023	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_teleoperator_trossen/src/lerobot_teleoperator_trossen/config_bi_widowxai_leader.py	289	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_teleoperator_trossen/src/lerobot_teleoperator_trossen/config_mobileai_leader.py	349	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_teleoperator_trossen/src/lerobot_teleoperator_trossen/config_widowxai_leader.py	927	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_teleoperator_trossen/src/lerobot_teleoperator_trossen/mobileai_leader.py	1035	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_teleoperator_trossen/src/lerobot_teleoperator_trossen/widowxai_leader.py	8378	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/lerobot_teleoperator_trossen/tests/test_leader_parallel_moves.py	6524	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/__main__.py	182	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/aggregate.py	124412	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/base_assets.py	24823	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/base_loop.py	25042	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/cli.py	18841	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/completion.py	24508	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/context.py	4827	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/events.py	11279	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/executors.py	23701	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/leader_reset.py	12473	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/mock_policy.py	8338	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/mock_robot.py	34545	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/mock_scene.py	7695	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/mock_teleop.py	4301	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/policies.py	15997	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/record_adapter.py	17577	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/reposition.py	28413	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/reposition_record.py	6851	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/results.py	7269	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/runner.py	45016	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/start_pose.py	28668	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/src/stage_runner/transitions.py	14379	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_aggregate.py	84058	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_base_assets.py	23479	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_base_loop.py	14553	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_base_smoke.py	12749	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_base_stage_start_pose.py	1988	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_base_stages.py	22868	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_completion.py	23396	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_discard_episode.py	1676	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_leader_reset.py	32954	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_mock_base.py	14082	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_policy_base_torque.py	9133	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_smoke_runner.py	50141	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_start_pose.py	23070	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	packages/stage_runner/tests/test_start_pose_runtime.py	51140	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/_chain_preflight.py	11207	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_base_stats.py	5490	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_chain.sh	19106	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_chain_report.py	23840	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_latency_stats.py	9160	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_motion_stats.py	3483	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_najy.sh	21450	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_najy_post.sh	6385	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_najy_report.py	11005	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/eval_smolvla.sh	12262	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/measure_base.py	14946	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/_aq_guard.py	897	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/act_chunks.py	3726	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/analyze_motion.py	2651	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/analyze_openloop.py	3369	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/closedloop_eval.py	14218	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/fetch_episodes.py	1485	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/optimal_gain.py	1007	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/predict_chunks.py	9731	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/rtc_eval.py	8336	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_closedloop.sh	1354	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_closedloop36.sh	1267	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_closedloop_drift.sh	1042	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_closedloop_offset.sh	819	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_gist.sh	940	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_phase1.sh	1861	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_phase2.sh	2049	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_phase3.sh	1093	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/run_phase4.sh	1106	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/simulate.py	8960	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/offline_eval/summarize.py	2334	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/record_ensemble.py	56995	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	scripts/slice_feature_dims.py	14384	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/.github/CONTRIBUTING.md	1155	조직 레포에서 온 기여 틀 — 지우면 그쪽에 넘길 때 차이에 섞인다
+남김	sim/.github/ISSUE_TEMPLATE/bug_report.md	1164	조직 레포에서 온 기여 틀 — 지우면 그쪽에 넘길 때 차이에 섞인다
+남김	sim/.github/ISSUE_TEMPLATE/task.md	320	조직 레포에서 온 기여 틀 — 지우면 그쪽에 넘길 때 차이에 섞인다
+남김	sim/.github/pull_request_template.md	303	조직 레포에서 온 기여 틀 — 지우면 그쪽에 넘길 때 차이에 섞인다
+남김	sim/CLAUDE.md	6164	들머리 글
+남김	sim/Check_data.ipynb	572668	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/README.md	34012	들머리 글
+남김	sim/assets/archive/lab_kim/208room.usd	18718	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/Labenv.usd	22568	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/CMakeLists.txt	290	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/config/joint_names_208room_urdf.yaml	32	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/launch/display.launch	497	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/launch/gazebo.launch	564	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/meshes/base_link.STL	4684	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/meshes/base_link.usd	10160	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/package.xml	651	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room.usd	4797	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_urdf.csv	1263	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_urdf.urdf	1376	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_urdf/208room_urdf.usd	1411	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_urdf/configuration/208room_urdf_base.usd	11055	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_urdf/configuration/208room_urdf_physics.usd	2294	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_urdf/configuration/208room_urdf_robot.usd	1116	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_urdf/configuration/208room_urdf_sensor.usd	653	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_usd/208room_urdf/208room_urdf.usd	4325	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_usd/208room_urdf/configuration/208room_urdf_base.usd	11055	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_usd/208room_urdf/configuration/208room_urdf_physics.usd	2294	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_usd/208room_urdf/configuration/208room_urdf_robot.usd	1116	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/208room_urdf/urdf/208room_usd/208room_urdf/configuration/208room_urdf_sensor.usd	653	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/CMakeLists.txt	282	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/config/joint_names_desk.yaml	32	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/launch/display.launch	473	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/launch/gazebo.launch	540	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/meshes/base_link.STL	3884	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/meshes/base_link.usd	9008	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/package.xml	627	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/urdf/desk.csv	1253	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/URDFfile/desk/urdf/desk.urdf	1371	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/desk.usd	8608	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/labenv.urdf	1274	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/meshes/_08room_base_link_node__mesh_.mtl	97	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/meshes/_08room_base_link_node__mesh_.obj	18048	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/meshes/desk_base_link_node__mesh_.mtl	97	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/meshes/desk_base_link_node__mesh_.obj	13105	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/lab_kim/test_material.usd	8096	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/mobile_ai.xml	26010	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/archive/mobile_aloha.xml	15912	손으로 만든 실험실 모형 — 부르는 곳은 없지만 다시 못 만들고 0.3 MB 다
+남김	sim/assets/materials/maple_tabletop.png	178451	시뮬레이션이 읽는 자산
+남김	sim/assets/materials/small_meta_table_diffuse.png	339701	시뮬레이션이 읽는 자산
+남김	sim/assets/materials/trossen_BaseColor.png	262281	시뮬레이션이 읽는 자산
+남김	sim/assets/materials/trossen_black.png	1994	시뮬레이션이 읽는 자산
+남김	sim/docs/act_training_eval_troubleshooting.md	8954	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/action_observation_dim.md	10102	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/camera-rendering-troubleshooting.md	9013	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/corpus_distribution_audit.md	6001	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/dataset_recording_troubleshooting.md	3573	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/foundation_dataset_manifest.md	8976	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/isaac_sim_integration.md	9831	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/lerobot_huggingface_guide.md	5972	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/loop_board.md	77114	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/policy_pipeline_workflow.md	11766	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/project_status.md	14389	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/real_robot_eval.md	13300	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/repo_integration_plan.md	18775	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/results_2ho/judgeM_J1.md	952	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J2.md	1293	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J3.md	694	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J6_task06.md	661	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J6_task10.md	679	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J7_task01.md	1354	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J7_task03.md	1197	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J7_task06.md	1227	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J7_task10.md	1211	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J7c_task01.md	765	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J7c_task03.md	781	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J7c_task06.md	783	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J7c_task10.md	765	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task01.md	757	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task02.md	381	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task03.md	755	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task04.md	381	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task05.md	381	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task06.md	757	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task07.md	380	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task08.md	381	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task09.md	381	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task10.md	757	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8_task11.md	381	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task01.md	1127	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task02.md	666	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task03.md	1103	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task04.md	666	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task05.md	665	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task06.md	1127	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task07.md	665	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task08.md	666	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task09.md	666	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task10.md	1127	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_J8n_task11.md	665	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task01.md	986	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task02.md	1011	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task03.md	987	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task04.md	1011	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task05.md	1010	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task06.md	987	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task07.md	1010	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task08.md	1011	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task09.md	1011	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task10.md	987	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV11_task11.md	1009	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV_task01.md	1223	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV_task03.md	1211	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV_task06.md	1213	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSV_task10.md	1213	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSVnoaug_task01.md	1246	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSVnoaug_task03.md	1234	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSVnoaug_task06.md	1248	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judgeM_JSVnoaug_task10.md	1236	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/results_2ho/judge_T9_T8e5.md	1608	학습 판정표 — 볼트 근거 글이 이름으로 부른다
+남김	sim/docs/sim_teleop_strategy.md	12876	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/teleop_performance_tuning.md	8065	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/training_evaluation_workflow.md	8545	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/trossen_16d_public_datasets.md	10112	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/docs/vendor_repo_refactoring_notes.md	7594	결정 · 결과를 적은 글 — 자리만 옮긴다(②~④)
+남김	sim/packages/gym_trossen_ai/src/gym_trossen_ai/env.py	16215	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/gym_trossen_ai/src/gym_trossen_ai/tasks/sim_mobile.py	10555	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/gym_trossen_ai/src/gym_trossen_ai/tasks/sim_stationary.py	8861	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/gym_trossen_ai/src/gym_trossen_ai/utils.py	1199	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/core/base_kinematics.py	3056	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/core/constants.py	14798	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/core/ik.py	5829	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/core/orientation.py	3974	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/core/sampling.py	730	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/data/recorder.py	7443	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/data/recorder_v1.py	6934	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_mobile.py	12294	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/sim/isaac_stationary.py	8164	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/sim/mujoco_mobile.py	6358	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/sim/mujoco_stationary.py	5843	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/teleop/teleop_mobile.py	9323	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/packages/trossen_ai_sim/src/trossen_ai_sim/teleop/teleop_stationary.py	8286	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/act_stage_heads.py	10214	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/check_state_mask.py	5274	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/chunk_smooth_check.py	7883	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/closedloop_act.py	13590	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/data_audit.py	55368	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/data_quality_audit.py	29194	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/dgx/README.md	2398	들머리 글
+남김	sim/scripts/dgx/fork_watch.sh	1398	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/dgx/make_far_start_ho.py	2782	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/eef_kin.py	8324	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/end_stationary_check.py	4255	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/eval_baseline.py	7083	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/eval_offline.py	24407	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/eval_rollout.py	27796	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/eval_rollout_ens.py	10273	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/export_chain_params.py	13331	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/fetch_datasets.py	4216	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/gripper_copy_check.py	6132	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/gripper_open_check.py	15031	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/halt_exp.sh	1006	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/hub_upload_ckpt.py	5131	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/judge_all11.py	3817	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/judge_mae.py	3772	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/launch_act.sh	3105	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/launch_ddp.sh	5323	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/make_holdout.py	2985	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/make_manifest.py	11996	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/probe_base_input.py	5110	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/progress_check.py	10088	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/pull_dataset.py	774	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/push_dataset.py	818	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/record_ensemble.py	9892	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/reinfer_consistency.py	10520	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/smolvla_action_query.py	8114	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/stage_cond_diag.py	22162	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/stage_start_check.py	10871	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/stage_timing.py	2551	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/start_chunk_check.py	9100	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/sv_to_deploy_dtype.py	8365	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/t03_turn_check.py	7484	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/t11_start_check.py	7770	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/task02_hesitation_check.py	8551	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/teleop_isaac.py	7695	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/teleop_mujoco.py	9188	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/train_multi.py	179002	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/train_weighted.py	5015	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/scripts/upload_gist_to_hub.py	7520	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/tests/test_gym_mobile.py	1557	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/tests/test_gym_stationary.py	0	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/tests/test_ik.py	0	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/tests/test_publisher.py	925	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/tests/test_pygame.py	2745	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/tests/test_subscriber.py	798	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+남김	sim/tests/test_teleop.py	2741	코드와 거기 딸린 글 — 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않고 남긴다
+지움	base_arrival/docs/figures/final/exp_v1_paired.png	228557	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/exp_v3_dumbbell.png	123148	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/method_v1_system.png	118954	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/method_v2_scene.png	367731	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/method_v3_timeline.png	135445	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/nocap/exp_v1_paired.png	163280	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/nocap/exp_v3_dumbbell.png	57421	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/nocap/method_v1_system.png	49313	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/nocap/method_v2_scene.png	268206	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	base_arrival/docs/figures/final/nocap/method_v3_timeline.png	71631	고르지 않은 논문 그림 후보 — base_arrival/scripts/fig_final.py 가 레포 안 데이터로 다시 그린다(01-02 확인)
+지움	sim/MUJOCO_LOG.TXT	957	시뮬레이터가 도는 동안 저절로 쓰는 경고 기록
+지움	sim/assets/archive/lab_kim/URDFfile/208room_urdf/export.log	22332	설계 도구의 내보내기 기록 — 모델이 읽지 않는다
+지움	sim/assets/archive/lab_kim/URDFfile/desk/export.log	27065	설계 도구의 내보내기 기록 — 모델이 읽지 않는다
+지움	sim/docs/images/training_screenshot.png	254036	2월 학습 터미널 화면 — 부르는 글이 없다
