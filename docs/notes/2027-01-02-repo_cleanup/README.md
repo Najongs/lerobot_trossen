@@ -68,5 +68,5 @@
 |---|---|---|---|
 | ㉠ 학습 모델 넷 — `outputs/` 의 `pickup_tubes_kiro` · `pickup_tubes_kiro_aug` · `task01_move_to_tube_rack_kiro` · `tube_disposal_smolvla_kiro2` | 3.1G | 허브의 같은 이름 `…_60k` 모델과 해시가 같음 | 서버 것을 지움 |
 | ㉡ 학습 모델 넷 — `pickup_tubes_smolvla_kiro` · `takeout_and_put_beaker_smolvla_kiro` · `tube_disposal_smolvla_kiro` · `takeout_x_task8_act_5050` | 4.5G | 허브에 사본 없음, 볼트가 이름으로 부름 | 허브에 비공개로 올려 견준 뒤 지움 |
-| ㉢ 9월 낱개 기록 40개와 시험 폴더 `hf_experts` · `hf_experts_041` · `_orphan_videos` · `_stale_backup` · `robotpc-handoff` · `lerobot_probe` · `stage_classifier` | 3.1G | 이 프로젝트 것으로 보이나 [추정], 옛 스크립트 일부가 부름 | 이 프로젝트 것이 맞다고 하시면 지움 |
+| ㉢ 9월 낱개 기록 40개와 시험 폴더 `hf_experts` · `hf_experts_041` · `_orphan_videos` · `_stale_backup` · `robotpc-handoff` · `lerobot_probe` · `stage_classifier` | 3.7G | 이 프로젝트 것으로 보이나 [추정], 옛 스크립트 일부가 부름 | 이 프로젝트 것이 맞다고 하시면 지움 |
 | ㉣ `data_gist`(17G) · `/raid/kiro-ai/eval/` | — | 허브에 없고 학습 목록과 기준선 모델이 씀 | 남김 |
