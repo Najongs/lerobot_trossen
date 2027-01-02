@@ -10,7 +10,7 @@
 #   .latency.txt  eval_latency_stats — 베이스·팔 지연, 추론 스파이크
 #   .base.txt     eval_base_stats    — 에피소드별 베이스 회전·전진 (명령/실측) vs 학습 적분
 #   .report.md    위 넷 + 로그 + results.csv 를 한 장으로 (eval_najy_report.py)
-# 같은 다섯 파일을 docs/run_logs/<YYYY-MM-DD>_eval_najy/ 에도 복사한다 (다른 서버가 git 으로 본다). RUN_LOGS=0 이면 안 한다.
+# 같은 다섯 파일을 exp/<번호>_eval_najy_<연월일>/logs/ 에도 복사한다 (다른 서버가 git 으로 본다). RUN_LOGS=0 이면 안 한다.
 # 성공/실패는 사람이 ~/eval_logs/eval_najy_results.csv 에 적는다 — 이 스크립트는 판정하지 않는다.
 set -uo pipefail
 cd "$(dirname "$0")/.."
@@ -82,7 +82,13 @@ echo; cat "$LOGDIR/$RUN.report.md" 2>/dev/null
 
 # 4) 레포로 복사 (git 으로 다른 서버에 간다 — 커밋은 사람이/Claude 가)
 if [[ "${RUN_LOGS:-1}" != 0 ]]; then
-  DEST="docs/run_logs/${YEAR}-${MM}-${DD}_eval_najy"
+  # 그날 실험 폴더가 있으면 거기에, 없으면 다음 번호로 만든다 (EXPERIMENTS.md 에 한 줄 더하는 것은 손으로)
+  DEST=$(ls -d exp/[0-9][0-9]_eval_najy_"$YEAR$MM$DD" 2>/dev/null | head -1)
+  if [[ -z "$DEST" ]]; then
+    LAST=$(ls -d exp/[0-9][0-9]_* 2>/dev/null | sed -E 's#^exp/([0-9]{2})_.*#\1#' | sort -n | tail -1)
+    DEST=$(printf 'exp/%02d_eval_najy_%s' $((10#${LAST:-0} + 1)) "$YEAR$MM$DD")
+  fi
+  DEST="$DEST/logs"
   mkdir -p "$DEST"
   for f in summary.txt motion.txt latency.txt base.txt report.md; do
     [[ -f "$LOGDIR/$RUN.$f" ]] && cp "$LOGDIR/$RUN.$f" "$DEST/"

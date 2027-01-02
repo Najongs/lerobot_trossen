@@ -1,7 +1,7 @@
 """정책 구간 도착 판정 — lerobot-record 안에서 정책이 베이스를 모는 동안 「도착」을 정해 에피소드를 끝낸다.
 
 개방루프 정책(ACT)은 도착 개념이 없다: PC1 10/20 #76 9 회는 스스로 멈춘 회차 0, 도착 뒤에도 새 청크가
-+9~29° 를 더 돌았다(lerobot_trossen docs/eval_najy_results_1020.md §4). 그래서 보정 층의 첫 단계가 「언제 정책을 끊나」다.
++9~29° 를 더 돌았다(lerobot_trossen exp/18_eval_najy_20261020/RESULT.md §4). 그래서 보정 층의 첫 단계가 「언제 정책을 끊나」다.
 
 ARRIVE_GATE (빈 값 = 끔, 설치 안 함)
   time  정책 구간 ARRIVE_TIME_S 초에 끝 — 정책 단독 기준선. 끝나는 시점만 회차마다 같게 한다

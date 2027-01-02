@@ -1,9 +1,9 @@
 #!/usr/bin/env python
 """시연 에피소드마다 베이스 끝점(순회전·전진)을 명령 적분으로 — odom 도착 판정의 「언저리」(평균 ± 폭)를 정한다.
 
-시연 녹화는 표기 fps(30)가 아니라 실제 ≈21 Hz 로 돌았다(lerobot_trossen docs/eval_najy_results_1006.md) → --hz 21.
+시연 녹화는 표기 fps(30)가 아니라 실제 ≈21 Hz 로 돌았다(lerobot_trossen exp/09_eval_najy_20261006/RESULT.md) → --hz 21.
 명령 적분이라 실측과 다르다: 같은 명령을 재생하면 실측/명령 = 회전 0.96 · 전진 0.99 (PC1 재생 1142: +79.5/+82.6° · 1.626/1.645 m,
-lerobot_trossen docs/eval_najy_results_1020.md) → --ratio-theta·--ratio-x 로 실측 환산(*_meas)을 같이 낸다. 도착 판정은 *_meas 를 쓴다.
+lerobot_trossen exp/18_eval_najy_20261020/RESULT.md) → --ratio-theta·--ratio-x 로 실측 환산(*_meas)을 같이 낸다. 도착 판정은 *_meas 를 쓴다.
 
   ./run.sh scripts/demo_endpoints.py kiroaiseoul/task01_move_to_tube_rack
 """

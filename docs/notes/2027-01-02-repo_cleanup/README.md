@@ -44,3 +44,18 @@
 ## ③ · ④ 옮김 표
 
 옛 자리 → 새 자리는 [`moves.tsv`](moves.tsv) 한 장에 있습니다(118줄 · 파일 1,015개, 글마다 레포와 볼트가 적은 줄 수 포함). 옮기기 직전 커밋의 꼬리표는 `before-repo-tidy-moves` 입니다.
+
+- ③ 계속 고쳐 쓰는 글 8개만 `docs/` 바로 아래에 남았고, 그날 쓴 기록은 `docs/notes/` 로 갔습니다. 차례는 [`docs/README.md`](../../README.md) 입니다.
+- ④ 실기 11회분과 학습 · 비교 실험이 `exp/01` ~ `exp/19` 로 갔고 목록은 [`EXPERIMENTS.md`](../../../EXPERIMENTS.md) 입니다. 옛 실험에는 사전 등록 글이 따로 없어, 폴더마다 무엇이 그 몫을 했는지만 적었습니다.
+- 학습 실험의 기록 원문 `sim/docs/mobile_base_investigation.md` 는 쪼개지 않았습니다. 볼트와 다른 글이 절 번호로 부르고, 한 글 안에서 앞 판정을 뒤 절이 고치기 때문입니다.
+- 도착 판정의 회차 원본 `base_arrival/data/eval_logs_1029_pc1/` 은 그 폴더의 스크립트가 읽는 자료라 제자리에 두었습니다.
+
+일부러 옛 이름을 남긴 곳:
+- 기록 파일(로그 · 표 · `json`) 안의 경로 — 그때 찍힌 그대로가 증거입니다.
+- 학습 런처 `sim/scripts/launch_*.sh` 의 주석 — 허용 규칙이 걸린 파일이라 건드리지 않았습니다.
+- `sim/.github/CONTRIBUTING.md` 의 링크 하나(`../01_git-github/pr-code-review.md`) — 조직 틀에 처음부터 없던 글입니다.
+
+확인한 것:
+- 마크다운 링크 가운데 깨진 것은 위의 조직 틀 하나뿐입니다.
+- 그림 스크립트 셋을 사본에서 돌렸습니다 — `fig_final.py` · `fig_overlay.py` 는 끝까지, `fig_paper.py` 는 그림 7 의 글씨 점검에서 멈춥니다. 옮기기 전 판도 같은 자리에서 멈춥니다.
+- `scripts/eval_najy_post.sh` 는 이제 회차 요약을 `exp/<번호>_eval_najy_<연월일>/logs/` 에 둡니다. 폴더를 고르는 부분만 따로 돌려 봤고, 로봇 PC 에서 통째로 돌려 보지는 않았습니다.

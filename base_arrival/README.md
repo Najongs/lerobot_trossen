@@ -44,7 +44,7 @@ export TROSSEN_PC=pc1            # 또는 pc2 — 카메라 시리얼·depth 배
   줄자로 재서 `scripts/base_drive.py` 의 `DEPTH_SCALE` 에 넣는다) · 0번 베이스 상태 확인.
 - 카메라 내부 파라미터는 실행 중 RealSense 에서 읽는다. 예외: `base_turn.py` 의 진단용 마커 기록(`marker_az`)은 PC2 color 값 고정 — 보정에는 안 쓴다.
 
-## 논문 실험 (10/29 PC1 에서 돌린 것 — `docs/results_1029_pc1.md`)
+## 논문 실험 (10/29 PC1 에서 돌린 것 — `exp/19_base_arrival/RESULT.md`)
 
 출발 테이프에 세우고 한 명령. 정책이 랙 쪽으로 가다 odom 판정이 나면 그 틱부터 베이스만 보정기로 넘어가고(팔은 정책 그대로),
 랙 아래 모서리가 기준 사진처럼 수평이 될 때까지 회전만 닫은 뒤 에피소드가 끝난다. 앞뒤·옆은 재서 기록만.
@@ -60,10 +60,10 @@ ARRIVE_GATE=odom ARRIVE_STATS=configs/t01_demo_endpoints.json ARRIVE_CORRECT=yaw
 
 ## 논문 · 포스터 산출물 (2026-12-12)
 
-- 고른 그림: 메소드 `docs/figures/final/method_v4_combined.png` · 실험 `docs/figures/final/exp_v2_frames.png`. 논문에 붙일 캡션 없는 판은 `docs/figures/final/nocap/` 의 같은 이름.
+- 고른 그림: 메소드 `exp/19_base_arrival/figs/final/method_v4_combined.png` · 실험 `exp/19_base_arrival/figs/final/exp_v2_frames.png`. 논문에 붙일 캡션 없는 판은 `exp/19_base_arrival/figs/final/nocap/` 의 같은 이름.
   다시 그리기: `uv run --with matplotlib --with numpy --with pillow --with opencv-python-headless python3 scripts/fig_final.py` (그 밖 후보 5장도 같이 나온다).
 - 집계는 **20회** — 실기 21회 중 5회 상한에서 −1.13° 로 끝난 1721 을 뺀다(소유자 결정). 정책 끝 평균 5.88° → 보정 끝 0.52°, 1° 안 20/20, 회전 중앙 3회.
-  `docs/results_1029_pc1.md` 와 회차 표는 21회 그대로다. `docs/figures/fig1`~`fig8` 은 21회로 그린 앞선 초안.
+  `exp/19_base_arrival/RESULT.md` 와 회차 표는 21회 그대로다. `exp/19_base_arrival/figs/fig1`~`fig8` 은 21회로 그린 앞선 초안.
 - 글: 초록 `docs/abstract_ko.md` · `docs/abstract_en.md`, 포스터 방법·실험 문단 `docs/poster_ko.md`.
 
 ## 실험 순서 (개발·검산용, 회차마다 짝 측정)

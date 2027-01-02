@@ -3,7 +3,7 @@
 실기 eval 에 들어가기 전 오프라인(학습 서버)에서 무엇이 정해졌고 무엇이 실기로 넘어왔는지.
 정본: `Najongs/trossen-ai-simulation` 의 `docs/mobile_base_investigation.md` §82~86 (이하 §번호), `docs/real_robot_eval.md`.
 수치는 전부 그 문서의 **오프라인 실측**이다 (1호기 = DGX, 2호기 = 별도 서버. 실기 수치가 아니다).
-SmolVLA 오프라인 결과는 [`offline_eval_2026-09-22.md`](offline_eval_2026-09-22.md).
+SmolVLA 오프라인 결과는 [`exp/02_smolvla_offline/RESULT.md`](../exp/02_smolvla_offline/RESULT.md).
 
 ## 지표
 
@@ -59,7 +59,7 @@ SmolVLA 오프라인 결과는 [`offline_eval_2026-09-22.md`](offline_eval_2026-
 
 서로 다른 체크포인트의 관찰을 하나로 합치지 마라:
 (a) SmolVLA lab 085000 은 state[14:16] 을 읽지 않는다(§3) · (b) ACT 는 홀드아웃에서 베이스 칸을 베낀다(§41~42) ·
-(c) SmolVLA kirogist 는 첫 베이스 명령이 현재 속도를 복사한다([`offline_eval_2026-09-22.md`](offline_eval_2026-09-22.md) §6).
+(c) SmolVLA kirogist 는 첫 베이스 명령이 현재 속도를 복사한다([`exp/02_smolvla_offline/RESULT.md`](../exp/02_smolvla_offline/RESULT.md) §6).
 
 ## 5. 실기 결과를 돌려보낼 때 같이 볼 것
 

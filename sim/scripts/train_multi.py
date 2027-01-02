@@ -202,7 +202,7 @@ Two per-dataset knobs live in the manifest:
 
 ``action_space`` / ``state_free``
     실기 병목: 모델이 카메라로 물체 자리 어긋남을 보정하지 않고 시연 관절 자세로 그대로 간다
-    (lerobot_trossen ``docs/najy_attempts_insights_1014.md`` 인사이트 1). 팔 state 드롭아웃(J42~J44)은
+    (lerobot_trossen ``docs/notes/2026-10-14-najy_attempts_insights.md`` 인사이트 1). 팔 state 드롭아웃(J42~J44)은
     행동이 절대 관절 그대로라 이득이 없었다. arXiv 2509.18644 (State-free Policy): state 를 빼면서
     **상대 EEF** 행동을 써야 공간 일반화가 생긴다. 두 키 모두 **항목 전부 같은 값**이어야 한다
     (빠진 항목은 ``"joint"``/``false`` 로 센다 -- ``env_stage_token`` 과 같은 규칙).

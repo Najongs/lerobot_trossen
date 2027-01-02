@@ -1,7 +1,7 @@
 # NAJY 다단계 ACT — 전체 현황 한 장 (2026-10-09 저녁 갱신)
 
-> **10/14 갱신 — 최신 요약은 [`najy_attempts_insights_1014.md`](najy_attempts_insights_1014.md)(시도·성과·인사이트·정정 표)와 [`model_selection_1014.md`](model_selection_1014.md)(선정안)이 먼저다.** 아래 본문은 10/09 기준이라 일부 결정(SmolVLA 재개·외부 데이터·J10 1순위)이 그 뒤에 바뀌었다.
-> 새 세션은 [`HANDOFF_najy_1009.md`](HANDOFF_najy_1009.md) 부터 — 목표·확정 교훈 8·돌아가는 런·후보 체크포인트·두 서버 루프·열린 결정·다음 순서가 한 장에 있다. 이 문서는 그 뒤의 전체 맥락.
+> **10/14 갱신 — 최신 요약은 [`docs/notes/2026-10-14-najy_attempts_insights.md`](notes/2026-10-14-najy_attempts_insights.md)(시도·성과·인사이트·정정 표)와 [`docs/notes/2026-10-14-model_selection.md`](notes/2026-10-14-model_selection.md)(선정안)이 먼저다.** 아래 본문은 10/09 기준이라 일부 결정(SmolVLA 재개·외부 데이터·J10 1순위)이 그 뒤에 바뀌었다.
+> 새 세션은 [`docs/notes/2026-10-09-handoff_najy.md`](notes/2026-10-09-handoff_najy.md) 부터 — 목표·확정 교훈 8·돌아가는 런·후보 체크포인트·두 서버 루프·열린 결정·다음 순서가 한 장에 있다. 이 문서는 그 뒤의 전체 맥락.
 
 학습(`trossen-ai-simulation`, private)과 실기 Eval(이 레포)로 나뉘어 있던 내용을 **이 레포에서 한 번에 볼 수 있게** 모은 것이다.
 세부 수치·절차는 각 정본 문서에 있고, 이 문서는 「무엇이 정해졌고 · 지금 어디이고 · 무엇이 어디 있나」 만 적는다.
@@ -53,11 +53,11 @@
 
 | 날짜 | 확인된 것 | 기록 |
 |---|---|---|
-| 10/02 | 제어 루프 20.9~21.1 Hz 정상 · 원핫 패치 정상 · **M1 이 task04(붓기) 1/1 성공** · **exec 30 확정**(exec 5 는 팔이 거의 정지, 0/2) · task05 는 M1·M2 정지, 단계별 전문가 1/3 | [`eval_najy_results_1002.md`](eval_najy_results_1002.md) |
-| 10/08 | **새 모델(4라운드 60K) 단계별 실기 t01~t05 전부 실패** — 원핫·ENV 는 분포 안에서 성립(t01·t05 교체 시험)하나 실기 시작 장면에서 진행도 p≈1 → pad_hold 머물기(t04·t05)·시작 구간 못 냄(t03)·시작 위치 한 점(t01)·거리 민감도+그리퍼(t02). 러너 거짓 자동 완료 2건(조작 단계) → DGX. 실행 계층 11회차 정상 | [`eval_najy_results_1008.md`](eval_najy_results_1008.md) 「10/08 정오 요약」 |
-| 10/07 저녁 | 러너 bring-up **①~④ 전부 통과**(텔레옵 구간 추가·③ 튜브/비커·④ task04) · ⑤ 는 전환 기계만 확인 — **M1 이 task01·02·03 을 실기에서 못 함**(출발 안 함·그리퍼 안 염) · 러너 결함 1건(이동 단계 거짓 완료 → DGX) | [`eval_najy_results_1007.md`](eval_najy_results_1007.md) 「10/07 저녁 요약」 |
-| 10/07 | **체인 러너 bring-up ①·② 통과**(M1, 빈손 리셋 10경계 전부 도달·클램프 0·베이스 정지 확인) · 리셋 구간 루프 12.5 Hz 는 DGX 가 원인(리셋 번들의 CPU 영상 변환)을 고쳐 머지(`a22b560`) → **②' 재확인 통과(21.0 Hz · state_only · calls=frames)** · **④' 시그널 래치 실증 통과**(HUP → stop_base primary → disconnect) | [`eval_najy_results_1007.md`](eval_najy_results_1007.md) |
-| 10/06 | 지연 기준선(팔 2틱=학습 2틱, 베이스 회전 t63 325 ms) · task05 단계별 전문가 1/1 성공 · **M1 에 원핫 5/11 을 줬더니 task04 동작을 했다** · 팔 한 틱 이동 상한 0.1 rad · task01(이동) M1 두 회차는 **시작 위치가 시연(비커 선반 앞)과 달라** 판정 보류, 「M3 가 반대로 돎」 은 task03 장면에서 돈 회차였다(정정) · **task03: M1 3ep 중 ep0 만 성공(실측 −85°), 나머지는 베이스 명령 0** — 정지는 모델 예측 자체이고 출발 여부는 cam_high 가 정한다 · 시연의 실제 녹화 주기는 20~21 Hz 쪽 · 회차 뒤 자동 분석(`eval_najy_post.sh` → `report.md`) 도입 · 리셋 구간 자세 안내(`pose_guide`) 도입 | [`eval_najy_results_1006.md`](eval_najy_results_1006.md) |
+| 10/02 | 제어 루프 20.9~21.1 Hz 정상 · 원핫 패치 정상 · **M1 이 task04(붓기) 1/1 성공** · **exec 30 확정**(exec 5 는 팔이 거의 정지, 0/2) · task05 는 M1·M2 정지, 단계별 전문가 1/3 | [`exp/08_eval_najy_20261002/RESULT.md`](../exp/08_eval_najy_20261002/RESULT.md) |
+| 10/08 | **새 모델(4라운드 60K) 단계별 실기 t01~t05 전부 실패** — 원핫·ENV 는 분포 안에서 성립(t01·t05 교체 시험)하나 실기 시작 장면에서 진행도 p≈1 → pad_hold 머물기(t04·t05)·시작 구간 못 냄(t03)·시작 위치 한 점(t01)·거리 민감도+그리퍼(t02). 러너 거짓 자동 완료 2건(조작 단계) → DGX. 실행 계층 11회차 정상 | [`exp/12_eval_najy_20261008/RESULT.md`](../exp/12_eval_najy_20261008/RESULT.md) 「10/08 정오 요약」 |
+| 10/07 저녁 | 러너 bring-up **①~④ 전부 통과**(텔레옵 구간 추가·③ 튜브/비커·④ task04) · ⑤ 는 전환 기계만 확인 — **M1 이 task01·02·03 을 실기에서 못 함**(출발 안 함·그리퍼 안 염) · 러너 결함 1건(이동 단계 거짓 완료 → DGX) | [`exp/11_eval_najy_20261007/RESULT.md`](../exp/11_eval_najy_20261007/RESULT.md) 「10/07 저녁 요약」 |
+| 10/07 | **체인 러너 bring-up ①·② 통과**(M1, 빈손 리셋 10경계 전부 도달·클램프 0·베이스 정지 확인) · 리셋 구간 루프 12.5 Hz 는 DGX 가 원인(리셋 번들의 CPU 영상 변환)을 고쳐 머지(`a22b560`) → **②' 재확인 통과(21.0 Hz · state_only · calls=frames)** · **④' 시그널 래치 실증 통과**(HUP → stop_base primary → disconnect) | [`exp/11_eval_najy_20261007/RESULT.md`](../exp/11_eval_najy_20261007/RESULT.md) |
+| 10/06 | 지연 기준선(팔 2틱=학습 2틱, 베이스 회전 t63 325 ms) · task05 단계별 전문가 1/1 성공 · **M1 에 원핫 5/11 을 줬더니 task04 동작을 했다** · 팔 한 틱 이동 상한 0.1 rad · task01(이동) M1 두 회차는 **시작 위치가 시연(비커 선반 앞)과 달라** 판정 보류, 「M3 가 반대로 돎」 은 task03 장면에서 돈 회차였다(정정) · **task03: M1 3ep 중 ep0 만 성공(실측 −85°), 나머지는 베이스 명령 0** — 정지는 모델 예측 자체이고 출발 여부는 cam_high 가 정한다 · 시연의 실제 녹화 주기는 20~21 Hz 쪽 · 회차 뒤 자동 분석(`eval_najy_post.sh` → `report.md`) 도입 · 리셋 구간 자세 안내(`pose_guide`) 도입 | [`exp/09_eval_najy_20261006/RESULT.md`](../exp/09_eval_najy_20261006/RESULT.md) |
 
 **10/06 의 핵심 발견** — 11단계 모델은 **원핫보다 카메라 장면과 팔 시작 자세로 단계를 정한다**
 (오프라인 교란: 카메라·팔 state 를 바꾸면 청크가 원핫 교환의 약 3배 변한다). task05 의 시작은 task04 의 끝과 장면·자세가 거의 같아서
@@ -71,23 +71,23 @@ task05 는 「11단계 모델 + 원핫으로는 안 됨」 으로 두고 **D(이
 
 ## 4. 다음 (순서)
 
-**10/09 저녁 기준 한 줄**: 청크 100 60K 넷이 나왔고 시드 폭이 레시피 차이를 덮는다(표 15) → 실기 1순위 J10(`…c100_m1_27D_60k_s2000`), 체인용 B. GIST 30% 혼합이 다른 현장 출발을 올려(표 16) 60K 둘(J14)이 1호기에서 돌고, 2호기는 청크 150(J16, t01 기다림 5 s)·M1 셋째 시드(J17). 로봇 PC 회신은 10/08 11:43 KST 이후 없음 — 큐 O3·O6 실기 프레임 표가 레시피를 가른다. 1호기(DGX1) 학습 런처는 Claude 가 직접 띄운다(host.md 규칙). 상세·다음 순서는 [`HANDOFF_najy_1009.md`](HANDOFF_najy_1009.md).
+**10/09 저녁 기준 한 줄**: 청크 100 60K 넷이 나왔고 시드 폭이 레시피 차이를 덮는다(표 15) → 실기 1순위 J10(`…c100_m1_27D_60k_s2000`), 체인용 B. GIST 30% 혼합이 다른 현장 출발을 올려(표 16) 60K 둘(J14)이 1호기에서 돌고, 2호기는 청크 150(J16, t01 기다림 5 s)·M1 셋째 시드(J17). 로봇 PC 회신은 10/08 11:43 KST 이후 없음 — 큐 O3·O6 실기 프레임 표가 레시피를 가른다. 1호기(DGX1) 학습 런처는 Claude 가 직접 띄운다(host.md 규칙). 상세·다음 순서는 [`docs/notes/2026-10-09-handoff_najy.md`](notes/2026-10-09-handoff_najy.md).
 
-**10/08 저녁 기준 한 줄**: 목표 = 태스크별 70% 를 흔들린 시작(±15 cm·±15°)에서([`najy_plan_1008.md`](najy_plan_1008.md) G0→G1). 지금은 실행 층을 닫는 중 — 청크 100 60K 후보 넷(1호기 A M1·B M1+drop+progress, 2호기 J9 M1+증강·J10 M1 s2000)이 내일 아침까지 나오고, 로봇 PC 는 [`eval_queue_1008.md`](eval_queue_1008.md)(무접촉 O1~O5 → 실행 층 A1~A4 → SmolVLA S1~S3 → 이동 V1~V4 → 미실기 N1~N4 → 천장·반경 C1~C3, 백로그 §10)를 돈다. 누적 성공률은 [`eval_scoreboard.md`](eval_scoreboard.md) 한 장. 재수집은 보류(G0·G1 숫자 뒤), 파일럿은 t04.
+**10/08 저녁 기준 한 줄**: 목표 = 태스크별 70% 를 흔들린 시작(±15 cm·±15°)에서([`docs/notes/2026-10-08-najy_plan.md`](notes/2026-10-08-najy_plan.md) G0→G1). 지금은 실행 층을 닫는 중 — 청크 100 60K 후보 넷(1호기 A M1·B M1+drop+progress, 2호기 J9 M1+증강·J10 M1 s2000)이 내일 아침까지 나오고, 로봇 PC 는 [`docs/notes/2026-10-08-eval_queue.md`](notes/2026-10-08-eval_queue.md)(무접촉 O1~O5 → 실행 층 A1~A4 → SmolVLA S1~S3 → 이동 V1~V4 → 미실기 N1~N4 → 천장·반경 C1~C3, 백로그 §10)를 돈다. 누적 성공률은 [`eval_scoreboard.md`](eval_scoreboard.md) 한 장. 재수집은 보류(G0·G1 숫자 뒤), 파일럿은 t04.
 
-> **10/08 실기 큐 — [`eval_queue_1008.md`](eval_queue_1008.md)** (로봇 PC 가 돌릴 회차 전부, 순서·상태). **계획 정비 — [`najy_plan_1008.md`](najy_plan_1008.md)** (목표 = 태스크별 70% 를 흔들린 시작에서, 관문 G0~G3, 결정 대기 항목). 아래 순서는 10/06 기준이다.
+> **10/08 실기 큐 — [`docs/notes/2026-10-08-eval_queue.md`](notes/2026-10-08-eval_queue.md)** (로봇 PC 가 돌릴 회차 전부, 순서·상태). **계획 정비 — [`docs/notes/2026-10-08-najy_plan.md`](notes/2026-10-08-najy_plan.md)** (목표 = 태스크별 70% 를 흔들린 시작에서, 관문 G0~G3, 결정 대기 항목). 아래 순서는 10/06 기준이다.
 
 1. **실기 D — 이동 단계**: task03 재시험(시작 자세를 허용 0.32 안으로 — 손목 j4 까지) `scripts/eval_najy.sh M1 3 30 3` → task01 재시험(**비커 선반 앞에서 시작**) → task06·10.
    **시작 장면(로봇 위치·방향·물체 위치)과 팔 자세를 시연 첫 프레임과 맞추는 것**이 핵심 — 10/06 의 task01 두 회차는 위치가, task03 세 에피소드는 자세가 어긋나 판정에 못 썼다.
    이동 단계 기준 회전·전진량은 21 Hz 환산값을 쓴다(task03 −81°, task01 +82°·1.64 m) — 10/06 task03 성공 회전이 실측 −85° [1ep]
 2. **학습 쪽 대책 (DGX)** — 원핫이 단계를 실제로 고르게 만들기. 후보: 비슷한 장면의 단계(task04↔05)를 원핫만으로 가르도록 데이터·조건을 바꾸기.
    진단은 끝났다(10/06, sim 레포 §89): 인접 경계 10곳 중 9곳에서 원핫은 단계를 고르지 않는다(M1·M2 공통) → 대책은 일반적이어야 한다. 설계는 2호기 후속(T8 증강 대조·fps·장면 유사도) 결과 뒤.
-   로봇 PC 가 10/06 오후에 넘긴 것(출발이 cam_high 에 걸림 · fps 는 20~21 Hz 쪽 · 대조쌍 1350 ep0 대 ep1·ep2): [`eval_najy_results_1006.md`](eval_najy_results_1006.md) 「1호기로 넘기는 것 — 오후 추가」
+   로봇 PC 가 10/06 오후에 넘긴 것(출발이 cam_high 에 걸림 · fps 는 20~21 Hz 쪽 · 대조쌍 1350 ep0 대 ep1·ep2): [`exp/09_eval_najy_20261006/RESULT.md`](../exp/09_eval_najy_20261006/RESULT.md) 「1호기로 넘기는 것 — 오후 추가」
 3. **데이터 수집 (사람 결정 대기)** — 최대 레버. 이동 task01·10·03, 조작 task02 가 가장 모자란다
-4. 보류: C-3 (M2 task05) · exec 5 재시험(하지 않는다) · ~~SmolVLA 추가 실험(하지 않는다)~~ → **10/08 재개**(`eval_queue_1008.md` §2·§10)
-4b. **(10/07 저녁 종료) 로봇 PC**: bring-up ①~④ 끝, ⑤ 는 새 모델 뒤. 남은 B1~B4 는 보류. 원래 메모: 체인 러너 bring-up ~~①·②~~(통과) → **②' 재실행(Hz 수정 역검증) → ④' → ③ → ④(M1) → M1 체인 1→3 → 지정 자세 출발(B1) → M2 끝 정지(B2) → B3·B4** — `eval_najy_results_1007.md` 「DGX_1 → Trossen PC1 (10/07 저녁)」. 1라운드 TPH 120K 는 출발만 해결(sim §94.9), 증강(T8)·SmolVLA 도 원핫/지시문 선택엔 못 미침(§94.11·94.12), 허브 업로드는 2라운드(env 토큰) 뒤 결정.
-4c. **(10/08 정오 종료) 로봇 PC**: 새 모델 t01~t05 단계별 실기 끝(전부 실패, 원인 측정 완료) — 다음은 DGX 판단(진행도 p=1 오독·시작 구간·거짓 완료 조건) 뒤. 원래 메모: 새 모델 `kiroaiseoul/NAJY_act_all11_r4_27D_60k_s1000`(4라운드: 드롭아웃 0.3 + boundary_hold, public)로 단계 1개씩(t03 회전 · t05 원핫 시험 · t01 · t04 · t02) → 구간 체인 3→5 — [`eval_najy_results_1008.md`](eval_najy_results_1008.md). 그리퍼 미개방(state 복사, sim §94.21)으로 t02·t08 은 실패 예상. 120K 는 ≈05:00 UTC 교체.
-5. **로봇 PC → DGX 전송 대기 (사람)**: 1006 회차 eval 데이터셋 6개(오후 1347_t01·1350_t03 포함)·로그. 녹화 teleop 루프 Hz(target 30 에서도 21.4 Hz)·task01 관찰·θ 부호는 답했다 — `eval_najy_results_1006.md` 「Trossen PC1 답」
+4. 보류: C-3 (M2 task05) · exec 5 재시험(하지 않는다) · ~~SmolVLA 추가 실험(하지 않는다)~~ → **10/08 재개**(`docs/notes/2026-10-08-eval_queue.md` §2·§10)
+4b. **(10/07 저녁 종료) 로봇 PC**: bring-up ①~④ 끝, ⑤ 는 새 모델 뒤. 남은 B1~B4 는 보류. 원래 메모: 체인 러너 bring-up ~~①·②~~(통과) → **②' 재실행(Hz 수정 역검증) → ④' → ③ → ④(M1) → M1 체인 1→3 → 지정 자세 출발(B1) → M2 끝 정지(B2) → B3·B4** — `exp/11_eval_najy_20261007/RESULT.md` 「DGX_1 → Trossen PC1 (10/07 저녁)」. 1라운드 TPH 120K 는 출발만 해결(sim §94.9), 증강(T8)·SmolVLA 도 원핫/지시문 선택엔 못 미침(§94.11·94.12), 허브 업로드는 2라운드(env 토큰) 뒤 결정.
+4c. **(10/08 정오 종료) 로봇 PC**: 새 모델 t01~t05 단계별 실기 끝(전부 실패, 원인 측정 완료) — 다음은 DGX 판단(진행도 p=1 오독·시작 구간·거짓 완료 조건) 뒤. 원래 메모: 새 모델 `kiroaiseoul/NAJY_act_all11_r4_27D_60k_s1000`(4라운드: 드롭아웃 0.3 + boundary_hold, public)로 단계 1개씩(t03 회전 · t05 원핫 시험 · t01 · t04 · t02) → 구간 체인 3→5 — [`exp/12_eval_najy_20261008/RESULT.md`](../exp/12_eval_najy_20261008/RESULT.md). 그리퍼 미개방(state 복사, sim §94.21)으로 t02·t08 은 실패 예상. 120K 는 ≈05:00 UTC 교체.
+5. **로봇 PC → DGX 전송 대기 (사람)**: 1006 회차 eval 데이터셋 6개(오후 1347_t01·1350_t03 포함)·로그. 녹화 teleop 루프 Hz(target 30 에서도 21.4 Hz)·task01 관찰·θ 부호는 답했다 — `exp/09_eval_najy_20261006/RESULT.md` 「Trossen PC1 답」
 
 ## 5. 무엇이 어디 있나
 
@@ -99,9 +99,9 @@ task05 는 「11단계 모델 + 원핫으로는 안 됨」 으로 두고 **D(이
 | (10/08) SmolVLA 11단계 (public) | `kiroaiseoul/NAJY_smolvla_all11_30000` — `scripts/eval_smolvla.sh <단계> rec` (0 채움 패치 자동) |
 | (10/08) 러너 옵션 | 조작 단계 거짓 완료 가드(팔 누적 이동량, `configs/chain/README.md`) · `LEROBOT_CHUNK_SMOOTH_TICKS=3` · 원핫 패치 `0/0` (README §Stage One-Hot) |
 | 기준선 B* (구세대 단계별 전문가) | 허브 `kiroaiseoul/act_task0N_*` — 대응표: [`eval_najy_session_guide.md`](eval_najy_session_guide.md) §6 |
-| 실기 원자료 | Trossen PC1 `~/eval_logs/` (로컬), 측정 원출력 사본은 [`run_logs/2026-10-06_eval_najy/`](run_logs/2026-10-06_eval_najy/) — 회차마다 `<회차>.report.md` 한 장(원핫·루프·지연·시작 자세·팔·베이스 명령/실측·사람 판정) + summary/motion/latency/base |
+| 실기 원자료 | Trossen PC1 `~/eval_logs/` (로컬), 측정 원출력 사본은 [`exp/09_eval_najy_20261006/logs/`](../exp/09_eval_najy_20261006/logs/) — 회차마다 `<회차>.report.md` 한 장(원핫·루프·지연·시작 자세·팔·베이스 명령/실측·사람 판정) + summary/motion/latency/base |
 | 학습 기록 정본 | sim 레포 `docs/mobile_base_investigation.md` · 실기 배경 `docs/real_robot_eval.md` |
-| 2호기 판정 원문 | sim 레포 `docs/results_2ho/` (J1~J8·JSV·T9 표), 재현 `scripts/judge_mae.py`·`scripts/eval_pool.py` |
+| 2호기 판정 원문 | `exp/{05_base_state_input,06_smolvla_locomotion,07_single_model_all11}/judge/` (J1~J6 · JSV · J7~J8·T9 표), 재현 `scripts/judge_mae.py`·`scripts/eval_pool.py` |
 | 2호기 체크포인트 (T7 이동4 단일 · T8 11단계 · T9 조작 단계별 · SmolVLA 4단계/11단계, 59개) | 2호기 로컬에만 있다 — 허브에 안 올렸다. 배포 판정은 1호기 런이 정본이라 옮기지 않기로 했다(§86). 필요하면 문서로 요청 |
 | 지식 그래프 | research_vault 허브 `ACT_Trossen` — 2호기 노드 18개(2026-10-01~02) |
 
@@ -111,13 +111,13 @@ task05 는 「11단계 모델 + 원핫으로는 안 됨」 으로 두고 **D(이
 |---|---|
 | [`eval_najy_session_guide.md`](eval_najy_session_guide.md) | Claude 세션이 실기 회차를 진행하는 법 — 역할 분담·판단 규칙·기록 형식 |
 | [`eval_najy.md`](eval_najy.md) | 실기 순서표(A~F)·명령·단계별 시작 자세 — **정본** |
-| `eval_najy_results_<MMDD>.md` | 회차별 결과. 가장 최근 것의 「다음」 이 현재 위치 |
+| `exp/<번호>_eval_najy_<연월일>/RESULT.md` | 회차별 결과. 가장 최근 것의 「다음」 이 현재 위치 |
 | [`act_checkpoints_najy.md`](act_checkpoints_najy.md) | M1·M2·M3·B* 가 어떻게 학습됐고 무엇을 입력으로 받나 |
 | [`data_layout_traps.md`](data_layout_traps.md) | 16D/14D/27D 차원·베이스 칸 함정 |
 | [`offline_eval_findings_act.md`](offline_eval_findings_act.md) | 오프라인 판정 요약 (ACT) |
-| [`offline_eval_2026-09-22.md`](offline_eval_2026-09-22.md) · `smolvla_*.md` | SmolVLA 쪽 기록 (현재 주력 아님) |
+| [`exp/02_smolvla_offline/RESULT.md`](../exp/02_smolvla_offline/RESULT.md) · `smolvla_*.md` | SmolVLA 쪽 기록 (현재 주력 아님) |
 | [`eval_real_list.md`](eval_real_list.md) | **(10/10) 모델별 실기 Eval 목록 한 표** — 학습한 것 전부, 오프라인은 참고만, 우선·상태·큐 번호 |
-| [`HANDOFF_najy_1009.md`](HANDOFF_najy_1009.md) | **새 세션 진입점(10/09)** — 목표·확정 교훈 8·돌아가는 런과 상태 파일·후보 체크포인트·로봇 PC 큐 상태·두 서버 루프 규칙·열린 결정·다음 순서·어디에 무엇이 |
-| [`HANDOFF_najy_1006.md`](HANDOFF_najy_1006.md) | DGX_1 에서 이 레포를 열 때 — DGX 경로·오프라인 도구·DGX 가 맡을 일(원핫이 단계를 고르게 하는 학습 대책)·주의. 10/06 기준 |
+| [`docs/notes/2026-10-09-handoff_najy.md`](notes/2026-10-09-handoff_najy.md) | **새 세션 진입점(10/09)** — 목표·확정 교훈 8·돌아가는 런과 상태 파일·후보 체크포인트·로봇 PC 큐 상태·두 서버 루프 규칙·열린 결정·다음 순서·어디에 무엇이 |
+| [`docs/notes/2026-10-06-handoff_najy.md`](notes/2026-10-06-handoff_najy.md) | DGX_1 에서 이 레포를 열 때 — DGX 경로·오프라인 도구·DGX 가 맡을 일(원핫이 단계를 고르게 하는 학습 대책)·주의. 10/06 기준 |
 | sim `scripts/dgx/` (README) | 1호기(DGX1) 자동화 — fork 감시(`fork_watch.sh`)·체크포인트 채점(`score_c100.sh`)·학습 후처리 템플릿·GIST 기준선 |
 | 이 문서 | 위 전부를 잇는 한 장 |

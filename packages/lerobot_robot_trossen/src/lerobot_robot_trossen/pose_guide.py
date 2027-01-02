@@ -3,7 +3,7 @@
 Why this exists
 ---------------
 The multi-stage ACT reads the stage mostly from the scene and the arms' start pose,
-not from the one-hot (docs/eval_najy_results_1006.md, offline check). Setting the
+not from the one-hot (exp/09_eval_najy_20261006/RESULT.md, offline check). Setting the
 start pose by eye with the leader arms is hard, so during the reset phase this logs,
 once a second, how far each arm joint is from that stage's training start pose.
 

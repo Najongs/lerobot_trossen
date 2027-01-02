@@ -16,6 +16,10 @@
 | 이 레포 뿌리 | 실기 녹화 · 평가 | 뿌리 `.venv` — lerobot 0.4.4 · torch 2.10 (`uv sync`) |
 | `sim/` | 시뮬레이션 · 학습 (옛 `trossen-ai-simulation`, `bf8d90d`) | 따로 — lerobot 0.4.1 · torch 2.7 · mujoco. 새 기기는 `cd sim && uv sync` |
 | `base_arrival/` | 이동 단계 도착 판정과 보정 (옛 `base_arrival`, `80c0687`) | 뿌리 `.venv` (`run.sh` 가 찾는다) |
+| `packages/` | 로봇 · 텔레옵 플러그인 둘과 단계 실행기 (`lerobot_robot_trossen` · `lerobot_teleoperator_trossen` · `stage_runner`) | 뿌리 `.venv` |
+| `scripts/` · `configs/` | 직접 치는 실기 · 분석 명령과 그 설정 | 뿌리 `.venv` |
+| `exp/` | 실험 기록 — 실험 하나가 폴더 하나, 목록은 [`EXPERIMENTS.md`](EXPERIMENTS.md) | — |
+| `docs/` | 글 — 차례는 [`docs/README.md`](docs/README.md), 그날 쓴 기록은 `docs/notes/` | — |
 
 두 환경은 버전이 달라 합치지 않는다. DGX_1 의 `sim/.venv`(18G) 와 `sim/data` 는 진짜 폴더이고, `sim/outputs` 만 `/raid` 로 가는 링크다(셋 다 깃 밖):
 

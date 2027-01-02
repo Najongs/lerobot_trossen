@@ -3,8 +3,8 @@
 
     uv run --with matplotlib --with numpy --with pillow --with opencv-python-headless python3 scripts/fig_final.py
 
-출력: docs/figures/final/<이름>.png (긴 변 1600 픽셀, 아래에 캡션) 와
-      docs/figures/final/nocap/<이름>.png (캡션 띠를 잘라 낸 판 — 논문에 붙일 때).
+출력: exp/19_base_arrival/figs/final/<이름>.png (긴 변 1600 픽셀, 아래에 캡션) 와
+      exp/19_base_arrival/figs/final/nocap/<이름>.png (캡션 띠를 잘라 낸 판 — 논문에 붙일 때).
 
   method_v1_system    시스템 블록선도 — 정책·도착 판정·보정기가 베이스 명령을 어떻게 나눠 갖는가
   method_v2_scene     장면 도식 + 측정 원리 — 위에서 본 이동·도착 오차, 기준 영상의 랙 분리·아래 모서리(실제 측정 코드)
@@ -29,7 +29,8 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 ROOT, LOGS = fp.ROOT, fp.LOGS
-OUT = os.path.join(ROOT, "docs", "figures", "final")
+FIGS = os.path.join(ROOT, "..", "exp", "19_base_arrival", "figs")
+OUT = os.path.join(FIGS, "final")
 NOCAP = os.path.join(OUT, "nocap")
 os.makedirs(NOCAP, exist_ok=True)
 
@@ -191,7 +192,7 @@ def cells_rgb(run):
     """그리드에서 그 회차의 [기준, 정책 끝, 보정 끝] 실제 사진(컬러, 위 글자 띠 제거).
 
     기준은 teach 때 흑백으로만 저장돼 회색이다 — 컬러 기준이 필요하면 PC1 에서 다시 찍어야 한다."""
-    a = np.asarray(Image.open(os.path.join(ROOT, "docs", "results_1029_pc1_grid.jpg")).convert("RGB"))
+    a = np.asarray(Image.open(os.path.join(FIGS, "results_1029_pc1_grid.jpg")).convert("RGB"))
     i = [t["run"] for t in fp.load_trials()].index(run)
     row = a[i * 240:(i + 1) * 240]
     return [row[26:, j * 320:(j + 1) * 320] for j in range(3)]

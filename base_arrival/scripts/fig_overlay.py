@@ -3,13 +3,13 @@
 
     uv run --with matplotlib --with numpy --with pillow python3 scripts/fig_overlay.py
 
-원천: `docs/results_1029_pc1_grid.jpg` (21행 × [기준|정책 끝|보정 끝], 칸 320×240 —
+원천: `exp/19_base_arrival/figs/results_1029_pc1_grid.jpg` (21행 × [기준|정책 끝|보정 끝], 칸 320×240 —
 PC1 원본 outputs/compare/<회차>.png 의 축소판). 더 높은 해상도가 필요하면 PC1 에서
 같은 배치로 다시 뽑아 바꿔 넣는다.
 
 겹침 방식: 기준 프레임을 청록(G+B), 비교 프레임을 빨강(R) 채널에 넣는다 —
 겹치는 곳은 회색, 기준에만 있으면 청록, 비교 프레임에만 있으면 빨강으로 보인다.
-출력: docs/figures/fig5_overlay_1718.png · fig6_overlay_all.png
+출력: exp/19_base_arrival/figs/fig5_overlay_1718.png · fig6_overlay_all.png
 """
 import csv
 import os
@@ -29,8 +29,9 @@ import numpy as np  # noqa: E402
 from PIL import Image  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-OUT = os.path.join(ROOT, "docs", "figures")
-GRID = os.path.join(ROOT, "docs", "results_1029_pc1_grid.jpg")
+FIGS = os.path.join(ROOT, "..", "exp", "19_base_arrival", "figs")
+OUT = FIGS
+GRID = os.path.join(FIGS, "results_1029_pc1_grid.jpg")
 RUNS = []  # 그리드 행 순서 = 집계 CSV 순서
 with open(os.path.join(ROOT, "data", "eval_logs_1029_pc1", "trials_table_1711-1735.csv")) as f:
     rows_csv = list(csv.DictReader(f))

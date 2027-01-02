@@ -8,8 +8,8 @@
 > 전역 규칙·MCP(vaultgraph·arxiv 등)·레포 메모리가 안 보인다. 세션을 닫고 다시 열어라.
 
 > **DGX_1(`/home/kiro-ai/NAJY/vla/lerobot_trossen`)에서 열었다면** 위 머리말은 로봇 PC 기준이다 — 먼저
-> `docs/HANDOFF_najy_1009.md`(**새 세션 진입점** — 목표·확정 교훈·돌아가는 런·후보 체크포인트·다음 순서) → `docs/najy_overview.md`(현황 정본) →
-> `docs/HANDOFF_najy_1006.md`(DGX 경로·오프라인 도구·주의사항).
+> `docs/notes/2026-10-09-handoff_najy.md`(**새 세션 진입점** — 목표·확정 교훈·돌아가는 런·후보 체크포인트·다음 순서) → `docs/najy_overview.md`(현황 정본) →
+> `docs/notes/2026-10-06-handoff_najy.md`(DGX 경로·오프라인 도구·주의사항).
 > DGX 에서는 이 레포 패키지를 import 하지 마라(로봇 SDK 를 끌어온다), push 는 `najongs` 원격(fork)으로.
 
 > **KISTI 한강(`/home01/t591a06/NAS/lerobot_trossen`)에서 열었다면** — 학습 전용이다. 맨 위 머리말(`CLAUDE_CONFIG_DIR`)은 해당 없다.
@@ -43,7 +43,7 @@ Trossen Mobile AI(WidowX AI 팔 4대 + SLATE 베이스 + RealSense 3대)용 lero
   베이스 명령 ±1.0 클램프·NaN→0 (mobileai.py:159-179) · `estop_check=True` (config_mobileai.py:29)
 - dry-run 이 끄는 범위: `eval_najy.sh DRY_RUN=1` 은 로봇 무접촉이지만 `~/eval_logs` 생성·HF 다운로드·`uv run` 2회는 한다.
   `lerobot-record`·로봇 클래스엔 dry-run 이 없다. `enable_base_motor_torque=false` 는 dry-run 이 아니다 — 팔은 움직인다
-- 베이스 시리얼 포트 경합: `measure_base rate` 등 오프라인 도구가 포트를 잡은 직후 런에서 베이스 통신이 전부 실패한 사례 (smolvla_inference_experiments.md:190)
+- 베이스 시리얼 포트 경합: `measure_base rate` 등 오프라인 도구가 포트를 잡은 직후 런에서 베이스 통신이 전부 실패한 사례 (exp/01_smolvla_real/RESULT.md:190)
 
 ## 절대 깨면 안 되는 것
 - `--policy.type` 을 `--policy.path` 없이 주면 **랜덤 가중치 정책이 경고 없이 로봇을 구동**한다 (README:340)
@@ -60,12 +60,13 @@ Trossen Mobile AI(WidowX AI 팔 4대 + SLATE 베이스 + RealSense 3대)용 lero
 - 재생성 가능: `outputs/`(gitignore), `~/eval_logs/` 는 결과 원본이니 옮기기 전 지우지 마라
 
 ## 실험
+- **실험은 `exp/<번호>_<영문 이름>/` 폴더 하나 + `EXPERIMENTS.md` 한 줄**, 글 차례는 `docs/README.md`. 계속 고쳐 쓰는 글만 `docs/` 바로 아래, 그날 쓴 기록은 `docs/notes/`. 옛 이름(`eval_najy_results_<MMDD>` · `run_logs/`)은 `docs/notes/2027-01-02-repo_cleanup/moves.tsv` 에서 찾는다
 - **전체 현황 한 장 — `docs/najy_overview.md`** (학습 결론·실기 현황·다음·무엇이 어디 있나, 1·2호기 통합)
 - **다단계 ACT 실기 Eval 을 이어 갈 때는 `docs/eval_najy_session_guide.md` 부터** — 현재 위치 찾기, Claude 가 직접 할 것/사람에게 넘길 것, 회차 진행·기록 형식.
-  순서표·명령 정본: `docs/eval_najy.md`. 지난 결과: `docs/eval_najy_results_<MMDD>.md` (가장 최근 것의 「다음」 절이 현재 위치). 실기 exec 는 30 으로 확정(10-02). 학습·오프라인 판정 배경: `docs/act_checkpoints_najy.md` · `docs/data_layout_traps.md` · `docs/offline_eval_findings_act.md`
-- SmolVLA 권장 설정 정본: `docs/offline_eval_2026-09-22.md`. 런 로그는 `docs/run_logs/<날짜>_*` (`*.log` 도 추적됨)
+  순서표·명령 정본: `docs/eval_najy.md`. 지난 결과: `exp/<번호>_eval_najy_<연월일>/RESULT.md` (가장 최근 것의 「다음」 절이 현재 위치). 실기 exec 는 30 으로 확정(10-02). 학습·오프라인 판정 배경: `docs/act_checkpoints_najy.md` · `docs/data_layout_traps.md` · `docs/offline_eval_findings_act.md`
+- SmolVLA 권장 설정 정본: `exp/02_smolvla_offline/RESULT.md`. 런 로그는 `exp/<번호>_*/logs/` (`*.log` 도 추적됨)
 - 학습 정본은 이 레포의 `sim/` (`sim/docs/mobile_base_investigation.md` §82~87, `sim/docs/real_robot_eval.md`) — 옛 레포 `Najongs/trossen-ai-simulation` 은 12-30 에 여기로 합쳤다
-- **낡은 것 — 근거로 쓰지 마라**: 「ACT temporal ensemble 필수」(1aacc90 → aadcb08 철회) · smolvla_inference_experiments.md 「현재 쓸 수 있는 구성」(offline_eval §5 가 뒤집음) ·
+- **낡은 것 — 근거로 쓰지 마라**: 「ACT temporal ensemble 필수」(1aacc90 → aadcb08 철회) · exp/01_smolvla_real/RESULT.md 「현재 쓸 수 있는 구성」(offline_eval §5 가 뒤집음) ·
   implementation_code.sh 상단 SmolVLA 명령 · `Start.txt`(개인 메모, 정본 아님)
 
 ## 알려진 함정

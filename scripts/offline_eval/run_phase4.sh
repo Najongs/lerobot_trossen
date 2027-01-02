@@ -3,8 +3,8 @@
 set -u
 cd "$(dirname "$0")/../.."
 PY=/home/najo/NAS/lerobot_trossen/.venv/bin/python
-OUT=docs/run_logs/2026-09-22_offline_eval/chunks
-LOG=docs/run_logs/2026-09-22_offline_eval/logs
+OUT=exp/02_smolvla_offline/logs/chunks
+LOG=exp/02_smolvla_offline/logs/logs
 GA=GPU-05b804ff-3b02-39f4-cf62-b848e189ebdd
 until grep -q "PHASE2 ALLDONE" $LOG/_status.txt; do sleep 20; done
 run() { local gpu=$1 tag=$2; shift 2; CUDA_VISIBLE_DEVICES=$gpu $PY scripts/offline_eval/predict_chunks.py --out $OUT --tag $tag "$@" > $LOG/$tag.log 2>&1; echo "EXIT $tag $?" >> $LOG/_status.txt; }

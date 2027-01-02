@@ -108,7 +108,7 @@ above). It matters at both ends of N: at ``commit=50`` the chunk runs dry at ``5
 switch has nothing left to fade over -- measured offline at up to 0.64 rad per step on one joint --
 while at a small N the whole-remainder fade keeps the robot on the old plan for most of the window.
 ``--ensemble.commit=30 --ensemble.fade=5`` kept the seam under ~0.13 rad and completed as often as
-``commit=50`` in the closed-loop replay (docs/offline_eval_2026-09-22.md).
+``commit=50`` in the closed-loop replay (exp/02_smolvla_offline/RESULT.md).
 
 ``--ensemble.reduce=medoid`` returns the one sample (of ``--ensemble.samples``) closest to the
 others instead of their mean. Tested offline against the mean at noise 1.0: no gain, jerkier.
@@ -238,7 +238,7 @@ def _reduce_samples(actions: torch.Tensor, reduce: str) -> torch.Tensor:
     to the other K-1 is smallest: it rejects an outlier draw the way the mean does, but it does not
     shrink the motion -- the mean of K draws that disagree on *when* or *how far* to move is a
     chunk that moves less than any of them (measured offline on task02/task06: see
-    docs/offline_eval_2026-09-22.md).
+    exp/02_smolvla_offline/RESULT.md).
     """
     if actions.shape[0] == 1:
         return actions

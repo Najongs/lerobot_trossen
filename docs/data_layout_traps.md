@@ -1,8 +1,8 @@
 # 데이터 레이아웃 함정 — 차원은 맞는데 조용히 틀리는 것 (2026-10-02)
 
 녹화·학습·eval 사이에서 텐서 모양은 맞지만 의미가 어긋나 **에러 없이** 틀린 결과를 내는 경우들.
-출처: `Najongs/trossen-ai-simulation` 의 `docs/foundation_dataset_manifest.md`, `docs/action_observation_dim.md`,
-`docs/project_status.md` §9, `docs/mobile_base_investigation.md`(§번호), `docs/corpus_distribution_audit.md`.
+출처: `sim/docs/foundation_dataset_manifest.md`, `sim/docs/action_observation_dim.md`,
+`sim/docs/archive/project_status.md` §9, `sim/docs/mobile_base_investigation.md`(§번호), `sim/docs/corpus_distribution_audit.md`.
 
 ## 1. 16D 배치 — 실데이터와 sim 이 다르다
 

@@ -1,7 +1,7 @@
 # 루프 종합 표 — 1호기(DGX1) · 2호기(sandia) 학습 런 한 장 (2026-10-10 01:50 UTC 기준)
 
 > **이 표가 설명·큐잉의 정본이다.** 결과가 오면 행을 갱신하고, 새 런은 아래 「큐」 표에 먼저 적은 뒤 띄운다.
-> 상세 원문은 `multi_server_setup.md` 「GPU 송수신 루프」(수신·완료 절)와 `mobile_base_investigation.md` §94.xx. 실기 회차는 lerobot_trossen `docs/eval_queue_1008.md`, 실기 판정은 `docs/eval_scoreboard.md`.
+> 상세 원문은 `multi_server_setup.md` 「GPU 송수신 루프」(수신·완료 절)와 `mobile_base_investigation.md` §94.xx. 실기 회차는 lerobot_trossen `docs/notes/2026-10-08-eval_queue.md`, 실기 판정은 `docs/eval_scoreboard.md`.
 > 서버: **1호기 = DGX1**(V100 ×8) · **2호기 = sandia**(3090 ×4) · 로봇 PC = Trossen PC1.
 
 ## 읽는 법
@@ -10,7 +10,7 @@
 - **진행도** = `progress_check` 끝 p≥0.95 재현율 / 오검출(17D 레시피만). **떨림** = `chunk_smooth_check --fix-ends` t05 dirchg/100틱, 원본 / w=3 (시연 138).
 - **기준선**: M1 청크 100 60K 세 시드 = 8·10·8 → **시드 폭 8~10**. 한 시드 결과가 이 폭 안이면 레시피 차이라 말하지 않는다.
 - **(10/10 sandia 제안 ① 수용)** h100 n/10 은 이동 단계(t01·t03·t10)에서 틀린 걸 센다 — t01 팔 비는 ep 2/20 로 낸 값, t03 은 곁가지 팔, t10 은 시연이 먼저 팔 1.2 rad 를 움직인다. **앞으로 새 60K 행은 「조작 8 (t02·04·05·06·07·08·09·11 팔 비 ≥0.5)」 + 「이동 3 (t01·03·10 베이스 θ·x 비)」 로 나눠 적는다.** 기존 n/10 숫자는 그대로 두되 비교는 조작 8 로. 이미 보이는 것: J10·J19 60K 에서 t01 x 2× 앞서 감, t03 θ 1.7~1.9× 더 돎(과회전 — 실기 큐 A 계열에서 봐야 할 것).
-- **사용자(10/10, sandia 세션 경유)**: 「오프라인 점수는 안 중요하다 — 학습 돌린 건 대부분 실기 Eval 해야 한다」 → 60K 까지 구운 것은 전부 실기 큐에 올린다(`eval_queue_1008.md` §11 E1~E5). 이 표의 오프라인 열은 **순서를 정하는 참고**다.
+- **사용자(10/10, sandia 세션 경유)**: 「오프라인 점수는 안 중요하다 — 학습 돌린 건 대부분 실기 Eval 해야 한다」 → 60K 까지 구운 것은 전부 실기 큐에 올린다(`docs/notes/2026-10-08-eval_queue.md` §11 E1~E5). 이 표의 오프라인 열은 **순서를 정하는 참고**다.
 - 오프라인 지표는 **실기 후보를 거르는 용도**다. 판정은 로봇 PC 실기(큐 A5·O3·O6).
 
 ## 결과 표 — 청크 100 이상 (전부 public `kiroaiseoul/NAJY_act_all11_…`)
@@ -37,7 +37,7 @@
 | J32 | sandia | `c100_gist30_drop_27D_60k_s3000` | GIST30 + 영상 드롭아웃 .3 c100 (J28 셋째 시드) | 3000 | — | — | — | **조작 8/8** (전부 ≥.90, t11 1.16) · **GIST ho 8/8** (t09 .53 경계) · 원핫/영상 ≥1 **4/10** | — | — | t05 421 / 128 (w=5 67) · t02 369 / 82 (w=5 40) | J28 두 시드(7·7)보다 위 — 세 시드 7·7·8, GIST ho 7·8·8. 떨림 M1 폭 근처, 실기 w=3~5 |
 | SV | DGX1 | `NAJY_smolvla_all11_30000` | SmolVLA 11단계 언어 조건, c50, 16D | — | — | 30K 끝 | — | — | — | — | — | 실기 S1~S3 (`eval_smolvla.sh <단계> rec`) |
 
-청크 30 세대(M1/M2/M3·r3~r5·tph 120K)는 출발 문제로 실기 보류 — 표에서 뺐다(`eval_queue_1008.md` §10 백로그).
+청크 30 세대(M1/M2/M3·r3~r5·tph 120K)는 출발 문제로 실기 보류 — 표에서 뺐다(`docs/notes/2026-10-08-eval_queue.md` §10 백로그).
 
 ## 큐 (대기·진행) — 비면 위에서부터
 | # | 머신 | 런 | 무엇을 가르나 | 상태 | 끝 예상 | 그 뒤 자동 |
@@ -66,9 +66,9 @@
 | **J72** | DGX1 0·1 | `task02_c100_gist30_soloall_s1000` — t02, `task02_gist30_solo_all.json`(우리 133 ep · 투명 33 + GIST 1,841 — no_motion 758·806 뺌), 런처 `scripts/launch_solo_all.sh` | 〃 | data_audit PASS(1,974 ep · 857,539) · **투입 23:08 KST**(git 7fd76a0, port 30095·30096) — 역검증 OK 둘 다(51,617,680 · 16x2=32 · 가중 1/0.43 · steps 120000 · lr_schedule 0) | 60K ≈10/20 10:45 KST · 120K ≈22:30 [추정 — 23:28 실측 0.70 s/step] | `scripts/dgx/solo_all_after.sh` → `NAJY_act_task02_c100_gist30_soloall_16D_{60k,120k}_s1000` → 실기 #77 |
 | **J73** | **sandia** 2·3 | `t55_task02_c100_gist30_soloall_reef_120k_s1000` — J72 + `action_space: rel_eef`(state 유지) | 〃 (변형) | 2호기 지시 23:05 KST · data_audit PASS(⑬ 전부 · 1,974 ep · 857,539) · **2호기 투입 23:15 KST**(port 30037) — 역검증 OK(rel_eef 1 · lr_schedule 0) · **60K public 10/20 09:21 KST**(허브 068842c7, multi_manifest 있음) | 120K ≈10/20 20:30 KST [추정] | `NAJY_act_task02_c100_gist30_soloall_reef_16D_{60k,120k}_s1000` → 실기 #78 (조건부) |
 | **J74** | DGX1 4·5 | `task03_c100_gist30_soloall_s1000` — t03, `task03_gist30_solo_all.json`(우리 117 ep + GIST 2,086 — no_motion 334 뺌) | 〃 | data_audit PASS(2,203 ep · 329,509) · **투입 23:08 KST**(git 7fd76a0, port 30095·30096) — 역검증 OK 둘 다(51,617,680 · 16x2=32 · 가중 1/0.43 · steps 120000 · lr_schedule 0) | 60K ≈10/20 10:45 KST · 120K ≈22:30 [추정 — 0.71 s/step] | `NAJY_act_task03_c100_gist30_soloall_16D_{60k,120k}_s1000` → 실기 #79 |
-| **J75** | DGX1 (2장) | `task01_c100_gist30_soloall_add_s1000` — 1단계 전문가(J71·#76) 레시피 그대로 + **1단계 추가 녹화**, 매니페스트 `task01_gist30_solo_all_add.json`(우리 원본 100 ep 가중 1.0 · 추가 녹화 0.6 · GIST 0.688 → 몫 44 · 26 · 30%) | 지금 장면에서 출발을 흩뜨린 시연·회전 중간 출발·과회전 되돌리기·도착 뒤 3 s 정지를 넣으면 1단계가 흔든 시작(±15 cm·±15°)에서 10회 중 7회 이상 서나 (소유자 11-10 「가로 진행」, lerobot_trossen `docs/recording_t01_add_1021.md`) | **대기 — 녹화 전**(11-10 허브에 없음). 녹화가 올라오면: ① 데이터셋 이름 확정 → 매니페스트 repo_id·root 고침 ② `/raid/kiro-ai/lerobot/kiroaiseoul/` 로 받기 ③ 가중 0.6 을 「추가 ep ÷ 100」 으로, GIST 는 0.43 × (1 + 그 값) ④ data_audit ⑤ `launch_solo_all.sh` 꼴의 런처(RUNS 한 줄·가중 검사 정규식 고침) → /preflight → 투입 | 60K ≈12 h · 120K ≈23 h [추정 — J72·J74 1호기 2장 실측 0.71 s/step] | 60K·120K public → 실기는 #76 과 같은 자리·같은 exec 로 흔든 시작 10회씩 |
+| **J75** | DGX1 (2장) | `task01_c100_gist30_soloall_add_s1000` — 1단계 전문가(J71·#76) 레시피 그대로 + **1단계 추가 녹화**, 매니페스트 `task01_gist30_solo_all_add.json`(우리 원본 100 ep 가중 1.0 · 추가 녹화 0.6 · GIST 0.688 → 몫 44 · 26 · 30%) | 지금 장면에서 출발을 흩뜨린 시연·회전 중간 출발·과회전 되돌리기·도착 뒤 3 s 정지를 넣으면 1단계가 흔든 시작(±15 cm·±15°)에서 10회 중 7회 이상 서나 (소유자 11-10 「가로 진행」, lerobot_trossen `docs/notes/2026-10-21-recording_t01_add.md`) | **대기 — 녹화 전**(11-10 허브에 없음). 녹화가 올라오면: ① 데이터셋 이름 확정 → 매니페스트 repo_id·root 고침 ② `/raid/kiro-ai/lerobot/kiroaiseoul/` 로 받기 ③ 가중 0.6 을 「추가 ep ÷ 100」 으로, GIST 는 0.43 × (1 + 그 값) ④ data_audit ⑤ `launch_solo_all.sh` 꼴의 런처(RUNS 한 줄·가중 검사 정규식 고침) → /preflight → 투입 | 60K ≈12 h · 120K ≈23 h [추정 — J72·J74 1호기 2장 실측 0.71 s/step] | 60K·120K public → 실기는 #76 과 같은 자리·같은 exec 로 흔든 시작 10회씩 |
 | J14 | DGX1 0~7 | gist30 c100 60K ×2 | GIST 혼합이 60K 에서도 우리 홀드아웃 유지 + GIST ho ↑ 인지 | 진행 58K | 10/10 02:20 UTC | waiter → public + 우리/GIST 홀드아웃 표 → `/raid/kiro-ai/eval/c100_gist_long_status.txt` |
-| J18 | DGX1 0~7 | `sv_all11_gist30_s1000` SmolVLA 팔 (smolvla_base → `all11_tr_nohot_gist30.json`, 8장×4·60K·fp32·증강 끔·decay 60K) — 런처 `scripts/launch_sv_gist30.sh` | **정책 선정 맞대기**(ACT J14 s1000 vs SmolVLA) — lerobot_trossen `docs/model_selection_1009.md` | **끝 11:29 UTC** — public `NAJY_smolvla_all11_gist30_60k_s1000`(manifest 사본 포함), loss 1.22→0.029 | — | **자동 public 아님** — 60K 뒤 수동 `hub_upload_ckpt.py sv_all11_gist30_s1000 60000 --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public`, 스냅샷에 `multi_manifest.json` 확인 |
+| J18 | DGX1 0~7 | `sv_all11_gist30_s1000` SmolVLA 팔 (smolvla_base → `all11_tr_nohot_gist30.json`, 8장×4·60K·fp32·증강 끔·decay 60K) — 런처 `scripts/launch_sv_gist30.sh` | **정책 선정 맞대기**(ACT J14 s1000 vs SmolVLA) — lerobot_trossen `docs/notes/2026-10-09-model_selection.md` | **끝 11:29 UTC** — public `NAJY_smolvla_all11_gist30_60k_s1000`(manifest 사본 포함), loss 1.22→0.029 | — | **자동 public 아님** — 60K 뒤 수동 `hub_upload_ckpt.py sv_all11_gist30_s1000 60000 --root /raid/kiro-ai/outputs/smolvla --name NAJY_smolvla_all11_gist30_60k_s1000 --public`, 스냅샷에 `multi_manifest.json` 확인 |
 | J21 | sandia 2·3 | c150 drop_prog 60K s1000 | 체인 레시피도 150 으로 t01 담나, 진행도 유지되나 | 진행 15K | 06:00 UTC | sandia 채점·push |
 | J23 | sandia | `c100_drop_27D_60k_s1000` | M1 c100 + 영상 드롭아웃 .3 (진행도 없음, 16D) | 1000 | 조작 7/8 (t06 .48) | 조작 8/8 | 조작 8/8 | **조작 8/8** (t08 .54 경계·t11 .85) · 원핫/영상 ≥1 8/10 경계 | — | — | 449 / 122 (w=5 76) | 원핫 경로 열림 + t11 강함. J25(s2000)가 시드 짝 |
 | J24 | DGX1 0~7 | M1 c100 60K **두 시드**, `all11_tr_hot_dq.json`(**t05·t08 만** flag≥2 train 제외: 7+12 ep, −6,721 프레임) | 저품질 에피소드가 실기 성공률을 깎나 — 실기 t05·t08 에서 A(s1000)·J10(s2000)과 짝 비교(실기 목록 #19) | **끝 18:03 UTC** — public `…c100_m1dq_27D_60k_s{1000,2000}`, 오프라인 조작 7/8·8/8(A·J10 과 같은 자리, t05 .94·1.01 / t08 .63·.72) — §94.40. **실기 #19 로** | — | 역검증: 프레임 수가 감사 표의 제외량만큼 줄어야 한다(lerobot episodes 필터 noop 함정, 볼트 CLM-20260914) |
@@ -155,7 +155,7 @@
 
 **추천 순서(오늘)**: P1·P2(채점·확인, 1 GPU) → **R1 + R2 동시 투입**(8장, 10 h, 코드 0 — 실기 결과를 기다리는 동안 「시드 폭」 과 「덜 구움」 두 질문을 닫는다) → R3 설계·코드·codex 를 그 10 h 동안 → Q1·Q2 회신에 따라 R3/R4/R5 분기. sandia 는 휴식(사용자 10/11).
 
-## 실기 결과 — 10/11 로봇 PC 회신 (lerobot_trossen `docs/eval_najy_results_1011.md`, 커밋 bab1190) — **1ep 스크리닝, 성공률 아님**
+## 실기 결과 — 10/11 로봇 PC 회신 (lerobot_trossen `exp/13_eval_najy_20261011/RESULT.md`, 커밋 bab1190) — **1ep 스크리닝, 성공률 아님**
 로봇 PC 는 우선 1 네 모델을 **태스크 순서대로**(사용자: 위치 바꾸기 힘듦) 1ep 씩 돈다. t01·t02 끝, 다음 t03→t11. 판정 = 사람 관찰, 수치 = 실측.
 | 모델 | t01 (이동) | t02 (튜브 잡기) | 읽은 것 |
 |---|---|---|---|
@@ -171,7 +171,7 @@
 **학습 방향(사용자 결정 10/11 13:50 UTC)**: R3 보류 · R1·R2 는 끝까지 · 진행도(17D) 계열 추가 학습 우선순위 ↓(거짓 완료 2회 재현, 가드 셋 다 통과) · SmolVLA 추가 런 없음 · 새 레시피는 ① 실기 프레임 재예측(예측 청크가 작은지 vs 실행 층) ② 로봇 PC t02 재방문 때 J23/J28 같은 명령 + J10/J14 러너(드롭아웃 효과 vs 시작 자세 효과 분리) 뒤에 정한다. 지금: **t02 떨림 지표(chunk_smooth) 10모델** 돌려 B 만 낮은지 확인 → `/raid/kiro-ai/eval/SMOOTH_*_t02.json`.
 **가지 분기(탐색 지도 Q1~Q5)에 주는 것**: Q(GIST 혼합이 실기에서 먹나) → t01 에서 **예(n=1)**; Q(ACT vs SmolVLA) → t01·t02 모두 ACT 쪽; Q(진행도 완료 신호) → **거짓 완료 재현**(10/08 r4 와 같은 종류) — 체인 금지 유지. t02 의 「시연 속도 40~60%·경계 튐」 은 **새 축** — R3(기하 증강)보다 먼저 볼 것은 실기 프레임 재예측.
 
-## 실기(로봇 PC)로 넘어간 것 — 회신 대기 · **모델별 전체 목록은 lerobot_trossen `docs/eval_real_list.md`(10/10, 학습한 것 전부·오프라인은 참고만)** (10/08 11:43 KST 이후 없음) · E1~E5 는 lerobot_trossen `docs/eval_queue_1008.md` §11 (10/10 sandia 추가)
+## 실기(로봇 PC)로 넘어간 것 — 회신 대기 · **모델별 전체 목록은 lerobot_trossen `docs/eval_real_list.md`(10/10, 학습한 것 전부·오프라인은 참고만)** (10/08 11:43 KST 이후 없음) · E1~E5 는 lerobot_trossen `docs/notes/2026-10-08-eval_queue.md` §11 (10/10 sandia 추가)
 | 실기 큐 | 모델 | 무엇을 닫나 |
 |---|---|---|
 | O3·A5 | J10 (exec 30/60/100 A/B) | 청크 100 + exec 60 이 출발 실패를 닫는가 |
@@ -184,7 +184,7 @@
 | E4 | J12 `c100_drop_prog_27D_60k_s2000` | 체인 후보 B 의 시드 짝 (단일 단계만) |
 | E5 | J21 `c150_drop_prog_27D_60k_s1000` | 체인 후보 청크 150 (단일 단계만) |
 
-## 할 일 — 정책 선정 맞대기 (lerobot_trossen `docs/model_selection_1009.md` §10 을 큐로 옮김, 10/10 01:55 UTC)
+## 할 일 — 정책 선정 맞대기 (lerobot_trossen `docs/notes/2026-10-09-model_selection.md` §10 을 큐로 옮김, 10/10 01:55 UTC)
 | # | 머신·주체 | 할 일 | 끝났다는 증거 | 상태 |
 |---|---|---|---|---|
 | S1 | DGX1 waiter | J14 60K 끝 → public `…c100_gist30_27D_60k_s{1000,2000}` + 우리/GIST 홀드아웃 출발 표 | `/raid/kiro-ai/eval/c100_gist_long_status.txt` 에 `ALLDONE`, 허브에 두 레포 | **끝(02:02 UTC)** |
@@ -193,8 +193,8 @@
 | S4 | DGX1 Claude | `SMOKE=1 MIN_FREE_MIB=15000 scripts/launch_sv_gist30.sh` 20스텝 → 로그 4줄(`step:`·`num_learnable_params`·`num_frames=6,461,644`·`Weighted sampling active`) + GPU 피크·step 시간 기록 → `_smoke` 산출물 삭제. **주의**: 허용 규칙은 `MIN_FREE_MIB=15000 scripts/launch_…` 접두만 열려 있어 `SMOKE=1` 이 앞에 오면 분류기에 걸릴 수 있다 — 그러면 사용자가 `!` 로 띄운다 | 스모크 수치 한 줄 | **끝** — 피크 14.7 GB(GPU 1 기준)·0.50 s/step·검사 전부 통과 |
 | S5 | DGX1 Claude | 본런 `MIN_FREE_MIB=15000 scripts/launch_sv_gist30.sh` → 역검증: policy type smolvla · chunk 50 · steps 60000 · `scheduler_decay_steps=60000` · `num_frames=6,461,644`(J14 와 같음) · `Weighted sampling active` · 런 디렉터리 `multi_manifest.json` 에 `task_onehot` 0건 · 저장 `config.json` state shape 16 | 역검증 줄을 `multi_server_setup.md` J18 상태 칸에 | **끝** — 02:20 UTC 투입, 역검증 통과(J18 투입 절) |
 | S6 | DGX1 Claude | 본런 초반 Monitor(step 시간·NaN·OOM·recycle 뒤 재개) + 15K 체크포인트에서 `start_chunk_check`(SmolVLA 는 h50 만 의미) 로 중간 확인 | 15K 한 줄 | 진행 — **15K @04:41 UTC 확인**: `multi_manifest.json` 사본 있음(27항목, task_onehot 0), 15K config smolvla·chunk 50·state/action 16, loss 0.047, 오류 0. waiter `scripts/dgx/sv_gist30_after.sh` 가 업로드까지 |
-| S7 | DGX1 Claude | J18 60K → **수동 public 업로드**(위 J18 행 명령) → 스냅샷 `multi_manifest.json` 확인 → `model_selection_1009.md` §3 · `eval_queue_1008.md` §8 상태를 「가능」 → 로봇 PC 에 알림(1009 결과 문서 「DGX → Trossen PC1」) | 허브 레포 + 두 문서 상태 칸 | **끝(11:35 UTC)** — public, model_selection §3·실기 큐 §8 「가능」, 로봇 PC 알림(1008 결과 §9) |
-| S8 | 로봇 PC(사람) | 선정 1차 회차 M1~M5 (모델당 14 ep, 같은 시작 짝으로, ACT→SmolVLA 번갈아) — 명령은 `model_selection_1009.md` §3 (ACT 는 `HOT=<단계>/11` 필수) | `eval_najy_results_<MMDD>.md` 회차 기록 + 실패 분류 칸 | **가능 — 로봇 PC 대기** |
+| S7 | DGX1 Claude | J18 60K → **수동 public 업로드**(위 J18 행 명령) → 스냅샷 `multi_manifest.json` 확인 → `docs/notes/2026-10-09-model_selection.md` §3 · `docs/notes/2026-10-08-eval_queue.md` §8 상태를 「가능」 → 로봇 PC 에 알림(1009 결과 문서 「DGX → Trossen PC1」) | 허브 레포 + 두 문서 상태 칸 | **끝(11:35 UTC)** — public, model_selection §3·실기 큐 §8 「가능」, 로봇 PC 알림(1008 결과 §9) |
+| S8 | 로봇 PC(사람) | 선정 1차 회차 M1~M5 (모델당 14 ep, 같은 시작 짝으로, ACT→SmolVLA 번갈아) — 명령은 `docs/notes/2026-10-09-model_selection.md` §3 (ACT 는 `HOT=<단계>/11` 필수) | `exp/<번호>_eval_najy_<연월일>/RESULT.md` 회차 기록 + 실패 분류 칸 | **가능 — 로봇 PC 대기** |
 | S9 | DGX1 Claude | 결과 표 — 모델별 A·B 성공 수 · 같은 시작 짝(둘 다/한쪽/둘 다 실패) · 실패 분류 · 출발 s · 루프 Hz; scoreboard 에 열 둘(`act gist30 60K s1000`·`smolvla gist30 60K s1000`) | 결과 문서 §표 + scoreboard | 실기 뒤 |
 | S10 | 사용자 | **판정** — 미리 문턱 없음, 모델 섞지 않음, 고른 하나로 11단계 | 결정 기록(model_selection §8 에 추가) | 실기 뒤 |
 | S11 | DGX1 Claude | 고른 뒤: ACT 면 najy_plan G0→G1 + J15(GIST 50%) 재개 · SmolVLA 면 나머지 단계 확장(이동 단계 포함) 레시피 설계 → 큐 | 큐 행 | 판정 뒤 |

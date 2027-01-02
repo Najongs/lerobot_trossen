@@ -7,7 +7,7 @@
 | 뿌리 · `base_arrival/` | 뿌리 `.venv` (lerobot 0.4.4 · torch 2.10) |
 | `sim/` | `sim/.venv` — 12-30 저녁 옛 폴더에서 옮겨 온 진짜 폴더, 18G (lerobot 0.4.1 · torch 2.7 · mujoco) |
 ## 2. 다음 한 걸음
-없음(대기). 소유자가 디벨롭 후보 셋 중 하나를 고르시면 `docs/DEVELOP_2026-12-30.md` 2절 그 후보의 「첫 걸음」부터. 지도에서 가설이 오면 `docs/ops_review_20261223.md` 2절 표로 모델 자리를 확인하고 3절 1번부터.
+없음(대기). 소유자가 디벨롭 후보 셋 중 하나를 고르시면 `docs/notes/2026-12-30-develop/README.md` 2절 그 후보의 「첫 걸음」부터. 지도에서 가설이 오면 `docs/notes/2026-12-23-ops_review/README.md` 2절 표로 모델 자리를 확인하고 3절 1번부터.
 ## 3. 도는 것
 없음.
 ## 4. 감시와 기다림
@@ -33,4 +33,4 @@
 - 10-20 회차의 `basevel.csv` 는 DGX_1 에서 못 찾았다. 10-29 것만 `base_arrival` 레포에 있다.
 - HF 캐시에 폴더가 있다고 가중치가 있는 것은 아니다.
 ## 9. 읽을 곳
-`STATUS.md` → `README.md` 「폴더와 환경」 → `BRANCH.md` → `docs/DEVELOP_2026-12-30.md` → `docs/ops_review_20261223.md` → `docs/teacher_data_t01_1111.md`.
+`STATUS.md` → `README.md` 「폴더와 환경」 → `BRANCH.md` → `EXPERIMENTS.md`(실험 목록) → `docs/README.md`(글 차례) → `docs/notes/2026-12-30-develop/README.md` → `docs/notes/2026-12-23-ops_review/README.md` → `docs/notes/2026-11-11-teacher_data_t01.md`.

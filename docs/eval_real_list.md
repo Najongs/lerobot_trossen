@@ -1,15 +1,15 @@
 # 실기 Eval 전체 목록 — 학습한 것은 전부 로봇에서 돌린다 (2026-10-10, 표 하나)
 
-> ⚠ **12-23: 이 표의 `kiroaiseoul/NAJY_…` 모델은 허브에서 지워졌다(소유자 12-22) — 명령을 그대로 치면 못 받는다.** 남은 사본 자리는 [`ops_review_20261223.md`](ops_review_20261223.md) 2절.
+> ⚠ **12-23: 이 표의 `kiroaiseoul/NAJY_…` 모델은 허브에서 지워졌다(소유자 12-22) — 명령을 그대로 치면 못 받는다.** 남은 사본 자리는 [`docs/notes/2026-12-23-ops_review/README.md`](notes/2026-12-23-ops_review/README.md) 2절.
 
-> **사용자(10/10)**: 「오프라인 평가를 너무 신뢰하지 말고 Eval 실제로 다 돌려보게 리스트에 표로 정리해둬」. 오프라인 열은 **순서를 정하는 참고**일 뿐이고 판정은 이 표의 실기 결과다. 회차 상세·명령 정본은 [`eval_queue_1008.md`](eval_queue_1008.md)(O·A·R·S·V·N·C·E 번호)와 [`model_selection_1009.md`](model_selection_1009.md) §3, 누적 성공률은 [`eval_scoreboard.md`](eval_scoreboard.md). 학습 쪽 종합 표는 sim `docs/loop_board.md`.
+> **사용자(10/10)**: 「오프라인 평가를 너무 신뢰하지 말고 Eval 실제로 다 돌려보게 리스트에 표로 정리해둬」. 오프라인 열은 **순서를 정하는 참고**일 뿐이고 판정은 이 표의 실기 결과다. 회차 상세·명령 정본은 [`docs/notes/2026-10-08-eval_queue.md`](notes/2026-10-08-eval_queue.md)(O·A·R·S·V·N·C·E 번호)와 [`docs/notes/2026-10-09-model_selection.md`](notes/2026-10-09-model_selection.md) §3, 누적 성공률은 [`eval_scoreboard.md`](eval_scoreboard.md). 학습 쪽 종합 표는 sim `docs/loop_board.md`.
 > 서버: 1호기 = DGX1 · 2호기 = sandia · 실기 = Trossen PC1(사람이 실행, Claude 는 명령·기록).
 
 ## ▶ 11/11~ — 1단계 어긋남 실기: 0 · 5 cm·5° · 10 cm·10° 각 10회 (방향 2, DGX1 → Trossen PC1, 2026-11-11 KST)
-> **소유자(11-11)**: 3개월 목표는 방향 2 「바로잡는 시연」([`goal_direction_1111.md`](goal_direction_1111.md)). 끝 조건은 `STATUS.md` — 5 cm·5° 와 10 cm·10° 에서 각각 10회 중 7회 이상 정지, 녹화 전 모델보다 2회 이상 많음.
+> **소유자(11-11)**: 3개월 목표는 방향 2 「바로잡는 시연」([`docs/notes/2026-11-11-goal_direction.md`](notes/2026-11-11-goal_direction.md)). 끝 조건은 `STATUS.md` — 5 cm·5° 와 10 cm·10° 에서 각각 10회 중 7회 이상 정지, 녹화 전 모델보다 2회 이상 많음.
 > 성공은 **정책 단독**과 **도착 보정기 포함**을 따로 센다(11-10). 녹화 전 모델은 **녹화 전에 한 번**(기준선 — 소유자 11-10 「추가 녹화 전에」), **비교 날 녹화 뒤 모델과 같은 자리에서 한 번 더** 돈다.
 > **소유자(11-11 오후)**: 「녹화는 뺄거야 모델로 대체하도록 하려고함」 — 이 표의 「녹화 전 / 녹화 뒤 모델」은 「바로잡는 데이터를 넣기 전 / 넣은 뒤 모델」로 읽는다. 데이터를 만드는 방법은 소유자 확인 중.
-> 11-10 의 「흔든 자리 ±15 cm·±15° 10곳 1회씩」 을 이 표로 바꿨다 — ±15 는 그다음 걸음. 근거·배경: [`najy_synthesis_1110.md`](najy_synthesis_1110.md) 11·12절, [`research_status_plan_1111.md`](research_status_plan_1111.md) 5절.
+> 11-10 의 「흔든 자리 ±15 cm·±15° 10곳 1회씩」 을 이 표로 바꿨다 — ±15 는 그다음 걸음. 근거·배경: [`docs/notes/2026-11-10-najy_synthesis.md`](notes/2026-11-10-najy_synthesis.md) 11·12절, [`docs/notes/2026-11-11-research_status_plan.md`](notes/2026-11-11-research_status_plan.md) 5절.
 
 | 항목 | 값 |
 |---|---|
@@ -32,13 +32,13 @@ env -u BASE_BUDGET_DEG -u LEROBOT_BASE_THETA_BUDGET_DEG -u LEROBOT_CHUNK_SEAM_BL
 env -u BASE_BUDGET_DEG -u LEROBOT_BASE_THETA_BUDGET_DEG -u LEROBOT_CHUNK_SEAM_BLEND_TICKS -u LEROBOT_CHUNK_SMOOTH_TICKS \
   RUN_SUFFIX=off<어긋남>_<번호> scripts/eval_najy.sh kiroaiseoul/NAJY_act_task01_c100_gist30_soloall_16D_60k_s1000 1 100 1
 ```
-- **기록(회차마다 한 줄)**: 모델 · 어긋남 · 자리 번호 · 방향 ✓/✗ · 거리 ✓/✗ · 멈춘 곳 실측 θ·x(재생 대비 Δθ·Δx) · 도착 뒤 추가 회전량 · 루프 Hz · 로그 확인 줄 통과 여부. 결과는 `eval_najy_results_<MMDD>.md`, 성적표 B 표에 모델마다 「e100 정책 단독」 열.
-- **보정기 포함 집계**(선택, 시간이 남으면): 같은 자리를 로봇 PC 의 도착 보정기를 켜고 한 번 더 — 성적표에 「+ 보정기」 열을 따로. 정책 단독 집계에 섞지 않는다. 코드는 로봇 PC 쪽에 둔다(소유자 11-10). **이 회차들의 eval 데이터셋은 학습에 쓰지 않는다** — 라벨이 보정 명령이 아니라 정책 출력이다([`teacher_data_t01_1111.md`](teacher_data_t01_1111.md) 0절).
+- **기록(회차마다 한 줄)**: 모델 · 어긋남 · 자리 번호 · 방향 ✓/✗ · 거리 ✓/✗ · 멈춘 곳 실측 θ·x(재생 대비 Δθ·Δx) · 도착 뒤 추가 회전량 · 루프 Hz · 로그 확인 줄 통과 여부. 결과는 `exp/<번호>_eval_najy_<연월일>/RESULT.md`, 성적표 B 표에 모델마다 「e100 정책 단독」 열.
+- **보정기 포함 집계**(선택, 시간이 남으면): 같은 자리를 로봇 PC 의 도착 보정기를 켜고 한 번 더 — 성적표에 「+ 보정기」 열을 따로. 정책 단독 집계에 섞지 않는다. 코드는 로봇 PC 쪽에 둔다(소유자 11-10). **이 회차들의 eval 데이터셋은 학습에 쓰지 않는다** — 라벨이 보정 명령이 아니라 정책 출력이다([`docs/notes/2026-11-11-teacher_data_t01.md`](notes/2026-11-11-teacher_data_t01.md) 0절).
 - 분량: 녹화 전 기준선 30회(0·5·10 × 10) + 재생 1회. 비교 날은 두 모델 60회 + 재생 1회.
 - 녹화는 아래 「t01 추가 녹화」 다.
 
 ## ▶ 10/21~ — t01 추가 녹화 (ADD, 14D)
-> **사용자(10/20)**: 「리커버리 및 천천히 동작해서 찍는 데이터셋 찍어야할듯함 … 학습만으로는 해결방법이 잘 안보임」. 녹화안 · 규칙 · 에피소드 기록 형식은 [`recording_t01_add_1021.md`](recording_t01_add_1021.md). 묶음은 흔든 출발 30 · 회전 중간 출발 9 · 과회전 리커버리 12 · 천천히 10~15 이다. 녹화가 끝나면 DGX 가 「원본 + ADD」 로 #76 레시피를 학습해 이 표에 올린다.
+> **사용자(10/20)**: 「리커버리 및 천천히 동작해서 찍는 데이터셋 찍어야할듯함 … 학습만으로는 해결방법이 잘 안보임」. 녹화안 · 규칙 · 에피소드 기록 형식은 [`docs/notes/2026-10-21-recording_t01_add.md`](notes/2026-10-21-recording_t01_add.md). 묶음은 흔든 출발 30 · 회전 중간 출발 9 · 과회전 리커버리 12 · 천천히 10~15 이다. 녹화가 끝나면 DGX 가 「원본 + ADD」 로 #76 레시피를 학습해 이 표에 올린다.
 
 ## ▶ 10/20 오후 — exec 비교 (t01 · t02), 이 절부터 본다 (DGX1 → Trossen PC1, 2026-10-20 KST)
 > **사용자(10/20)**: 「외부 요인이 너무 많다 … 하나씩 제외하며 깔끔하게 두고 테스트」 → 「일단 2번만 진행하게 Trossen PC 에 보내줘. Task1, 2 exec 비교」. **바뀌는 것은 exec 하나뿐**이다 — 모델·자리·코드·스위치를 모두 고정한다. 아래 「10/20 — 단계 전문가 먼저」 절의 남은 회차(t03·t02 비교)는 이 절이 끝난 뒤로 미룬다.
@@ -73,7 +73,7 @@ env -u BASE_BUDGET_DEG -u LEROBOT_BASE_THETA_BUDGET_DEG -u LEROBOT_CHUNK_SEAM_BL
 ### 기록 (회차마다 한 줄)
 - **t01** — `basevel.csv` 실측으로 세 시점의 θ·x: ① **첫 정지**(출발 3 s 뒤, 실측 |x.vel| < 0.02 m/s 이고 |θ.vel| < 2 °/s 가 0.5 s 이어진 첫 시각) ② **12 s** ③ **20 s(끝)**. 그리고 충돌·이탈 여부, 사람 판정 한 줄. 같은 날 재생 도착(첫 정지)과의 Δθ·Δx 를 같이 적는다.
 - **t02** — 양손 쥐고 듦 ✓ / 왼손만 +p / 실패, 손마다 첫 닫힘 시각, 그리퍼 여닫기 횟수(재시도), 실패 꼴(높이·안 엶·다른 동작으로 넘어감).
-- 공통: 회차 이름 · exec · 루프 Hz · 로그 확인 줄(위 「실행 스위치」) 통과 여부. 결과는 `eval_najy_results_1020.md` 에 「exec 비교」 절로, 회차 데이터셋은 지금처럼 허브에 public — DGX 가 청크마다 다시 예측해 온라인 = 오프라인인지 회차마다 표시한다.
+- 공통: 회차 이름 · exec · 루프 Hz · 로그 확인 줄(위 「실행 스위치」) 통과 여부. 결과는 `exp/18_eval_najy_20261020/RESULT.md` 에 「exec 비교」 절로, 회차 데이터셋은 지금처럼 허브에 public — DGX 가 청크마다 다시 예측해 온라인 = 오프라인인지 회차마다 표시한다.
 
 ### 읽는 법
 - exec 별 5 회의 **첫 정지 θ·x 퍼짐**과 **첫 정지 → 20 s 사이 흐름(Δx)**, t02 는 exec 별 ✓ 수. 2 회 이상 차이가 나는 exec 만 「다르다」 로 본다(5 회라 그 아래는 같은 것으로 둔다).
@@ -124,7 +124,7 @@ env -u BASE_BUDGET_DEG -u LEROBOT_BASE_THETA_BUDGET_DEG -u LEROBOT_CHUNK_SEAM_BL
 - 판정(10/19 새 기준): 재생 도착 대비 |Δθ| ≤ 8° · |Δx| ≤ 0.15 m · 충돌 없음. 회차 꼬리에 `_bb84m` 이 붙었는지 확인.
 
 ### 4. 기록
-- 회차마다 맨 아래 「결과 기록」 에 한 줄 + `eval_najy_results_1020.md`. 회차 이름·모델 #·성공/실패·실패 꼴(출발 못함·그리퍼·덜 돎/더 돎·충돌)·루프 Hz.
+- 회차마다 맨 아래 「결과 기록」 에 한 줄 + `exp/18_eval_najy_20261020/RESULT.md`. 회차 이름·모델 #·성공/실패·실패 꼴(출발 못함·그리퍼·덜 돎/더 돎·충돌)·루프 Hz.
 - 끝나면 10/19 절 §2(2c 자리 보정 시험 등)로 이어 간다.
 
 ## ▶ 10/19 정비 — 이 절부터 본다 (DGX1 → Trossen PC1, 2026-10-19 KST)
@@ -132,7 +132,7 @@ env -u BASE_BUDGET_DEG -u LEROBOT_BASE_THETA_BUDGET_DEG -u LEROBOT_CHUNK_SEAM_BL
 > **사용자(10/19)**: 「실기 돌려볼 리스트 정리해서 Trossen PC에 보내줘.」 마지막 실기는 10/15 다(10/16 절은 아직 한 회차도 돌지 않았다). 그래서 **10/16 절의 순서표·명령을 그대로 쓰고**, 그 뒤에 나온 **상대 EEF 모델(#62~#69)** 을 이 절에서 끼워 넣는다. 옛 모델 명령은 10/16 §3 그대로다. 이 절의 시각은 전부 KST 다.
 > 바뀐 것: ① **t02 에 2c 「자리 보정 시험」 신설(1순위)** — 랙을 3~5 cm 옮긴 자리에서 #63 ↔ #2 3 대 3. ② t02 2a(시연 구멍 그대로)의 반복에 #63 을 넣었다. ③ #69(state 제거 120K)는 2순위 — #62 를 대신한다. ④ 시드 짝(#66·#67)과 120K(#68)는 2c 결과에 따라 도는 조건부 회차. ⑤ #64·#65·#62 는 보류, #70·#71(120K public 10/19 21:40 KST)은 #69 의 시드 짝으로 보류.
 
-### 0′. 10/19 오후 — 다음 세션 첫 순서 (DGX 답은 [`eval_najy_results_1019.md`](eval_najy_results_1019.md) 「DGX 답」)
+### 0′. 10/19 오후 — 다음 세션 첫 순서 (DGX 답은 [`exp/17_eval_najy_20261019/RESULT.md`](../exp/17_eval_najy_20261019/RESULT.md) 「DGX 답」)
 1. `git pull origin main` — **ade0a78** 이 있어야 한다(`grep -c BASE_TORQUE scripts/eval_najy.sh` ≥ 1).
 2. **출발 이상 진단 2 회 (먼저, 각 1 ep, 베이스 토크 끔 — 바퀴가 안 돌아 안전하다. 팔은 움직인다)**. 재생 ep30 자리에서:
    ```bash
@@ -202,7 +202,7 @@ LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=<s>/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 script
 | #70 · #71 (#64·#65 를 120K 까지) | #69 의 시드 짝 — 오프라인에서 #69 와 같은 띠(GIST IK 유지 48·64 vs 70, t11 .29·.41 vs .43). #69 결과가 극단적일 때 시드 운인지 가를 때만 돈다 |
 
 ### 5. 기록
-- 회차마다 맨 아래 「결과 기록」 에 한 줄 + 그날 날짜 문서 `eval_najy_results_<MMDD>.md` 에 상세. 상대 EEF 회차는 **state_free 값 · 유지 누적 K · 루프 Hz** 를 같이 적는다. 2c 는 **랙을 옮긴 방향·거리**를 회차마다 적는다.
+- 회차마다 맨 아래 「결과 기록」 에 한 줄 + 그날 날짜 문서 `exp/<번호>_eval_najy_<연월일>/RESULT.md` 에 상세. 상대 EEF 회차는 **state_free 값 · 유지 누적 K · 루프 Hz** 를 같이 적는다. 2c 는 **랙을 옮긴 방향·거리**를 회차마다 적는다.
 - 그다음 `git push origin main` (로봇 PC 의 origin = Najongs fork).
 
 ## ▶ 10/16 정비 — 이 절만 본다 (DGX1 → Trossen PC1, 2026-10-16 KST)
@@ -230,7 +230,7 @@ LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=<s>/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 script
    - 재생 명령에서 `LEROBOT_REPLAY_DATASET` 가 빠지면 정책이 돈다(10/15 1059).
    - 명령에 `| tail` 을 붙이지 않는다(실패해도 exit 0 이 된다).
    - **`BASE_BUDGET_DEG` 는 `export` 하지 말고 명령 앞에만 붙인다.** 끔 회차는 이 변수가 없는 명령 그대로 돈다.
-6. **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄을 적고, 상세는 `eval_najy_results_1016.md`(새로 만든다)에 적는다. 그다음 `git push origin main`. 끝나면 `scripts/eval_najy_post.sh <회차>` 의 `.summary.txt` 에 `-- 베이스 회전 예산` 줄이 생긴다(bb105 회차만 내용이 있다).
+6. **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄을 적고, 상세는 `exp/<번호>_eval_najy_20261016/RESULT.md`(새로 만든다)에 적는다. 그다음 `git push origin main`. 끝나면 `scripts/eval_najy_post.sh <회차>` 의 `.summary.txt` 에 `-- 베이스 회전 예산` 줄이 생긴다(bb105 회차만 내용이 있다).
 
 ### 1. 지금까지 실기 (요약 — 상세는 결과 기록·날짜 문서)
 
@@ -584,8 +584,8 @@ LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts
 > **추가(10/16 05:00 KST, 1호기(DGX1) 단계 헤드 4런 끝)** — **#58~#61 을 표에 올렸다(전부 public).** #58 = #27 에서 그대로 +30K(대조), #59 = + 단계별 헤드, #60 = 헤드 + pad_hold, #61 = pad_hold 만. **#59·#60 은 로봇 플러그인의 새 로드 훅이 있어야 실린다** — 로봇 PC 에서 `git pull` 뒤 로그에 `[stage_heads] 단계 헤드 K=11 를 붙여 싣는다` 가 찍혀야 한다(없으면 shape 오류로 즉시 죽는다 — 조용히 틀리게 도는 경로는 없다). 회차: 같은 장면 경계 단계(t05 · t11 · t08 · t04)에서 **#58 과 번갈아** 각 3 회, #60 은 t01·t07·t11 끝에서 멈추나도 본다. **주의 — 4런 공통으로 t08 출발이 약해졌다**(오프라인 h100 비 #27 .58 → .20~.35, 이어 학습 자체 효과 + pad_hold 가 더함): t08 은 #27 대체 후보로 쓰지 말고 #58 과의 비교로만. 우선 2(1순위 회차 뒤). #53·#54·#55 는 public·채점 끝(t08 출발: #53 .58 → #54 1.05).
 > **추가·정정(10/15 01:40 UTC, 사용자 「오프라인 결론으로 닫힌 것 중 한 번에 돌려야 하는 것 없는지 다시 확인」)** — 빠져 있던 것을 넣었다. ① **실행 층 기본값(블렌딩 켬)도 실기 3 대 3 이 없었다**(10/13 1052 끔 ↔ 1053 켬 각 1 회, 둘 다 실패, 자리 A?, 동작 지표로만 정함) → t03(#2 가 10/13 1139 에 성공한 단계)에서 **#2 블렌딩 켬 ↔ 끔 번갈아 각 3 회**를 2순위에(같은 날·같은 자리에서 짝이 되도록 1순위 회차와 섞지 않는다, O16). exec 60·다듬기 w=3 도 실기 비교 없이 오프라인으로 정한 값이다 — 이번엔 블렌딩만. ② **흔든 시작(B) 시험이 어디에도 없었다** — 목표가 「흔든 시작에서 70%」 인데 「자리 어긋남을 보정하는 모델은 없다」 는 [추정]이고(model_selection §1), 오프라인 프록시는 변별력이 없다(sim §94.42). t01 #27 · t02 #40 · t03 #2 에 A✓ 에서 베이스만 5 cm / 10° 옮긴 회차를 2순위로(O17). ③ **t01 랙 튜브 장면** — 10/11 #2 성공 회차는 랙이 비어 있었고, 튜브 있는 장면에서 82° 지점 남은 회전 예측이 더 크다(10/15 재예측) → t01 「랙 빈」 #2 2 회(O18). ④ **#51(t02 단계 전문가, 같은 레시피)을 1순위 3 회로** — 모델 행은 「각 3 회」 인데 표는 2순위 2 회였다(불일치). 오프라인 t02 출발 GIST ho .98 vs #2 .70 으로 가장 강한 신호다. #52 는 2순위 3 회. ⑤ #50 을 t03 2순위에 2 회(위 23:30 줄에서 말만 하고 행에 없었다). ⑥ #53·#54(1호기 ≈10/15 09:20 UTC 끝)를 **허브에 있으면** t08 3 대 3 · t07 1 회로. ⑦ GIST 50% #31 을 t01·t02 스크리닝 1 회씩(O3 의 혼합 비율). ⑧ 2a 행의 「O16」 은 O15 의 오기 — 고쳤다. ⑨ **SmolVLA(#36·#40) 는 실행 층이 다르다** — `eval_smolvla.sh rec` 는 자체 commit 30 + fade 5 + 4 샘플 앙상블이고 블렌딩·다듬기 변수를 쓰지 않는다. t02 C1′(#40 ↔ 전문가 ↔ #2)은 「모델 + 그 모델의 실행 층」 비교로 읽는다. 블렌딩 끔 회차는 `LEROBOT_CHUNK_SEAM_BLEND_TICKS=0` 을 명령에 명시했다(셸에 켜 둔 값이 있어도 끈다).
 > **추가(10/15 06:00 UTC, 사용자 「Eval 리스트에 올려두고」)** — **t05 전문가 exec 30 ↔ 60 ↔ 100 번갈아 각 3 회를 t05 2순위 맨 앞에 넣었다.** 묻는 것: 조작은 길게 실행하는 쪽이 유리한가. 지금 근거는 같은 모델의 e30 1/3 · e100 1/1(10/02 · 10/06, 블렌딩·다듬기 전, 1~3 회)뿐이고, 60 은 실기 비교 없이 정했다. 이동(t01 #27 e30 ↔ e60)과 짝을 이뤄 「이동은 출발 길게 · 도착 짧게, 조작은 길게」 가설을 확인한다. 기록할 것: 버리기 성공(둘/하나), 청크 경계 움찔, 중간 멈춤에 갇혔는지. 2순위 77 → 86 회 ≈ 9.1 h.
-> **추가(10/15 05:40 UTC, 사용자 「exec 30 ↔ 60 t01 2순위로 올리고」)** — **#27 exec 30 ↔ exec 60 번갈아 3 대 3 을 t01 2순위 맨 앞에 넣었다.** 같은 ep30 자리 + 바닥 표시에서 한다. 묻는 것: exec 60 은 82° 에 도달한 뒤에도 최대 2.9 s 동안 묵은 청크를 그대로 실행한다(꼬리). 실측 꼬리는 +2~+20°, 대개 +11° 이고, 새 청크로 더 돈 큰 과회전과는 따로 갈랐다(DGX 분석). exec 30 에서 꼬리와 실측 도착각이 줄어드나, 출발은 막히지 않나(exec 5 는 거의 정지했다). 기록할 것: 82° 도달 시각 · 도달 뒤 회전(명령/실측) · 끝 각도 · 처음 3 s 회전·전진 · 정지 여부. 근거: [1015 DGX 분석](eval_najy_results_1015.md). 2순위 71 → 77 회 ≈ 8.1 h. (t01 2순위 칸의 「(12)」 는 전문가를 1순위로 옮긴 뒤 11 이었다 — 이번에 17 로 고쳤다.)
-> **추가(10/15 04:30 UTC, 사용자 「일단 올려두고」)** — **t01 전문가 `task01_move_to_tube_rack_14D` ↔ #27 번갈아 3 대 3 을 t01 1순위로 올렸다**(2순위에서 뺐다). 근거는 실기 출발 프레임 재예측이다: 전문가는 첫 3 s 회전 +45~59°·전진 0 이고 어긋난 자리에서도 유지했다. 11단계 #27 은 5~21° 다([1015 DGX 분석](eval_najy_results_1015.md)). 묻는 것: 단일 단계가 도착(각도·거리·정지)도 더 정확한가. 기록할 것: 도착각·거리·정지 여부·다음 단계로 넘어가는지. **#1 은 남은 회차에서 뺐다**(출발 못 함 2/2, 재예측에서도 출발 경계에 걸림). t01 1순위 남은 회차 10 회. 모두 재생 ep30 자리 + 바닥 표시에서 한다.
+> **추가(10/15 05:40 UTC, 사용자 「exec 30 ↔ 60 t01 2순위로 올리고」)** — **#27 exec 30 ↔ exec 60 번갈아 3 대 3 을 t01 2순위 맨 앞에 넣었다.** 같은 ep30 자리 + 바닥 표시에서 한다. 묻는 것: exec 60 은 82° 에 도달한 뒤에도 최대 2.9 s 동안 묵은 청크를 그대로 실행한다(꼬리). 실측 꼬리는 +2~+20°, 대개 +11° 이고, 새 청크로 더 돈 큰 과회전과는 따로 갈랐다(DGX 분석). exec 30 에서 꼬리와 실측 도착각이 줄어드나, 출발은 막히지 않나(exec 5 는 거의 정지했다). 기록할 것: 82° 도달 시각 · 도달 뒤 회전(명령/실측) · 끝 각도 · 처음 3 s 회전·전진 · 정지 여부. 근거: [1015 DGX 분석](../exp/16_eval_najy_20261015/RESULT.md). 2순위 71 → 77 회 ≈ 8.1 h. (t01 2순위 칸의 「(12)」 는 전문가를 1순위로 옮긴 뒤 11 이었다 — 이번에 17 로 고쳤다.)
+> **추가(10/15 04:30 UTC, 사용자 「일단 올려두고」)** — **t01 전문가 `task01_move_to_tube_rack_14D` ↔ #27 번갈아 3 대 3 을 t01 1순위로 올렸다**(2순위에서 뺐다). 근거는 실기 출발 프레임 재예측이다: 전문가는 첫 3 s 회전 +45~59°·전진 0 이고 어긋난 자리에서도 유지했다. 11단계 #27 은 5~21° 다([1015 DGX 분석](../exp/16_eval_najy_20261015/RESULT.md)). 묻는 것: 단일 단계가 도착(각도·거리·정지)도 더 정확한가. 기록할 것: 도착각·거리·정지 여부·다음 단계로 넘어가는지. **#1 은 남은 회차에서 뺐다**(출발 못 함 2/2, 재예측에서도 출발 경계에 걸림). t01 1순위 남은 회차 10 회. 모두 재생 ep30 자리 + 바닥 표시에서 한다.
 > **정정(10/15, 사용자 「흔든 시작 일단 스킵하자」)** — ② 의 흔든 시작(B) 7 회를 표에서 뺐다. O17 은 실기 미확인으로 남는다. 2순위 78 → 71 회.
 > **사용자(10/14)**: 「오프라인으로 결론 닫고 왔는데 실험해 보면 좋을 것들도 정리해서 Eval 한 번에 진행하자. Trossen PC 에 전달해 줘」. 아래 두 절(「먼저 돌릴 것」 의 남은 2b·3·5·8 과 「10/15~ 비교 라운드」)을 **이 표 하나로 합쳤다**. 그 두 절은 비교 정의(C1~C10)·지난 명령의 기록으로만 둔다.
 > **방식**: 태스크 순서(t01 → t11)를 지킨다. 행마다 **1순위**를 먼저 돌고, 시간이 남으면 **2순위**. 1순위 85 회 ≈ 9 h, 2순위 53 회 ≈ 5.5 h (**10/15 01:40 UTC 갱신 → 1순위 88 회 ≈ 9.3 h · 2순위 78 회 ≈ 8.3 h**, 아래 정정 줄 · **같은 날 다시: 흔든 시작 스킵 → 2순위 71 회 ≈ 7.5 h**) — 하루에 1순위, 다음 날 2순위가 현실적이다. **(10/14 18:10 UTC 바꿈: 사용자 「속도 입력은 실기 비교해야 하는 것 아님?」 → #49(C4)를 t01·t03 에서 #2 와 각 3 회, #50(C2′)을 t05 에서 각 3 회로 1순위에 올림)** 「확정」 비교는 같은 자리에서 번갈아 각 3 회(판정: 성공 수 2 이상 차이).
@@ -635,7 +635,7 @@ LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts
 | **10** | **task10 선반으로 이동** | **이동 후보 #27** · C6 GIST(#1) · C6′(#32) · ○ C3 · C9 · C5 | 시연 자리, 비커를 쥐어 준다. 재생으로 A✓: `LEROBOT_REPLAY_DATASET=kiroaiseoul/task10_move_to_beaker_shelf LEROBOT_REPLAY_EPISODES=88 LEROBOT_REPLAY_RUN_POLICY=0 RUN_SUFFIX=replay_ep88 HOT=10/11 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 10 60 1` | #2 → #27 → #1 (3) | #32 → #39 → #29 → 전문가 (4) | #2: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=10/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 10 60 1` · #27: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=10/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_120k_s1000 10 60 1` · #1: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=10/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_m1_27D_60k_s2000 10 60 1` · #32: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=10/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30mv_sw_27D_60k_s1000 10 60 1` · #39: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=10/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_cos_27D_60k_s1000 10 60 1` · #29: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=10/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_dq_27D_60k_s1000 10 60 1` · 전문가: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/act_task10_move_to_beaker_shelf_14D_100k_fp32 10 60 1` | 선반 앞에서 멈추면 ✓, 더 돈 각도 기록 |
 | 11 | task11 비커 선반에 놓기 | 첫 실기 · **#40 조작** · C3 · C9 (전문가 없음) | 시연 자리. 재생으로 A✓: `LEROBOT_REPLAY_DATASET=kiroaiseoul/task11_place_beaker_on_the_shelf LEROBOT_REPLAY_EPISODES=98 LEROBOT_REPLAY_RUN_POLICY=0 RUN_SUFFIX=replay_ep98 HOT=11/11 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 11 60 1` | #2 → #40 (2) | #39 → #29 (2) | #2: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 11 60 1` · #40: `POLICY=kiroaiseoul/NAJY_smolvla_all11_gist30_fp32_aq64_60k_s1000 scripts/eval_smolvla.sh 11 rec 1` · #39: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_cos_27D_60k_s1000 11 60 1` · #29: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_dq_27D_60k_s1000 11 60 1` | 놓으면 ✓ |
 
-- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄(태스크 순서), 상세는 `eval_najy_results_1015.md`(또는 날짜 문서) → `git push origin main`. 6·9 행은 **잡기/이동(닫기/물러남)을 나눠** 적는다 — 섞인 단계를 둘로 나눌지 정하는 근거다.
+- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄(태스크 순서), 상세는 `exp/16_eval_najy_20261015/RESULT.md`(또는 날짜 문서) → `git push origin main`. 6·9 행은 **잡기/이동(닫기/물러남)을 나눠** 적는다 — 섞인 단계를 둘로 나눌지 정하는 근거다.
 - **안 하는 것** (10/15 01:40 UTC 다시 씀 — 학습한 모델은 전부 이유를 단다): state 드롭아웃 #43~#48(A✓ 에서 이득 없음, 10/14 선정) · **#19** J24 우리 데이터 품질 필터(M1 레시피, 오프라인 A·J10 과 같은 자리 §94.40 — 기준이 GIST 레시피로 바뀌어 그 정제판 #29 가 대신 돈다) · **#33** 통계만 바꾼 판(오프라인 통계 효과 0, §94.54) · **#7** 기하 증강(증강은 60K 에서 이득 없음 §94.37, 실기 t02 에서도 시작 폭 안 넓힘 §94.28) · **#14** M3 이동 4단계 묶음(청크 30 — 정지 시작에서 못 빠져나온다 §94.31; 이동 후보는 #27) · **#10·#11·#20** 청크 150 의 시드·진행도 판(C7 #4 ↔ #9 결과 뒤) · **#3·#8·#24·#37** 진행도 칸 17D(체인 러너 전용, 「거짓 완료」 §94.53 — 체인 bring-up 라운드에서) · **#21~#23** 진행도 없는 드롭아웃(#3 과 짝, 같은 라운드) · **#5·#6·#30·#34·#38·#42·#46·#47** 시드 짝(짝 모델이 실기에서 이긴 뒤) · **#12·#13·#35** 옛 SmolVLA(#12 bf16 갱신 소실 §94.49, #35 언프리즈 — #36·#40 이 대신) · **#55** #53 시드 짝(2호기 학습 중) · odom 입력(학습 모델 없음) · exec 60·다듬기 w=3 의 실기 3 대 3(이번엔 블렌딩만 — 다음 라운드 후보).
 
 ## ▶ 먼저 돌릴 것 — 실기 대기 모델 첫 실기, 태스크 순서 (DGX1 → Trossen PC1, 2026-10-14 15:10 UTC) · 10/15 첫 세션
@@ -670,7 +670,7 @@ LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts
 | **5** | **task05 튜브 버리기** | 청크 100 세대 t05 첫 실기 — 대기 모델 · 전문가 중 버리는 모델이 있나 | 양손에 튜브. 재생 `LEROBOT_REPLAY_DATASET=kiroaiseoul/task05_tube_disposal LEROBOT_REPLAY_EPISODES=69 LEROBOT_REPLAY_RUN_POLICY=0 RUN_SUFFIX=replay_ep69 HOT=5/11 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 5 60 1` 로 A✓ 를 먼저 | #2 → #39 → #29 → #27 → #25 → 전문가(16D) (6) | #2: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=5/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 5 60 1` · #39: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=5/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_cos_27D_60k_s1000 5 60 1` · #29: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=5/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_dq_27D_60k_s1000 5 60 1` · #27: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=5/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_120k_s1000 5 60 1` · #25: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=5/11 LEROBOT_CHUNK_SMOOTH_TICKS=5 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_drop_27D_60k_s1000 5 60 1` · 전문가: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/act_task05_tube_disposal_60000 5 60 1` | 둘 다 트레이에 떨어뜨리면 ✓, 하나면 +p. 되는 모델은 비교 라운드 t05 확정에 올린다 |
 | **8** | **task08 비커 꺼내 놓기** | #39 의 오프라인 t08 개선(.60 → .90)이 실기에도 보이나 | 재생 `LEROBOT_REPLAY_DATASET=kiroaiseoul/task08_takeout_and_put_beaker LEROBOT_REPLAY_EPISODES=157 LEROBOT_REPLAY_RUN_POLICY=0 RUN_SUFFIX=replay_ep157 HOT=8/11 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 8 60 1` 로 A✓ 를 먼저 | #2 → #39 → #29 → #27 (4) | #2: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=8/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 8 60 1` · #39: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=8/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_cos_27D_60k_s1000 8 60 1` · #29: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=8/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_dq_27D_60k_s1000 8 60 1` · #27: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=8/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_120k_s1000 8 60 1` | #39 만 출발·진행하면 비교 라운드 C3 t08 확정을 먼저 돈다 |
 
-- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄(태스크 순서), 상세는 `eval_najy_results_1015.md` → `git push origin main`. 점수판 [`eval_scoreboard.md`](eval_scoreboard.md) 「청크 100 세대」 표에 #39·#29·#27·#25·#41·#40 열을 더한다.
+- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄(태스크 순서), 상세는 `exp/16_eval_najy_20261015/RESULT.md` → `git push origin main`. 점수판 [`eval_scoreboard.md`](eval_scoreboard.md) 「청크 100 세대」 표에 #39·#29·#27·#25·#41·#40 열을 더한다.
 - t04 는 이 세션에서 뺐다(붓기는 액체·비커 준비가 커서 비교 라운드 세션 2 에서 한꺼번에).
 
 ## ▶ 지금 돌릴 것 — 10/15~ 비교 라운드, 태스크 순서 (DGX1 → Trossen PC1, 2026-10-14 11:00 UTC) · 이 표만 본다
@@ -687,7 +687,7 @@ LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts
 | 비교 | 질문 | 모델 짝 | 확정 태스크 (각 3 회) | 스크리닝 태스크 | 오프라인에서 본 것 |
 |---|---|---|---|---|---|
 | **C1** | ACT 와 SmolVLA 중 무엇이 나은가 | #2 ↔ #36(SmolVLA fp32, 가장 차분했던 것) | t01 | t02·t03·t05 | SmolVLA 가 같거나 짐 · 실기 0/7 은 자리 미확인 |
-| **C1′** | (10/15 추가) t02 조작은 SmolVLA+쿼리(#40)가 전문가보다 나은가 · **쿼리가 효과인가(#36)** | #40 ↔ t02 전문가 `task02_pickup_tubes_14D` ↔ #36(쿼리 없음) | t02 | — | 10/15 실기 1 회: #40 양손 쥠·정지, 전문가 왼손만. 재예측: 11단계 ACT 는 1~4 cm 높게 겨냥하고 전문가·#40 은 튜브 높이 쪽(실기 성패가 높이 하나로 갈리지는 않음 — #40 +1.6 cm 성공)([1015 DGX 분석](eval_najy_results_1015.md)). t01 정지는 #40 도 실패 — 이동 단계 비교 아님 |
+| **C1′** | (10/15 추가) t02 조작은 SmolVLA+쿼리(#40)가 전문가보다 나은가 · **쿼리가 효과인가(#36)** | #40 ↔ t02 전문가 `task02_pickup_tubes_14D` ↔ #36(쿼리 없음) | t02 | — | 10/15 실기 1 회: #40 양손 쥠·정지, 전문가 왼손만. 재예측: 11단계 ACT 는 1~4 cm 높게 겨냥하고 전문가·#40 은 튜브 높이 쪽(실기 성패가 높이 하나로 갈리지는 않음 — #40 +1.6 cm 성공)([1015 DGX 분석](../exp/16_eval_najy_20261015/RESULT.md)). t01 정지는 #40 도 실패 — 이동 단계 비교 아님 |
 | **C2** | 원핫이 실제로 단계를 고르나 | 같은 t05 장면에서 원핫 **5/11 vs 4/11** — #2 · #25(영상 드롭아웃, 원핫 경로가 더 열린 모델) | t05 (#2 원핫 4 ×2) | — | 원핫 이득 없음 · 모델은 장면으로 단계를 고른다 |
 | C2′ | 원핫 없는 11단계 모델이 단계별 실기에서 나쁜가 (원핫을 쓸 이유가 실기에 있나) | #2 ↔ **#50 J46**(J14 에서 원핫만 뺌, 16D) — **학습 중**(1호기, ≈10/14 22:30 UTC) + 로봇 쪽 0 채움 경로(eval_najy.sh 수정, codex) 뒤 | t05 · t02 | 나머지 | 없음(10/14 투입) |
 | **C3** | lr 감쇠(cosine)가 나은가 | #2 ↔ #39 | t02 · t08 | 나머지 전 단계 | 조작 8/8, t08 .60→.90 |
@@ -721,13 +721,13 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 | **11** | **task11 비커 선반에 놓기** | 첫 실기 · C3 · C9 (전문가 없음) | 시연 자리. 재생 `LEROBOT_REPLAY_DATASET=kiroaiseoul/task11_place_beaker_on_the_shelf LEROBOT_REPLAY_EPISODES=98 LEROBOT_REPLAY_RUN_POLICY=0 RUN_SUFFIX=replay_ep98 HOT=11/11 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 11 60 1` 로 A✓ 를 먼저 | #2 → #39 → #29 (3) | #2: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 11 60 1` · #39: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_cos_27D_60k_s1000 11 60 1` · #29: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=11/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_dq_27D_60k_s1000 11 60 1` |
 | 녹화 | task02 (그리고 다른 단계) | **로봇 자리가 달라도 잡게 할 데이터** — 지금 모델은 양손 모두 시연에서 손이 가던 자세로 그대로 간다 | 시연 40 ep 이상, **ep 마다 로봇 정지 위치를 ±5 cm·±10° 안에서 바꾼다**, 튜브 구멍도 바꿔 가며 | — | `lerobot-record` 로 새 repo `kiroaiseoul/task02_pickup_tubes_place_<날짜>` (기존 repo 덮어쓰기 금지) · ep 마다 「A 기준 어느 쪽으로 몇 cm·몇 °」 메모 |
 
-- **결과 → 판정**: 확정 비교는 3 회 대 3 회에서 **성공 수가 2 이상 차이**나면 그 쪽으로 정한다(예: 3/3 vs 1/3). 차이가 1 이하면 「차이 없음 — 단순한 쪽(기준 #2)을 유지」. 판정은 DGX 가 결과 문서를 받아 [`model_selection_1014.md`](model_selection_1014.md) 에 적는다.
-- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄(태스크 순서), 상세는 `eval_najy_results_<MMDD>.md` → `git push origin main`.
+- **결과 → 판정**: 확정 비교는 3 회 대 3 회에서 **성공 수가 2 이상 차이**나면 그 쪽으로 정한다(예: 3/3 vs 1/3). 차이가 1 이하면 「차이 없음 — 단순한 쪽(기준 #2)을 유지」. 판정은 DGX 가 결과 문서를 받아 [`docs/notes/2026-10-14-model_selection.md`](notes/2026-10-14-model_selection.md) 에 적는다.
+- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄(태스크 순서), 상세는 `exp/<번호>_eval_najy_<연월일>/RESULT.md` → `git push origin main`.
 
 ## ▶ 지금 돌릴 것 — 10/15 선정 라운드, 태스크 순서 (DGX1 → Trossen PC1, 2026-10-14 10:40 UTC) · 이 표만 본다
 > **⛔ 10/16 정비로 대체됨 — 이 절의 명령은 돌리지 마라. 맨 위 「▶ 10/16 정비」 절만 본다.** (비교 정의·지난 기록으로만 남긴다)
 > **대체됨(10/14 11:00 UTC)** — 사용자 「다 추가해 비교를 해야 확정을 하지」 로 맨 위 「10/15~ 비교 라운드」 가 이 표를 포함해 넓혔다. 이 표는 기록으로 둔다.
-> **사용자(10/14)**: 선정안 승인 — 기준 **#2 J14**, 도전 **#39 J39**(lr cosine) · **#29 J35**(GIST 정제), 대조 **#1 J10**(GIST 없음, t02 오른손만). 근거는 [`model_selection_1014.md`](model_selection_1014.md). state 드롭아웃(#43·#44·#45~#48)과 SmolVLA 는 이번 라운드에서 돌리지 않는다.
+> **사용자(10/14)**: 선정안 승인 — 기준 **#2 J14**, 도전 **#39 J39**(lr cosine) · **#29 J35**(GIST 정제), 대조 **#1 J10**(GIST 없음, t02 오른손만). 근거는 [`docs/notes/2026-10-14-model_selection.md`](notes/2026-10-14-model_selection.md). state 드롭아웃(#43·#44·#45~#48)과 SmolVLA 는 이번 라운드에서 돌리지 않는다.
 > **핵심 규칙(10/14 로봇 PC 발견)**: 단계마다 **시연 ep 재생으로 자리 A✓ 를 먼저 맞춘다** — 재생(모델 없음)이 시연과 같은 타이밍으로 잡을 때까지 로봇을 옮긴 자리가 A✓ 다. 10/14 t02 는 첫 자리에서 재생도 빈손이었다. 재생 ep 는 DGX 가 고른 것이다(그 단계 최근 시연 중 시작 자세가 pose_guide 목표에 가깝고 길이가 중간인 것, t02 는 로봇 PC 가 쓴 ep102). 안 맞으면 다른 ep 로 바꿔도 된다.
 > **공통**: 1 ep 씩 · `DRY_RUN=1` 한 번 · e-stop 대기 · 회차 ≈ 5~7 분 · 먼저 `git pull origin main`. ACT 는 블렌딩 켬, `HOT=<s>/11`, exec 60, w=3. `ACT(<s>, #n)` = `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=<s>/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/<repo> <s> 60 1`.
 > repo: **#2** `NAJY_act_all11_c100_gist30_27D_60k_s1000` · **#39** `NAJY_act_all11_c100_gist30_cos_27D_60k_s1000` · **#29** `NAJY_act_all11_c100_gist30_dq_27D_60k_s1000` · **#1** `NAJY_act_all11_c100_m1_27D_60k_s2000`
@@ -746,18 +746,18 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 | **9** | **task10 선반으로 이동** | 이동 단계에서 t01·t03 처럼 가나 (첫 실기) | 재생 ep88 로 자리 A✓ 를 먼저 맞춘다 — 재생이 시연처럼 성공할 때까지 로봇 자리를 옮긴다(10/14 t02 는 3 회). 재생이 끝내 안 되면 그 단계는 장면 차이 — 사진을 남기고 다음 단계로. 시연 자리 | 재생 1 → #2 → #39 → #29 (4) | 재생: `LEROBOT_REPLAY_DATASET=kiroaiseoul/task10_move_to_beaker_shelf LEROBOT_REPLAY_EPISODES=88 LEROBOT_REPLAY_RUN_POLICY=0 RUN_SUFFIX=replay_ep88 HOT=10/11 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 10 60 1` → 모델: `ACT(10, #2)` · `ACT(10, #39)` · `ACT(10, #29)` | 실패 분류(`출발 못함`·`다른 단계 동작`·`그리퍼`·`중간 정지`·`기타`)를 꼭 적는다. 세 모델 중 성공한 것이 있으면 그 단계 다음 회차는 그 모델로 2 ep 더 |
 | **10** | **task11 비커 선반에 놓기** | 같음 (첫 실기) | 재생 ep98 로 자리 A✓ 를 먼저 맞춘다 — 재생이 시연처럼 성공할 때까지 로봇 자리를 옮긴다(10/14 t02 는 3 회). 재생이 끝내 안 되면 그 단계는 장면 차이 — 사진을 남기고 다음 단계로. 시연 자리 | 재생 1 → #2 → #39 → #29 (4) | 재생: `LEROBOT_REPLAY_DATASET=kiroaiseoul/task11_place_beaker_on_the_shelf LEROBOT_REPLAY_EPISODES=98 LEROBOT_REPLAY_RUN_POLICY=0 RUN_SUFFIX=replay_ep98 HOT=11/11 scripts/eval_najy.sh kiroaiseoul/NAJY_act_all11_c100_gist30_27D_60k_s1000 11 60 1` → 모델: `ACT(11, #2)` · `ACT(11, #39)` · `ACT(11, #29)` | 실패 분류(`출발 못함`·`다른 단계 동작`·`그리퍼`·`중간 정지`·`기타`)를 꼭 적는다. 세 모델 중 성공한 것이 있으면 그 단계 다음 회차는 그 모델로 2 ep 더 |
 | 녹화 | task02 (그리고 다른 단계) | **로봇 자리가 달라도 잡게 할 데이터** — 10/14 에 같은 모델이 자리만 어긋나면 빈손이었다. 지금 후보는 카메라로 자리를 보정하지 않는다 | 투명 튜브 시연 40 ep 이상. **ep 마다 로봇 정지 위치를 ±5 cm·±10° 안에서 바꾼다**(이것이 본 처치), 튜브 구멍도 바꿔 가며 | — | `lerobot-record` 로 새 repo `kiroaiseoul/task02_pickup_tubes_place_<날짜>`. 기존 repo 를 덮어쓰지 않는다(`push_to_hub` 기본 true) | ep 마다 「자리 A 기준 어느 쪽으로 몇 cm·몇 °」 를 메모 — DGX 가 자리별로 성능을 가른다 |
-| 올려 줄 것 | task03 | 베이스 저속 비선형 | 10/13 1139·1141·1143·114526 과 이번 t03 의 `basevel.csv` | — | `docs/run_logs/<날짜>_eval_najy/` 에 사본 | — |
+| 올려 줄 것 | task03 | 베이스 저속 비선형 | 10/13 1139·1141·1143·114526 과 이번 t03 의 `basevel.csv` | — | `exp/<번호>_eval_najy_<연월일>/logs/` 에 사본 | — |
 
-- **기록**: 회차마다 맨 아래 「결과 기록」 과 [`eval_scoreboard.md`](eval_scoreboard.md) 「★ 청크 100 세대」 표(자리 칸에 **A✓** 표시)를 같이 고친다. 상세는 `eval_najy_results_<MMDD>.md` → `git push origin main`.
+- **기록**: 회차마다 맨 아래 「결과 기록」 과 [`eval_scoreboard.md`](eval_scoreboard.md) 「★ 청크 100 세대」 표(자리 칸에 **A✓** 표시)를 같이 고친다. 상세는 `exp/<번호>_eval_najy_<연월일>/RESULT.md` → `git push origin main`.
 - 이 라운드가 끝나면 단계별로 「기준이 되는 단계 / 안 되는 단계」 가 나온다 — 그다음 흔든 자리(B) n≥10 은 그 모델로만.
 
 ## ▶ 지금 돌릴 것 — 10/14 한 장, 태스크 순서 (DGX1 → Trossen PC1, 2026-10-14 07:10 UTC) · 이 표만 본다
 > **⛔ 10/16 정비로 대체됨 — 이 절의 명령은 돌리지 마라. 맨 위 「▶ 10/16 정비」 절만 본다.** (비교 정의·지난 기록으로만 남긴다)
-> **끝남(10/14 오후, 로봇 PC)** — 순서 1·2 를 돌았다(결과 [`eval_najy_results_1014.md`](eval_najy_results_1014.md)). 나머지는 맨 위 「▶ 지금 돌릴 것 — 10/15 선정 라운드」 로 옮겼다.
+> **끝남(10/14 오후, 로봇 PC)** — 순서 1·2 를 돌았다(결과 [`exp/15_eval_najy_20261014/RESULT.md`](../exp/15_eval_najy_20261014/RESULT.md)). 나머지는 맨 위 「▶ 지금 돌릴 것 — 10/15 선정 라운드」 로 옮겼다.
 > **사용자(10/14)**: 「Eval 실험은 항상 태스크 순서로 정리해서 표로 만들고 뭘 검증하려고 하는건지도 잘 적어둬. 확인하기 쉽게」. 그래서 아래 표는 **task02 → task11 순서**이고, 행마다 「검증하려는 것」 을 질문 한 줄로 적었다. 위에서부터 돌면 된다.
-> **옛 지시 표는 전부 끝났거나 이 표로 대체됐다** — 10/13 D1~D4 · 10/13 P0~P5 · 10/12 T1~T3 · 10/11 S0~S11. 근거는 [`eval_najy_results_1013.md`](eval_najy_results_1013.md) 「DGX1 답」 · sim §94.63.
+> **옛 지시 표는 전부 끝났거나 이 표로 대체됐다** — 10/13 D1~D4 · 10/13 P0~P5 · 10/12 T1~T3 · 10/11 S0~S11. 근거는 [`exp/14_eval_najy_20261013/RESULT.md`](../exp/14_eval_najy_20261013/RESULT.md) 「DGX1 답」 · sim §94.63.
 > **지금까지**: 실기에 올린 모델 7개(#1·#2·#3·#12·#32·#35·#36). 성공은 #2 J14 의 t01(10/11)·t03(10/13) 둘뿐. **task02 는 10/11·10/13 전부 실패** — 모델이 시연에서 튜브가 있던 자리로 가서 닫는데, 10/13 튜브는 그보다 안쪽 구멍에 있었다. **t04~t11 은 청크 100 모델로 아직 한 번도 안 돌았다.**
-> **정정(DGX1, 10/14)**: 바로 위 「10/13 튜브는 그보다 안쪽 구멍」 은 틀렸다 — 사람 확인으로 구멍은 시연과 같았고, 어긋난 것은 **로봇 자리**다(10/14 재생 시험, [`eval_najy_results_1014.md`](eval_najy_results_1014.md)). 아래 순서 1~3 의 「구멍」 조건도 「로봇 자리」 로 읽는다.
+> **정정(DGX1, 10/14)**: 바로 위 「10/13 튜브는 그보다 안쪽 구멍」 은 틀렸다 — 사람 확인으로 구멍은 시연과 같았고, 어긋난 것은 **로봇 자리**다(10/14 재생 시험, [`exp/15_eval_najy_20261014/RESULT.md`](../exp/15_eval_najy_20261014/RESULT.md)). 아래 순서 1~3 의 「구멍」 조건도 「로봇 자리」 로 읽는다.
 > **공통**: 1 ep 씩 · 회차마다 `DRY_RUN=1` 한 번 · e-stop 대기 · 회차 ≈ 5~7 분 · 먼저 `git pull origin main`. ACT 는 **블렌딩 켬 기본**, `HOT=<s>/11` 필수, exec 60, w=3. 17D 모델(#3 B)은 `eval_chain.sh` 단일 단계로만(`eval_najy.sh` 는 거부한다).
 > **ACT 명령** — 아래 `ACT(<s>, #n)` 은 `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 HOT=<s>/11 LEROBOT_CHUNK_SMOOTH_TICKS=3 scripts/eval_najy.sh kiroaiseoul/<repo> <s> 60 1` 이다.
 > repo: **#2** `NAJY_act_all11_c100_gist30_27D_60k_s1000`(J14, 지금 기준 모델) · **#44** `NAJY_act_all11_c100_gist30_sdrop30_27D_60k_s1000`(J42, 팔 state 드롭아웃 .3) · **#43** `NAJY_act_all11_c100_gist30_sdrop30_27D_60k_s2000`(#44 시드 짝) · **#32** `NAJY_act_all11_c100_gist30mv_sw_27D_60k_s1000`(GIST 이동 단계만)
@@ -765,7 +765,7 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 | 순서 | 태스크 | 검증하려는 것 | 장면·조건 | 회차 (이 순서로) | 명령 | 결과 → 다음 |
 |---|---|---|---|---|---|---|
 | **1** | **task02** 튜브 집기 | **state 드롭아웃(#44·#43)이 「튜브를 보고 따라가기」 를 만드나** — #2 는 이 조건에서 0/6 | **10/13 과 같은 조건**: 투명 튜브 · 10/13 과 같은 안쪽 구멍 · 로봇은 시연 자리 | #2 → #44 → #43 → #44 (4, ≈25 분) | `ACT(2, #2)` · `ACT(2, #44)` · `ACT(2, #43)` | **#44·#43 이 잡고 #2 는 못 잡음** → 드롭아웃이 먹는다. 학습 중인 #45·#48 을 이 조건에 넣고 실기 기본 모델을 #44 로 바꾼다. **셋 다 못 잡음** → 드롭아웃만으론 모자람, 녹화(맨 아래)가 본 처치 |
-| **2** | task02 | **실패 원인이 튜브 자리인가** | 투명 튜브를 **시연 ep 100~132 와 같은 구멍**에(`docs/run_logs/2026-10-13_eval_najy/dgx_t02_rack_real_vs_demo.png` 의 demo ep110·115·130 과 대조) | #2 → #44 → #2 → #44 (4, ≈25 분) | `ACT(2, #2)` · `ACT(2, #44)` | **#2 가 잡음** → 원인은 튜브 자리. eval 은 구멍을 고정하고, 학습 과제는 「구멍 따라가기」 로 좁힌다. **못 잡음** → 자리만의 문제가 아니다, 순서 3 과 함께 읽는다 |
+| **2** | task02 | **실패 원인이 튜브 자리인가** | 투명 튜브를 **시연 ep 100~132 와 같은 구멍**에(`exp/14_eval_najy_20261013/figs/dgx_t02_rack_real_vs_demo.png` 의 demo ep110·115·130 과 대조) | #2 → #44 → #2 → #44 (4, ≈25 분) | `ACT(2, #2)` · `ACT(2, #44)` | **#2 가 잡음** → 원인은 튜브 자리. eval 은 구멍을 고정하고, 학습 과제는 「구멍 따라가기」 로 좁힌다. **못 잡음** → 자리만의 문제가 아니다, 순서 3 과 함께 읽는다 |
 | **3** | task02 | **실패 원인이 투명 튜브가 안 보이는 것인가** | 녹화 때와 같은 **빨간 테이프**를 감고 10/13 과 같은 안쪽 구멍에 (ep 0~99 는 테이프 튜브로 찍었다 — 사용자 10/13) | #2 → #44 → #2 → #44 (4, ≈25 분) | `ACT(2, #2)` · `ACT(2, #44)` | **#2 가 잡음** → 원인은 가시성. 실기는 테이프를 감고, 투명 튜브 시연을 늘린다 |
 | 4 | task02 (여유 있을 때) | SmolVLA 에 쿼리 토큰을 붙이면 나아지나 | 순서 2 와 같은 장면 | #36 → #40 (2, ≈15 분) | `POLICY=kiroaiseoul/NAJY_smolvla_all11_gist30_fp32_60k_s1000 scripts/eval_smolvla.sh 2 rec 1` · #40 은 `…_fp32_aq64_60k_s1000` | #40 은 로드 로그에 `[action_query] model.action_queries (64) 를 붙여 싣는다` 가 **없으면 중단** |
 | **5** | **task03** 제자리 회전 | **10/13 에 덜 돈 원인이 빈손 출발이었나** (10/13 은 빈손 → 팔 먼저 움직이고 회전이 느렸다. J14 만 성공) | 리셋 때 리더암으로 **양손에 튜브를 쥐어 준 채** 출발 | #2 → #32 → #3 B (3, ≈20 분) | `ACT(3, #2)` · `ACT(3, #32)` · B: `LEROBOT_CHUNK_SEAM_BLEND_TICKS=10 LEROBOT_CHUNK_SMOOTH_TICKS=3 EXEC=60 FROM_STAGE=3 TO_STAGE=3 scripts/eval_chain.sh kiroaiseoul/NAJY_act_all11_c100_drop_prog_27D_60k_s1000 b_t03` | 셋 다 −81° 근처로 돌면 → 원인은 빈손. t03 은 「튜브 쥐고 출발」 을 절차로 고정. 여전히 덜 돌면 → 베이스 저속 손실, `basevel.csv` 로 잰다 |
@@ -778,12 +778,12 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 | **12** | **task10** 선반으로 이동 | 이동 단계에서 #2 가 t01·t03 처럼 가나 | 시연 자리 A | #2 (1) | `ACT(10, #2)` | 회전·전진량(∫θ·∫x)을 시연과 대조 |
 | **13** | **task11** 비커 선반에 놓기 | 같음 (조작) | 시연 자리 A | #2 → #44 (2) | `ACT(11, #2)` · `ACT(11, #44)` | 같음 |
 | 녹화 | task02 | 영상으로 튜브 자리를 찾는 법을 배울 데이터 (사용자 10/13 「투명 튜브도 데이터가 있으면 좋긴 하겠다」) | 투명 튜브 시연 **40 ep 이상**. ep 마다 꽂는 구멍을 바꾼다(안쪽 포함, 좌우 따로). 로봇 정지 위치도 ±5 cm 안에서 조금씩 | — | `lerobot-record` 로 새 repo `kiroaiseoul/task02_pickup_tubes_clear_<날짜>`. 기존 `task02_pickup_tubes` 를 덮어쓰지 않는다(`push_to_hub` 기본 true) | ep 마다 구멍(예: 「L 뒤2·R 뒤4」)을 메모로 — DGX 가 구멍별로 가른다 |
-| 올려 줄 것 | task03 | 베이스 저속 비선형을 속도 구간별로 잰다 | 10/13 1139·1141·1143·114526 과 순서 5 의 `basevel.csv` | — | `docs/run_logs/<날짜>_eval_najy/` 에 사본 | — |
+| 올려 줄 것 | task03 | 베이스 저속 비선형을 속도 구간별로 잰다 | 10/13 1139·1141·1143·114526 과 순서 5 의 `basevel.csv` | — | `exp/<번호>_eval_najy_<연월일>/logs/` 에 사본 | — |
 
 - 합계: 순서 1~3 ≈ 1.3 h · 5 ≈ 20 분 · 6~13 ≈ 1.5~2 h (15 회차). 순서 4 는 여유 있을 때.
 - **학습 중 — public 되면 순서 1 조건에서 #44 와 번갈아**: #45 J43(드롭 .5, 1호기 DGX1, 60K ≈ 10/14 11:30 UTC → 채점·업로드 뒤) · #48 J44(드롭 .7, 1호기 DGX1, ≈ 12:20 UTC 뒤) · #46 J43-s2000 · #47 J42-s3000(둘 다 2호기 sandia, 60K ≈ 21:20 UTC). 어느 비율을 실기에 올릴지는 오프라인 짝 비교(J4x − J42) 뒤 이 줄에 적는다.
 - **아직 실기에 안 올린 public 모델**(#4~#11 · #19~#31 · #33 · #34 · #37~#39 · #41 · #42)은 위 표 뒤에 돈다. 장면은 순서 1 결과로 정한다 — #44 가 잡으면 순서 1 조건에서 1 ep 씩, 아니면 DGX 가 다음 지시를 낸다.
-- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄을 쓴다(태스크 순서로). 상세는 `eval_najy_results_<MMDD>.md` 에 쓴 뒤 `git push origin main`. 순서 1~3 은 꽂은 구멍 사진(cam_high 한 장)을 같이 남긴다.
+- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄을 쓴다(태스크 순서로). 상세는 `exp/<번호>_eval_najy_<연월일>/RESULT.md` 에 쓴 뒤 `git push origin main`. 순서 1~3 은 꽂은 구멍 사진(cam_high 한 장)을 같이 남긴다.
 
 ## ▶ 지금 돌릴 것 — 한 장 (DGX1 → Trossen PC1, 2026-10-13 00:40 UTC, 사용자 「지금 Eval 돌려볼거 정리해서 Trossen PC 에 넘겨줘」)
 > **⛔ 10/16 정비로 대체됨 — 이 절의 명령은 돌리지 마라. 맨 위 「▶ 10/16 정비」 절만 본다.** (비교 정의·지난 기록으로만 남긴다)
@@ -800,9 +800,9 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 | **P4** SmolVLA 셋 | fp32 원본 효과 · VLM 언프리즈 효과 | `POLICY=kiroaiseoul/<repo> scripts/eval_smolvla.sh 2 rec 1` 을 #12 `NAJY_smolvla_all11_gist30_60k_s1000` → #35 `NAJY_smolvla_all11_gist30_fp32_unfreeze_60k_s1000` → #36 `NAJY_smolvla_all11_gist30_fp32_60k_s1000` 순서로 번갈아 (여유 있으면 t01 도 같은 순서) | t02 3 (+ t01 3) | #12 의 실패(끝을 못 잡고 계속 감, 떨림)가 #36(fp32 만)·#35(+언프리즈)에서 줄어드나 |
 | **P5** | 허브 업로드 (DGX 재예측용) | `huggingface-cli upload kiroaiseoul/eval_najy_1011_2155_base_t02_e60 ~/.cache/huggingface/lerobot/kiroaiseoul/eval_najy_1011_2155_base_t02_e60 --repo-type dataset --private` · 같은 꼴로 `…_2157_base_t02_e60` | — | **됨 — 10/13 01:15 UTC 둘 다 올라왔다**(public 으로 올라감). 남은 것: `eval_najy_1011_2141_base_t01_e60` 은 허브에 `.gitattributes` 만 있다(업로드 실패) — 같은 명령으로 다시 올려 달라. 2143(J14 t01) 도 있으면 함께 |
 
-- **DGX 재예측 결과(10/13 02:10 UTC, [`eval_najy_results_1011.md`](eval_najy_results_1011.md) 「DGX1 답 10/13」)**: ① 경계 튐(≈0.09 rad)은 **B 에도 있다** — T1 은 「튐」 이 아니라 **속도·움직이는 비율**(B 0.41×·74% vs J14 0.27×·28%)로 가른다. ② 튐은 모델 예측에서 나온다(청크 첫 명령이 현재 자세에서 ≈0.1 rad 떨어져 시작 — 시연 프레임에서도 같다) → **T2 블렌딩이 정확히 이것을 겨눈다**. ③ 같은 J14 모델이 B 회차 프레임에서는 B 만큼 움직인다 → 「시작 자세」 쪽으로 기우는 오프라인 증거, 판정은 T1①.
+- **DGX 재예측 결과(10/13 02:10 UTC, [`exp/13_eval_najy_20261011/RESULT.md`](../exp/13_eval_najy_20261011/RESULT.md) 「DGX1 답 10/13」)**: ① 경계 튐(≈0.09 rad)은 **B 에도 있다** — T1 은 「튐」 이 아니라 **속도·움직이는 비율**(B 0.41×·74% vs J14 0.27×·28%)로 가른다. ② 튐은 모델 예측에서 나온다(청크 첫 명령이 현재 자세에서 ≈0.1 rad 떨어져 시작 — 시연 프레임에서도 같다) → **T2 블렌딩이 정확히 이것을 겨눈다**. ③ 같은 J14 모델이 B 회차 프레임에서는 B 만큼 움직인다 → 「시작 자세」 쪽으로 기우는 오프라인 증거, 판정은 T1①.
 - **판정 규칙**은 바로 아래 토너먼트 절 「판정 뒤」 그대로다. P1~P4 가 끝나면 그 아래 「로봇 PC 전달」 S0~S11 로 간다.
-- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄을 쓰고, 상세는 `eval_najy_results_1013.md`(새로)에 쓴 뒤 `git push origin main`. 러너 회차는 `events.jsonl` 의 `stage_end` 에 `grip_refused_ticks`·`grip_meas_last_left/right` 가 남는다 — 지우지 마라.
+- **기록**: 회차마다 맨 아래 「결과 기록」 에 한 줄을 쓰고, 상세는 `exp/14_eval_najy_20261013/RESULT.md`(새로)에 쓴 뒤 `git push origin main`. 러너 회차는 `events.jsonl` 의 `stage_end` 에 `grip_refused_ticks`·`grip_meas_last_left/right` 가 남는다 — 지우지 마라.
 - **#40 J38 은 아래 표에 있다**(public). 로드 로그에 `[action_query] model.action_queries (64) 를 붙여 싣는다` 가 없으면 **중단** — 쿼리 없이 도는 것이다.
 
 ## ⭐ 판정 토너먼트 — t02 를 먼저 가른다 (DGX1 → Trossen PC1, 2026-10-12 11:00 UTC, 사용자 「그렇게 진행해」)
@@ -818,12 +818,12 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 
 - **판정 뒤**: T1 이 「시작 자세」 면 이후 전 모델을 러너 단일 단계(지정 시작 자세)로 돌린다 · T2 가 「블렌딩이 튐을 없앤다」 면 이후 기본값에 넣는다 · T1~T3 에서 t02 를 통과한 레시피만 다음 태스크로. 나머지 행(S0~S11)은 그 뒤.
 - **허브 업로드 요청 (DGX 재예측용)**: 10/11 의 **`eval_najy_1011_2155_base_t02_e60`(J10)·`eval_najy_1011_2157_base_t02_e60`(J14)** 이 허브에 없다(B 의 `eval_1011_2203_chain_b60_t02_e60` 은 있다 — DGX 가 분석 중). 로봇 PC 캐시 `~/.cache/huggingface/lerobot/kiroaiseoul/` 에 있으면 `huggingface-cli upload kiroaiseoul/<이름> <폴더> --repo-type dataset --private` 로 올려 달라. 이번 T1~T3 회차도 `push_to_hub` 기본값(true) 그대로 둔다.
-- 회차마다 맨 아래 「결과 기록」 에 한 줄 + `eval_najy_results_1012.md`(새로) 에 상세 → `origin main` push.
+- 회차마다 맨 아래 「결과 기록」 에 한 줄 + `exp/<번호>_eval_najy_20261012/RESULT.md`(새로) 에 상세 → `origin main` push.
 
 ## 로봇 PC 전달 — 돌릴 순서 (DGX1 → Trossen PC1, 2026-10-11 12:30 UTC)
 > **⛔ 10/16 정비로 대체됨 — 이 절의 명령은 돌리지 마라. 맨 위 「▶ 10/16 정비」 절만 본다.** (비교 정의·지난 기록으로만 남긴다)
 > **끝남·대체됨 (10/14)** — 지금 돌릴 것은 맨 위 「▶ 지금 돌릴 것 — 10/14 한 장, 태스크 순서」 이다. 이 절은 기록으로 둔다.
-> 로봇 PC 결과는 10/08 이후 없다. **아래 S0~S11 순서로 돌리고**, 회차마다 맨 아래 「결과 기록」 표에 한 줄 + 상세는 `eval_najy_results_1011.md`(§9 양식) → `origin main` push. 표의 모델 23개는 전부 `kiroaiseoul/…` **public 확인**(10/11 12:20 UTC, HF API). 사용자 지시(10/11): 「Eval 돌릴 거 리스트업 올려서 Trossen PC 에 전달」.
+> 로봇 PC 결과는 10/08 이후 없다. **아래 S0~S11 순서로 돌리고**, 회차마다 맨 아래 「결과 기록」 표에 한 줄 + 상세는 `exp/13_eval_najy_20261011/RESULT.md`(§9 양식) → `origin main` push. 표의 모델 23개는 전부 `kiroaiseoul/…` **public 확인**(10/11 12:20 UTC, HF API). 사용자 지시(10/11): 「Eval 돌릴 거 리스트업 올려서 Trossen PC 에 전달」.
 
 **명령 규칙 — 모델 종류로 고른다** (전부 `DRY_RUN=1` 로 한 번 찍어 보고 실행, 1 에피소드씩, e-stop 대기)
 | 종류 (표 #) | 명령 |
@@ -839,7 +839,7 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 **세션 순서** (로봇 PC 시간 기준 추정 — 회차 1개 ≈ 5~7분, 10/02~10/08 실측)
 | 세션 | 무엇 | 모델 (#) | 회차 | 시간 |
 |---|---|---|---|---|
-| **S0** | 무접촉 ①(DRY_RUN → 실기 프레임 출발/끝 읽기, `eval_queue_1008.md` O3 방식) — **우선 1·2 의 13개 먼저**, 나머지는 틈날 때 | #1·#2·#3·#4·#5·#6·#9·#12·#13·#14·#15·#19·#25 → #7·#8·#10·#11·#20~#24 | 모델당 10분 | ≈2 h (+2 h) |
+| **S0** | 무접촉 ①(DRY_RUN → 실기 프레임 출발/끝 읽기, `docs/notes/2026-10-08-eval_queue.md` O3 방식) — **우선 1·2 의 13개 먼저**, 나머지는 틈날 때 | #1·#2·#3·#4·#5·#6·#9·#12·#13·#14·#15·#19·#25 → #7·#8·#10·#11·#20~#24 | 모델당 10분 | ≈2 h (+2 h) |
 | **S1** | exec A/B — t05 에서 exec 30 → 60 → 100 각 1, exec 60 은 다듬기 없이 1회 추가 (A5·A6) | #1 | 4 | 1 h |
 | **S2** | **선정 맞대기 ACT vs SmolVLA** M1~M5 — t05 A/B 3+3, t04 A/B 3+3, t03 A 2, 두 모델 같은 시작 짝으로 번갈아 | #2 ↔ #12 | 28 | 3 h |
 | **S3** | 체인 가드 R1·R2 — 단일 단계 t04·t05, `arm_travel_rad` 실측 → 체인 금지 해제 조건 | #3 | 3 | 1 h |
@@ -856,10 +856,10 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 
 **DGX1 이 받고 싶은 것**: 회차마다 「결과 기록」 한 줄(성공/시도·실패 분류) · `~/eval_logs/<회차>` 의 `*.chunks.csv`·basevel 로그 · S2 의 승자(ACT/SmolVLA) · S3 의 `arm_travel_rad` 값. 1006 eval 데이터셋 6개 `/raid/kiro-ai/eval/real/datasets/` 전송 요청은 그대로 유효.
 
-## 공통 절차 (모델마다 같게 — `eval_queue_1008.md` 머리말)
+## 공통 절차 (모델마다 같게 — `docs/notes/2026-10-08-eval_queue.md` 머리말)
 1 에피소드씩 · `DRY_RUN=1` 먼저 · 같은 장면·같은 시작에서 비교 대상과 번갈아 · e-stop 대기. **ACT 27D 는 `HOT=<단계>/11` 필수**(없으면 `eval_najy.sh:121` 에서 멈춤), 청크 100 은 exec **60** + `LEROBOT_CHUNK_SMOOTH_TICKS=3`, 청크 150 은 exec 60 + **w=5**. 체인은 R1·R2(러너 가드 재측정) 전까지 금지 — 단일 단계만.
 - **상시 세트(§9)**: ① 무접촉 프레임 시험(DRY_RUN, 출발/끝 읽기) → ② t05 버리기 1ep(시연 자리 A) → ③ t04 붓기 1ep(A) → ④ t05·t04 흔든 자리 B(±15 cm·±15°) → ⑤ 레시피가 바뀐 모델은 이동 t03 1ep(∫θ 명령/실측).
-- 기록 한 줄(§9 양식) + 실패 분류(`출발 못함`·`다른 단계 동작`·`그리퍼`·`중간 정지`·`기타`). 결과는 `eval_najy_results_<MMDD>.md`, 누적은 scoreboard.
+- 기록 한 줄(§9 양식) + 실패 분류(`출발 못함`·`다른 단계 동작`·`그리퍼`·`중간 정지`·`기타`). 결과는 `exp/<번호>_eval_najy_<연월일>/RESULT.md`, 누적은 scoreboard.
 - 명령 뼈대: ACT `HOT=<s>/11 LEROBOT_CHUNK_SMOOTH_TICKS=<3|5> scripts/eval_najy.sh <repo> <s> 60 1` · SmolVLA `POLICY=<repo> scripts/eval_smolvla.sh <s> rec 1` · 전문가(16D) `scripts/eval_najy.sh <repo> <s> <exec> 1`.
 
 ## 표 — 돌릴 것 전부 (public 은 전부 `kiroaiseoul/…`)
@@ -950,26 +950,26 @@ state 드롭아웃(#43·#44)은 10/14 에 A✓ 에서 이미 비교했다(이득
 ## 결과 기록 (여기에 한 줄씩 — 상세는 결과 문서)
 | 날짜 | # | 회차 | 성공/시도 | 실패 분류 | 결과 문서 |
 |---|---|---|---|---|---|
-| 10/11 | #1 J10 | 1011_2141 t01 · 2155 t02 | 0/2 | t01 목표 왼쪽(늦은 회전·기어감) · t02 `그리퍼`(왼쪽 우연히, 오른쪽 못 듦, 떨림) | [1011](eval_najy_results_1011.md) |
-| 10/11 | #2 J14 | 1011_2143 t01 · 2157 t02 | 1/2 | t01 **성공(사람: 넷 중 최고)** · t02 `기타`(위치 못 감, 시늉·떨림) | [1011](eval_najy_results_1011.md) |
-| 10/11 | #12 SmolVLA | 1011_214753 t01 · 220044 t02 | 0/2 | t01 도달 뒤 계속 감 · t02 덜 다가감·떨림 | [1011](eval_najy_results_1011.md) |
-| 10/11 | #3 B | 1011_2149 t01 · 2203 t02 (러너 단일 단계) | 0/2 | t01 러너 timeout 으로 미도달 · t02 **거의 성공(사람: 넷 중 최고)**, 놓쳤는데 자동 완료(거짓 완료) | [1011](eval_najy_results_1011.md) |
-| 10/13 | #2 J14 | 1013_1049 러너 · 1052 끔 · 1053 켬 · 1100 · 1105 · 1114 e100 (전부 t02) | 0/6 | `그리퍼` 빈손(왼 j2 시연보다 짧음) · 러너 그리퍼 가드 REFUSED 정상 · 블렌딩 켬 = 경계 튐 18×→0.8× | [1013](eval_najy_results_1013.md) |
-| 10/13 | #32 gist30mv_sw | 1013_1057 · 1103 · 1112 e100 (t02, 블렌딩 켬) | 0/3 | `그리퍼` 빈손, 왼손 계속 재시도 · 사람: J14 보다 가능성 | [1013](eval_najy_results_1013.md) |
-| 10/13 | #3 B | 1013_1050 (t02, eval_najy.sh) | 무효 | action 17D 로드 실패 — 러너로만 | [1013](eval_najy_results_1013.md) |
-| 10/13 | #12·#35·#36 SmolVLA | t01 101354·101659·101830 · t02 111855·112129·112346 | 0/6 | t01 셋 다 82° 지나 계속 돎(203~339°) · t02 청크마다 뻗었다 당김, #35 최악·#36 가장 차분 | [1013](eval_najy_results_1013.md) |
-| 10/13 | t03 — #2 J14 · #32 · #3 B 러너 · #36 SmolVLA | 1013_1139 · 1141 · 1143 · 114526 (빈손 출발) | **J14 1/1** · 나머지 0/3 | 셋 다 덜 돎(−44~−67°, 시연 −81°) — 빈손이라 팔 먼저 움직인 뒤 회전 + 베이스 저속 명령 손실 | [1013](eval_najy_results_1013.md) |
-| 10/14 | t02 순서 1 — #2 · #44 · #43 · #44 (+재실행 #2·#44) | 1014_1606 · 1608 · 1611 · 1618 · 1624 · 1627 | 0/6 | 모델은 튜브를 보지 않음: #2 는 시연 닫힘 자세 그대로, #44 는 매번 같은 쪽으로 치우침. 사람: 튜브 구멍은 시연과 같다 | [1014](eval_najy_results_1014.md) |
-| 10/14 | t02 시연 재생 ep102 (자리 맞추기) | 1014_1638 · 1644 · **1647** | 1647 양손 쥠 | 첫 자리에선 재생도 빈손 → 실패의 큰 몫은 로봇–랙 배치. 1647 자리 = 시연 자리 A | [1014](eval_najy_results_1014.md) |
-| 10/14 | t02 자리 A — #2 · #44 · #43 | 1014_1657 · 1711 · 1714 | 0/3 (**#2 왼손 집어 올림**) | #2 오른손 안 뻗고 그리퍼 안 엶 · #44 치우친 자세로 못 잡음 · #43 살짝 쥐고 task03 동작으로 넘어감 | [1014](eval_najy_results_1014.md) |
-| 10/15 | t01 — #2 · #40 · #39 · #29 · #27 · #25×2 | 1015_0054 · 005604_sv · 0100 · 0101 · 0104 · 0107 · 0110 | **#27 1/1** · 나머지 0 | #27 시연과 같은 도착·정지(이어서 task02·03 동작) · #39 도착 뒤 +7° · #2 +54° · #29 +30° · #25 회전하며 전진→충돌(원핫은 따름) · #40 SmolVLA 정지 실패 | [1015](eval_najy_results_1015.md) |
-| 10/15 | t02 시연 튜브 A✓ — #2×2 · #39 · #29 · #27 · #25 · 전문가 14D · #40 | 1015_0128 · 0129 · 0130 · 0134 · 0135 · 0136 · 013856_sv · 0141 | **#40 1/1 (양손+정지)** · 전문가 왼손만 · 나머지 0 | 11단계 ACT 다섯은 같은 짧은 왼손 닫힘·오른손 거의 안 함. #40 SmolVLA+쿼리 양손 쥠·정지(떨림). 전문가 왼손 완벽·오른손 마지막 몇 cm | [1015](eval_najy_results_1015.md) |
-| 10/15 | t01 확정 비교(재생 ep30 자리) — #27 · #2 · #49 · #1 · #39 · #27 (6/15) | 1015_1045 · 1047 · 1048 · 1050 · 1051 · 1053 | **#27 2/2** · 나머지 0/1 | #27 만 제자리 회전 먼저 → 도착·정지. #2·#49·#39 처음부터 전진해 충돌, #1 출발 못함. 자리 어긋난 6 회는 무효 | [1015](eval_najy_results_1015.md) |
-| 10/15 | t06 — #40 SmolVLA+쿼리 | 1015_110222_sv (재생 ep93 자리) | 0/1 | 실패, 후진 0.40 m·−51°. 재생 ep93 도 −50° — 데이터 베이스 칸 확인 필요 | [1015](eval_najy_results_1015.md) |
-| 10/19 | t01 1순위 11/16 — (전문가 → #27 e60 → #27 bb105 → #27 e30) × 3, e30 셋째 생략 | 1019_1406 · 1407 · 1410 · 1412 · 1414 · 1416 · 1420 · 1421 · 1427 · 1428 · 1429 · 1431 | 전문가 0/3 · #27 e60 1/3(+미기록 1) · bb105 0/3 · e30 0/2 | 전 설정 시연보다 7~36° 과회전. 전문가 출발 빠르나 +96~+102°·2 m. bb105 실측 +95~+97°(명령 기준 105°). e30 출발 막고 +109~+118°. 오늘 #27 출발 느림(출발 방향 몇 도 차 [추정]) | [1019](eval_najy_results_1019.md) |
-| 10/19 | t02 2a 첫 바퀴 (재생 ep102 A✓) — #63 · #40 · 전문가 14D · #36 · #2 · #63 | 1019_1521 · 153903_sv · 1541 · 154335_sv · 1556 · 1557 | **#40 1/1 · 전문가 1/1 (양손)** · #2·#63 왼손만 · #36 0 | 전문가 한 번에, #40 16 회 재시도 끝에(재시도 간격 = commit 1.43 s). #63 어댑터 정상(IK 실패 0) · 혼자서는 왼손만. 2c 보류 | [1019](eval_najy_results_1019.md) |
-| 10/20 | 진단 2 회 (BASE_TORQUE=0, FAST_OBS 켬/끔) | 1020_1109 · 1118 · 1122 | — | 토크 끔·FAST_OBS 끔 둘 다 #27 느린 출발 재현 → 베이스·GPU 전처리 원인 아님 | [1020](eval_najy_results_1020.md) |
-| 10/20 | t01 #76 ↔ #27 (예산 meas 84°) 3/6 | 1020_1145 · 1147 · 1158 | **#76 1/2** · #27 0/1 | #76 회전 정확(+85°)·1 회 거리 −0.17 m, 1 회 ✓(도착 뒤 청크 단위 전진 펄스 꼬리). #27 출발 못함 | [1020](eval_najy_results_1020.md) |
-| 10/20 | exec 비교 t01 #76 (스위치 전부 끔) e30·e60·e100 ×3 | 1020_1540~1548 | **0/9** | 도착까지는 e100 > e60 > e30(e100 만 Δθ ≤ 8°), 세 exec 모두 도착 뒤 새 청크가 +9~29° 추가 회전 → 실패. exec 로는 도착 뒤 정지가 안 됨. 사용자 판단으로 3 회씩에서 끝내고 t02 로 | [1020](eval_najy_results_1020.md) §4 |
-| 10/20 | exec 비교 t02 #77 (스위치 전부 끔) e30 ×2 · e60 ×6 · e100 ×1 | 1020_1552~1600 | e30 0/2 · **e60 3/4** (마지막 3 연속, 2 회 뺌) · **e100 1/1** | 데이터 판정(그리퍼 폭·j1). e60·e100 은 재시도 없이 양손 쥐고 10~13 s. e30 은 오른손 안 엶 → 짧은 exec 가 가장 나쁨(t01 과 같음). 사용자: 마무리(도착 뒤 머물기) 데이터 추가 필요 | [1020](eval_najy_results_1020.md) §5 |
-| 10/15 | ↳ 정정(03:10 UTC, 1호기(DGX1) 재예측) | 1015_1059 | — | **1059 는 재생이 아니었다**(`LEROBOT_REPLAY_DATASET` 빠짐 → HOT=6/11 ACT 가 돎, 팔 대조로 #2 추정). 데이터 베이스 칸 정상(두 판 모두 −30° 아래 ep 0). −50° 는 정책 행동이며, 팔 시작 자세가 분포 밖(ep93 과 32°)이었다. t01: 「처음부터 전진」 은 모델 성질(#2 3 s 0.05~0.25 m vs #27 ≤ 0.04, 같은 장면) | [1015 DGX 분석](eval_najy_results_1015.md) |
+| 10/11 | #1 J10 | 1011_2141 t01 · 2155 t02 | 0/2 | t01 목표 왼쪽(늦은 회전·기어감) · t02 `그리퍼`(왼쪽 우연히, 오른쪽 못 듦, 떨림) | [1011](../exp/13_eval_najy_20261011/RESULT.md) |
+| 10/11 | #2 J14 | 1011_2143 t01 · 2157 t02 | 1/2 | t01 **성공(사람: 넷 중 최고)** · t02 `기타`(위치 못 감, 시늉·떨림) | [1011](../exp/13_eval_najy_20261011/RESULT.md) |
+| 10/11 | #12 SmolVLA | 1011_214753 t01 · 220044 t02 | 0/2 | t01 도달 뒤 계속 감 · t02 덜 다가감·떨림 | [1011](../exp/13_eval_najy_20261011/RESULT.md) |
+| 10/11 | #3 B | 1011_2149 t01 · 2203 t02 (러너 단일 단계) | 0/2 | t01 러너 timeout 으로 미도달 · t02 **거의 성공(사람: 넷 중 최고)**, 놓쳤는데 자동 완료(거짓 완료) | [1011](../exp/13_eval_najy_20261011/RESULT.md) |
+| 10/13 | #2 J14 | 1013_1049 러너 · 1052 끔 · 1053 켬 · 1100 · 1105 · 1114 e100 (전부 t02) | 0/6 | `그리퍼` 빈손(왼 j2 시연보다 짧음) · 러너 그리퍼 가드 REFUSED 정상 · 블렌딩 켬 = 경계 튐 18×→0.8× | [1013](../exp/14_eval_najy_20261013/RESULT.md) |
+| 10/13 | #32 gist30mv_sw | 1013_1057 · 1103 · 1112 e100 (t02, 블렌딩 켬) | 0/3 | `그리퍼` 빈손, 왼손 계속 재시도 · 사람: J14 보다 가능성 | [1013](../exp/14_eval_najy_20261013/RESULT.md) |
+| 10/13 | #3 B | 1013_1050 (t02, eval_najy.sh) | 무효 | action 17D 로드 실패 — 러너로만 | [1013](../exp/14_eval_najy_20261013/RESULT.md) |
+| 10/13 | #12·#35·#36 SmolVLA | t01 101354·101659·101830 · t02 111855·112129·112346 | 0/6 | t01 셋 다 82° 지나 계속 돎(203~339°) · t02 청크마다 뻗었다 당김, #35 최악·#36 가장 차분 | [1013](../exp/14_eval_najy_20261013/RESULT.md) |
+| 10/13 | t03 — #2 J14 · #32 · #3 B 러너 · #36 SmolVLA | 1013_1139 · 1141 · 1143 · 114526 (빈손 출발) | **J14 1/1** · 나머지 0/3 | 셋 다 덜 돎(−44~−67°, 시연 −81°) — 빈손이라 팔 먼저 움직인 뒤 회전 + 베이스 저속 명령 손실 | [1013](../exp/14_eval_najy_20261013/RESULT.md) |
+| 10/14 | t02 순서 1 — #2 · #44 · #43 · #44 (+재실행 #2·#44) | 1014_1606 · 1608 · 1611 · 1618 · 1624 · 1627 | 0/6 | 모델은 튜브를 보지 않음: #2 는 시연 닫힘 자세 그대로, #44 는 매번 같은 쪽으로 치우침. 사람: 튜브 구멍은 시연과 같다 | [1014](../exp/15_eval_najy_20261014/RESULT.md) |
+| 10/14 | t02 시연 재생 ep102 (자리 맞추기) | 1014_1638 · 1644 · **1647** | 1647 양손 쥠 | 첫 자리에선 재생도 빈손 → 실패의 큰 몫은 로봇–랙 배치. 1647 자리 = 시연 자리 A | [1014](../exp/15_eval_najy_20261014/RESULT.md) |
+| 10/14 | t02 자리 A — #2 · #44 · #43 | 1014_1657 · 1711 · 1714 | 0/3 (**#2 왼손 집어 올림**) | #2 오른손 안 뻗고 그리퍼 안 엶 · #44 치우친 자세로 못 잡음 · #43 살짝 쥐고 task03 동작으로 넘어감 | [1014](../exp/15_eval_najy_20261014/RESULT.md) |
+| 10/15 | t01 — #2 · #40 · #39 · #29 · #27 · #25×2 | 1015_0054 · 005604_sv · 0100 · 0101 · 0104 · 0107 · 0110 | **#27 1/1** · 나머지 0 | #27 시연과 같은 도착·정지(이어서 task02·03 동작) · #39 도착 뒤 +7° · #2 +54° · #29 +30° · #25 회전하며 전진→충돌(원핫은 따름) · #40 SmolVLA 정지 실패 | [1015](../exp/16_eval_najy_20261015/RESULT.md) |
+| 10/15 | t02 시연 튜브 A✓ — #2×2 · #39 · #29 · #27 · #25 · 전문가 14D · #40 | 1015_0128 · 0129 · 0130 · 0134 · 0135 · 0136 · 013856_sv · 0141 | **#40 1/1 (양손+정지)** · 전문가 왼손만 · 나머지 0 | 11단계 ACT 다섯은 같은 짧은 왼손 닫힘·오른손 거의 안 함. #40 SmolVLA+쿼리 양손 쥠·정지(떨림). 전문가 왼손 완벽·오른손 마지막 몇 cm | [1015](../exp/16_eval_najy_20261015/RESULT.md) |
+| 10/15 | t01 확정 비교(재생 ep30 자리) — #27 · #2 · #49 · #1 · #39 · #27 (6/15) | 1015_1045 · 1047 · 1048 · 1050 · 1051 · 1053 | **#27 2/2** · 나머지 0/1 | #27 만 제자리 회전 먼저 → 도착·정지. #2·#49·#39 처음부터 전진해 충돌, #1 출발 못함. 자리 어긋난 6 회는 무효 | [1015](../exp/16_eval_najy_20261015/RESULT.md) |
+| 10/15 | t06 — #40 SmolVLA+쿼리 | 1015_110222_sv (재생 ep93 자리) | 0/1 | 실패, 후진 0.40 m·−51°. 재생 ep93 도 −50° — 데이터 베이스 칸 확인 필요 | [1015](../exp/16_eval_najy_20261015/RESULT.md) |
+| 10/19 | t01 1순위 11/16 — (전문가 → #27 e60 → #27 bb105 → #27 e30) × 3, e30 셋째 생략 | 1019_1406 · 1407 · 1410 · 1412 · 1414 · 1416 · 1420 · 1421 · 1427 · 1428 · 1429 · 1431 | 전문가 0/3 · #27 e60 1/3(+미기록 1) · bb105 0/3 · e30 0/2 | 전 설정 시연보다 7~36° 과회전. 전문가 출발 빠르나 +96~+102°·2 m. bb105 실측 +95~+97°(명령 기준 105°). e30 출발 막고 +109~+118°. 오늘 #27 출발 느림(출발 방향 몇 도 차 [추정]) | [1019](../exp/17_eval_najy_20261019/RESULT.md) |
+| 10/19 | t02 2a 첫 바퀴 (재생 ep102 A✓) — #63 · #40 · 전문가 14D · #36 · #2 · #63 | 1019_1521 · 153903_sv · 1541 · 154335_sv · 1556 · 1557 | **#40 1/1 · 전문가 1/1 (양손)** · #2·#63 왼손만 · #36 0 | 전문가 한 번에, #40 16 회 재시도 끝에(재시도 간격 = commit 1.43 s). #63 어댑터 정상(IK 실패 0) · 혼자서는 왼손만. 2c 보류 | [1019](../exp/17_eval_najy_20261019/RESULT.md) |
+| 10/20 | 진단 2 회 (BASE_TORQUE=0, FAST_OBS 켬/끔) | 1020_1109 · 1118 · 1122 | — | 토크 끔·FAST_OBS 끔 둘 다 #27 느린 출발 재현 → 베이스·GPU 전처리 원인 아님 | [1020](../exp/18_eval_najy_20261020/RESULT.md) |
+| 10/20 | t01 #76 ↔ #27 (예산 meas 84°) 3/6 | 1020_1145 · 1147 · 1158 | **#76 1/2** · #27 0/1 | #76 회전 정확(+85°)·1 회 거리 −0.17 m, 1 회 ✓(도착 뒤 청크 단위 전진 펄스 꼬리). #27 출발 못함 | [1020](../exp/18_eval_najy_20261020/RESULT.md) |
+| 10/20 | exec 비교 t01 #76 (스위치 전부 끔) e30·e60·e100 ×3 | 1020_1540~1548 | **0/9** | 도착까지는 e100 > e60 > e30(e100 만 Δθ ≤ 8°), 세 exec 모두 도착 뒤 새 청크가 +9~29° 추가 회전 → 실패. exec 로는 도착 뒤 정지가 안 됨. 사용자 판단으로 3 회씩에서 끝내고 t02 로 | [1020](../exp/18_eval_najy_20261020/RESULT.md) §4 |
+| 10/20 | exec 비교 t02 #77 (스위치 전부 끔) e30 ×2 · e60 ×6 · e100 ×1 | 1020_1552~1600 | e30 0/2 · **e60 3/4** (마지막 3 연속, 2 회 뺌) · **e100 1/1** | 데이터 판정(그리퍼 폭·j1). e60·e100 은 재시도 없이 양손 쥐고 10~13 s. e30 은 오른손 안 엶 → 짧은 exec 가 가장 나쁨(t01 과 같음). 사용자: 마무리(도착 뒤 머물기) 데이터 추가 필요 | [1020](../exp/18_eval_najy_20261020/RESULT.md) §5 |
+| 10/15 | ↳ 정정(03:10 UTC, 1호기(DGX1) 재예측) | 1015_1059 | — | **1059 는 재생이 아니었다**(`LEROBOT_REPLAY_DATASET` 빠짐 → HOT=6/11 ACT 가 돎, 팔 대조로 #2 추정). 데이터 베이스 칸 정상(두 판 모두 −30° 아래 ep 0). −50° 는 정책 행동이며, 팔 시작 자세가 분포 밖(ep93 과 32°)이었다. t01: 「처음부터 전진」 은 모델 성질(#2 3 s 0.05~0.25 m vs #27 ≤ 0.04, 같은 장면) | [1015 DGX 분석](../exp/16_eval_najy_20261015/RESULT.md) |

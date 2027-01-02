@@ -11,12 +11,12 @@ cd ~/NAJY/lerobot_trossen && git pull --ff-only          # 다른 서버(DGX_1)�
 echo $CLAUDE_CONFIG_DIR                                    # /home/trossen-ai/NAJY/.claude-najy 여야 한다 (CLAUDE.md 머리말)
 grep -n "^apply_task_onehot_patch()" packages/lerobot_robot_trossen/src/lerobot_robot_trossen/__init__.py
 ls -t ~/eval_logs/ | head -20                              # 마지막으로 돈 회차
-ls docs/eval_najy_results_*.md                             # 결과 기록 — 날짜가 가장 늦은 것이 현재 위치
+ls exp/*_eval_najy_*/RESULT.md                             # 결과 기록 — 날짜가 가장 늦은 것이 현재 위치
 ```
 
-DGX_1 에서 열었으면 먼저 [`HANDOFF_najy_1006.md`](HANDOFF_najy_1006.md) (로봇 PC 와 다른 점·DGX 에서 할 분석).
+DGX_1 에서 열었으면 먼저 [`docs/notes/2026-10-06-handoff_najy.md`](notes/2026-10-06-handoff_najy.md) (로봇 PC 와 다른 점·DGX 에서 할 분석).
 
-읽는 순서: `CLAUDE.md` → 이 문서 → `eval_najy.md` 「지금까지」 표 → 가장 최근 `eval_najy_results_<MMDD>.md` 의 「다음」 절.
+읽는 순서: `CLAUDE.md` → 이 문서 → `eval_najy.md` 「지금까지」 표 → 가장 최근 `exp/<번호>_eval_najy_<연월일>/RESULT.md` 의 「다음」 절.
 
 **현재 위치 정하기** — 가장 최근 결과 문서의 「다음」 절이 가리키는 단계부터 한다. 결과 문서에 없는 회차가 `~/eval_logs` 에
 있으면(사람이 혼자 돌린 것) 먼저 그것부터 2절 B 로 정리한다.
@@ -67,7 +67,7 @@ scripts/eval_najy_post.sh <회차>           # 중단 등으로 안 만들어졌
 
 - 에피소드별 결과를 `~/eval_logs/eval_najy_results.csv` 에 한 줄씩(사람이 안 적었으면 Claude 가 대화 내용으로): `run,episode,success(0/1),시작점최근접,비고`.
 
-**C. 기록 (Claude)** — 그날 회차를 `docs/eval_najy_results_<MMDD>.md` 에 정리한다(형식은 4절). 커밋·push 후,
+**C. 기록 (Claude)** — 그날 회차를 `exp/<번호>_eval_najy_<연월일>/RESULT.md` 에 정리한다(형식은 4절). 커밋·push 후,
 `eval_najy.md` 의 「지금까지」 표에서 바뀐 줄만 고친다.
 
 ## 3. 판단 규칙 (eval_najy.md 와 같은 것을 한곳에)
@@ -79,9 +79,9 @@ scripts/eval_najy_post.sh <회차>           # 중단 등으로 안 만들어졌
 - 순서는 `eval_najy.md` 의 A → B → C → D → E → F. C 의 결과표가 D 로 갈지, DGX 분석으로 넘길지를 정한다.
 - 단계 하나에서 3ep 모두 정지·엉뚱함이면 그 단계는 E(비교)로 미루고 다음 단계로 간다 — 한 단계에 회차를 쏟지 않는다.
 
-## 4. 결과 문서 형식 — `docs/eval_najy_results_<MMDD>.md`
+## 4. 결과 문서 형식 — `exp/<번호>_eval_najy_<연월일>/RESULT.md`
 
-[`eval_najy_results_1002.md`](eval_najy_results_1002.md) 를 따른다. 최소한:
+[`exp/08_eval_najy_20261002/RESULT.md`](../exp/08_eval_najy_20261002/RESULT.md) 를 따른다. 최소한:
 
 ```markdown
 # 다단계 ACT 실기 Eval 결과 — 2026-MM-DD (Trossen PC1)
@@ -101,7 +101,7 @@ scripts/eval_najy_post.sh <회차>           # 중단 등으로 안 만들어졌
 1. (eval_najy.md 의 어느 단계, 어떤 명령)
 ```
 
-커밋: `git add docs/eval_najy_results_<MMDD>.md docs/eval_najy.md` (파일 명시) → `docs(eval): MM/DD 실기 Eval 결과(<단계>)` → `git push`.
+커밋: `git add exp/<번호>_eval_najy_<연월일>/RESULT.md docs/eval_najy.md` (파일 명시) → `docs(eval): MM/DD 실기 Eval 결과(<단계>)` → `git push`.
 
 ## 5. DGX_1 로 넘기기
 

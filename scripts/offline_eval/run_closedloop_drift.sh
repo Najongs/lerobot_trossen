@@ -3,8 +3,8 @@
 set -u
 cd "$(dirname "$0")/../.."
 PY=/home/najo/NAS/lerobot_trossen/.venv/bin/python
-OUT=docs/run_logs/2026-09-22_offline_eval/closedloop
-LOG=docs/run_logs/2026-09-22_offline_eval/logs
+OUT=exp/02_smolvla_offline/logs/closedloop
+LOG=exp/02_smolvla_offline/logs/logs
 G1=GPU-c3d180c2-f92c-fe13-b7b8-337247e36a33
 V="A_user_c50:5:50:average:-1.5:0:4:1.0:mean;B_c5f5:5:5:average:-1.5:5:4:1.0:mean"
 M=kiroaiseoul/smolvla_190k_30k_aug_80k_kirogist

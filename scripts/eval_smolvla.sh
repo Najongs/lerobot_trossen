@@ -3,7 +3,7 @@
 #
 # 사용법 (레포 루트에서):
 #   scripts/eval_smolvla.sh <단계 1-11> <variant> [에피소드 수=1]
-#     variant : rec   권장 (commit 30 + fade 5, K=4, noise 1.0 — docs/offline_eval_2026-09-22.md)
+#     variant : rec   권장 (commit 30 + fade 5, K=4, noise 1.0 — exp/02_smolvla_offline/RESULT.md)
 #               long  commit 40 + fade 5, K=4, noise 1.0 — 청크 50 을 최대한 열린 루프로. 비동기 도착 지연(4~5스텝)을 빼면
 #                     commit 40 이 fade 5 를 보장하는 상한이다(codex 10/08: commit + fade + 지연 5 ≤ chunk). 시연의 시작
 #                     2 s 기다림(40~56틱)을 한 청크 안에서 지나는지 보는 용도 (sim §94.31)

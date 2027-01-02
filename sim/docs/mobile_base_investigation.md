@@ -3311,7 +3311,7 @@ nohot 시드 2 가 들어오자 nohot 이 좋아졌다 (hot·nohot 모두 2시�
 | 경로 | 내용 |
 |---|---|
 | `scripts/judge_mae.py` | 2호기 판정 스크립트 (base_step_mae, 바닥=학습 분할 시간정규화 평균 프로파일, 문턱 0.007, 쌍대 부트스트랩). 출력 위치는 `JUDGE_OUT` (기본 `.`). 레포 판으로 J3 를 다시 내 **2호기 원본과 동일** 확인 |
-| `docs/results_2ho/judgeM_*.md` | J1·J2·J3·J6·J7·J7c 판정 원문 (파일 목록·에피소드 수·구간 포함) |
+| `exp/{05_base_state_input,06_smolvla_locomotion,07_single_model_all11}/judge/judgeM_*.md` | J1·J2·J3·J6·J7·J7c 판정 원문 (파일 목록·에피소드 수·구간 포함) |
 | `scripts/train_multi.py` | `task_onehot`·`balance` (016c50b) — 1호기가 이미 `move4_*_hot` 으로 쓰고 있음 |
 | `scripts/eval_rollout.py` | `_tail_hold`·`PROBE` (7bddeb4·29e3bfc), `[..., BASE]` 는 1호기 §68 판 채택 |
 
@@ -3464,7 +3464,7 @@ T8 채점을 GPU 한 장으로 돌려 1시간 넘게 걸렸다(4장이면 20~30�
 
 1. **T8 를 exec=5 로 재채점** — GPU 4장·`eval_pool` 로 약 30분. 11단계 모델의 배포 조건 수치
 2. **조작 단계 기준선** — task02·07·08 등을 단계별 ACT 로 학습해 T8 과 비교(§72 가 조작 단계에도 맞는지)
-3. 판정 원문은 `docs/results_2ho/judgeM_{J8,J8n,JSV11}_*.md` 에 넣었다
+3. 판정 원문은 `exp/07_single_model_all11/judge/judgeM_{J8,J8n}_*.md` · `exp/06_smolvla_locomotion/judge/judgeM_JSV11_*.md` 에 넣었다
 
 ## S2-25. 1호기 지시 ①·③ 결과 — T8 exec=5 는 조작 단계에서 더 크게 듣는다 (2026-10-01 08:00)
 
@@ -3557,7 +3557,7 @@ T9: task02·07·08 **단계별 ACT** (14D · 증강 off · 원핫 없음 · 60K 
 |---|---|
 | 체크포인트 59개 (156G) | `/home/sandia/NAJY/runs/outputs/` — T7 `t7_loco4_*` · T7c `t7c_*` · T8 `t8_all11_{hot,nohot}` · T9 `t9_task0{2,7,8}_s*` · SmolVLA `sv_loco4*`·`sv_all11` |
 | 채점 JSON (12M) | `/home/sandia/NAJY/runs/evals/` — exec=5 는 `t8e5_*`·`t9_*_e5.json` |
-| 판정 원문 | 레포 `docs/results_2ho/` (judgeM_*·T9 표) |
+| 판정 원문 | `exp/{05_base_state_input,06_smolvla_locomotion,07_single_model_all11}/judge/` (judgeM_*·T9 표) |
 | 실험 계획·운영 기록 | `/home/sandia/NAJY/runs/PLAN.md` |
 | 데이터 사본 11개 (12G) · SmolVLA 공개 가중치 (7.7G) | `/home/sandia/NAJY/runs/lerobot/` · `runs/hf/` |
 | 재현 스크립트 | 레포 `scripts/judge_mae.py`·`scripts/eval_pool.py`, `train_multi.py` 의 `task_onehot`·`balance` |
@@ -5808,7 +5808,7 @@ lag 0(즉시 도달) 결과도 같은 모양(`CL_A11s1000_120k_*.json`).
 
 ## 87. 첫 실기 Eval (10-02, Trossen PC1) — 11단계 모델 task04 성공, exec=5 는 팔이 멈춘다, task05 는 정지 (2026-10-04 수령)
 
-원문: `Najongs/lerobot_trossen` `docs/eval_najy_results_1002.md` (9101dce). 원자료는 로봇 PC 로컬에만 있다(`push_to_hub=false`).
+원문: `Najongs/lerobot_trossen` `exp/08_eval_najy_20261002/RESULT.md` (9101dce). 원자료는 로봇 PC 로컬에만 있다(`push_to_hub=false`).
 에피소드 1~2개씩이라 성공률이 아니라 증상 기록이다. 성공/실패는 사람 관찰, 움직임 수치는 eval 데이터셋 실측.
 
 | 단계 | 모델 · exec | 결과 |
@@ -5844,13 +5844,13 @@ state 의 시작 자세만 옮기면 거의 안 변한다 — 정책은 팔 stat
 ## 88. 작업 이관 — 실기·후속은 lerobot_trossen 에서 (2026-10-06)
 
 사용자 결정으로 NAJY 다단계 ACT 의 실기 Eval 과 후속 작업을 `Najongs/lerobot_trossen`(DGX_1 체크아웃 `/home/kiro-ai/NAJY/vla/lerobot_trossen`)에서 잇는다.
-현황 정본 `docs/najy_overview.md`, DGX 쪽 할 일·경로 `docs/HANDOFF_najy_1006.md`, 실기 결과 `docs/eval_najy_results_<MMDD>.md` (10/02·10/06).
+현황 정본 `docs/najy_overview.md`, DGX 쪽 할 일·경로 `docs/notes/2026-10-06-handoff_najy.md`, 실기 결과 `exp/<번호>_eval_najy_<연월일>/RESULT.md` (10/02·10/06).
 10/06 실기 핵심: M1 은 원핫보다 카메라·팔 시작 자세로 단계를 정한다(task05 자리에서 task04 를 함) — 다음 학습 주제는 「원핫이 실제로 단계를 고르게 하는 대책」.
 학습·오프라인 채점은 계속 이 레포 도구(`train_multi.py`·`eval_rollout.py`·`closedloop_act.py`)로 하고 기록은 여기 §89~ 에 남긴다.
 
 ## 89. 단계 조건 진단 — 원핫은 인접 단계 경계 10곳 중 9곳에서 단계를 고르지 않는다, 두 시드 공통 (2026-10-06)
 
-10/06 실기의 「M1 이 task05 자리에서 task04 를 했다」(lerobot_trossen `eval_najy_results_1006.md`) 를 task04↔05 한 쌍에서 **인접 단계 쌍 10개 전부**로
+10/06 실기의 「M1 이 task05 자리에서 task04 를 했다」(lerobot_trossen `exp/09_eval_najy_20261006/RESULT.md`) 를 task04↔05 한 쌍에서 **인접 단계 쌍 10개 전부**로
 넓혔다. 도구 `scripts/stage_cond_diag.py` (새로 만듦, 로봇 PC `onehot_sens.py`·`swap.py` 와 같은 방식을 홀드아웃 전 단계로). 원출력
 `/raid/kiro-ai/eval/HOT_diag_s{1000,2000}.json`. 채점이 아니라 진단이다 — 문턱 없음, 실기 성공률을 대변하지 않는다.
 
@@ -5902,7 +5902,7 @@ state 의 시작 자세만 옮기면 거의 안 변한다 — 정책은 팔 stat
 
 ## 90. 로봇 PC 10/06 오후 수령 — 녹화 주기는 20~21 Hz, 이동 단계의 출발은 cam_high 한 장이 정한다 (2026-10-06 저녁)
 
-lerobot_trossen `docs/eval_najy_results_1006.md` 「오후」·「Trossen PC1 답」 (커밋 b09faf4·c2e91ed). 실기 1~3ep 짜리라 성공률이 아니라 증상이다.
+lerobot_trossen `exp/09_eval_najy_20261006/RESULT.md` 「오후」·「Trossen PC1 답」 (커밋 b09faf4·c2e91ed). 실기 1~3ep 짜리라 성공률이 아니라 증상이다.
 
 ### 90.1 받은 것
 
@@ -6130,7 +6130,7 @@ Preflight 12항목 통과(누수 0·GPU 8장 비어 있음·/raid 4.5T·덮어�
 - **s2000 15K**(출발 지도·끝 정지율만, `/raid/kiro-ai/eval/score15k_tph_s2000.log`): 정지 예측 **10단계 0%, t09 2%**(M2 120K 는 41~74%) — 두 시드 모두 P2 레버가 듣는다. 끝 정지율은 t06 77%·t11 30%, 나머지 0~15% — s1000 과 같이 아직 약함. t08 끝 프레임에서 베이스 |명령| 중앙 0.144 가 나온다(조작 단계인데 베이스를 움직이려 함) — 초반 노이즈인지 60K 에서 확인.
 
 ### 94.5 체인 러너 — 리뷰 2회·수정 2회 뒤 lerobot_trossen main 머지 (10/06, `44c15c7` → `d2a291f`)
-Claude 리뷰(치명 1: 16D 완료가 시작 자세에서 발화 → 출발 래치) + codex 리뷰(치명 2: `DRY_RUN=true` 가 꺼진 것으로 처리, SIGTERM/SIGHUP 에 finally 미실행 → 환경변수 검증·시그널 래치; 중요: 정지 확인·NaN 게이트·완료/도달/출발 판정 보강·임계값 preflight·`has_progress` 명시). 테스트 133 → 202건. 수용·기각·보류는 lerobot_trossen `docs/eval_najy.md` G절·`README.md` Stage Chaining·`docs/eval_najy_results_1006.md` 인수인계 절에. 보류: 마지막 0.25초 `→` 오분류(가용성), 16D NN 중간 정지 오발화 빈도(시연 재생으로 측정 예정), 그리퍼 파지력(bring-up ③), NaN 게이트의 events 어휘(종료 코드 4 로만 구분), 경계의 Modbus 2회 쓰기 경합 [추정 — bring-up ② 에서 `stop_base_direct_ok` 확인].
+Claude 리뷰(치명 1: 16D 완료가 시작 자세에서 발화 → 출발 래치) + codex 리뷰(치명 2: `DRY_RUN=true` 가 꺼진 것으로 처리, SIGTERM/SIGHUP 에 finally 미실행 → 환경변수 검증·시그널 래치; 중요: 정지 확인·NaN 게이트·완료/도달/출발 판정 보강·임계값 preflight·`has_progress` 명시). 테스트 133 → 202건. 수용·기각·보류는 lerobot_trossen `docs/eval_najy.md` G절·`README.md` Stage Chaining·`exp/09_eval_najy_20261006/RESULT.md` 인수인계 절에. 보류: 마지막 0.25초 `→` 오분류(가용성), 16D NN 중간 정지 오발화 빈도(시연 재생으로 측정 예정), 그리퍼 파지력(bring-up ③), NaN 게이트의 events 어휘(종료 코드 4 로만 구분), 경계의 Modbus 2회 쓰기 경합 [추정 — bring-up ② 에서 `stop_base_direct_ok` 확인].
 
 ### 94.6 60K 중간 채점 — TPH s1000/s2000 60K vs M1/M2 60K (스텝 일치, 10/06 17:45 UTC) — 중간 판정: P2 는 듣고, P1·끝 정지는 아직 아니다
 원출력 `/raid/kiro-ai/eval/score60k_tph_s{1000,2000}.log`, JSON `PROG_tph_s*_60k`·`START_check_{tph,hot}_s*_60k`·`HOT_diag_tph_s*_60k`·`{TPH,A11}_s*_task*_60k_e30`. 전부 홀드아웃, 실측. **task06 홀드아웃은 새 데이터셋(47ep, ti0+ti1)** — M1/M2 는 옛 task06 으로 학습해 ti1(이동만) 분포를 본 적 없다 → task06 행은 레시피 효과로 귀속 불가.
@@ -6757,7 +6757,7 @@ bh 단독 60K s1000 vs 4라운드 60K s1000(§94.25): 끝 재현율 87%(R4 90%) 
 | `v5_bh_nopad_s2000` | 첫 줄의 둘째 시드 | — | 4라운드 60K 시드 차이(t09 첫 청크 0.13 vs 0.53, §94.29 표)가 커서 첫 줄 효과가 시드 잡음인지 가른다 |
 
 - **설정**: 매니페스트가 4라운드와 다른 키는 표의 레버뿐(`json` 대조, 12항목 전부 — t06 이동 전용 항목의 `boundary_hold 0.0` 도 그대로). 그 밖에 4라운드(4장×8)와 다른 것은 **2장×16(유효 32 동일)·15K 스텝**. 런처 `scripts/launch_v5_short.sh`(`3bf143d`, GPU 검사를 남은 메모리 16 GiB 기준으로 바꿈 — GPU 3 ollama, 5·6 reachy-vlm 이 상주하고 4라운드가 그 동거로 120K 까지 돌았다; 배치 16 피크 11.2~12.6 GB).
-- **대조는 4라운드 15K** — 60K·120K 와 비교하면 스텝 수가 섞인다. `kiroaiseoul/NAJY_act_all11_r4_27D_15k_s1000`(public, sha256 `f840ebd1…`)으로 올렸다. 4라운드 120K s1000 도 public(`NAJY_act_all11_r4_27D_120k_s1000`, `a0552b95…`) — 로봇 PC 와 합의대로 실기 eval 은 보류(lerobot_trossen `docs/eval_najy_results_1008.md` §4).
+- **대조는 4라운드 15K** — 60K·120K 와 비교하면 스텝 수가 섞인다. `kiroaiseoul/NAJY_act_all11_r4_27D_15k_s1000`(public, sha256 `f840ebd1…`)으로 올렸다. 4라운드 120K s1000 도 public(`NAJY_act_all11_r4_27D_120k_s1000`, `a0552b95…`) — 로봇 PC 와 합의대로 실기 eval 은 보류(lerobot_trossen `exp/12_eval_najy_20261008/RESULT.md` §4).
 - **업로드 이름**(15K 가 나오는 대로 public): `NAJY_act_all11_r5_{bh_nopad,nopad,bh_aff}_27D_15k_s1000`, `NAJY_act_all11_r5_bh_nopad_27D_15k_s2000`. 끝나면 같은 GPU 로 15K 채점(cond_diag both·출발 ratio·끝 정지·진행도) → `/raid/kiro-ai/eval/score15k_v5_*.log`. 진행 상태 `/raid/kiro-ai/eval/v5_status.txt`.
 - **판정**: 1순위는 로봇 PC 실기 프레임(1128·1135 의 p 와 첫 청크 이동, 1040·1110·1123 의 첫 청크 크기). DGX 15K 채점은 보조이고, 출발은 §94.29 규칙(ratio 중앙 ≥0.5 ∧ ratio<0.3 비율 ≤20%)으로 읽는다.
 
@@ -6822,8 +6822,8 @@ bh 단독 60K s1000 vs 4라운드 60K s1000(§94.25): 끝 재현율 87%(R4 90%) 
 | t05 | 0.87~1.15 | 4.07 / 4.32 rad | 295 / 96 |
 | t08 | 0.87~1.07 | 2.59 / 2.70 rad | 204 / 91 |
 - **예측 궤적은 시연 속도 그대로다** — 청크 100 의 어느 구간도 시연보다 빠르지 않다. 첫 프레임에서 앞 30틱의 비가 큰 것(1.7~10.7)은 시연이 그 구간에 거의 0 이라 분모가 작아서다.
-- **다른 것은 잔떨림**: 방향 바뀜이 시연의 2~5배. 로봇 PC 의 t05 전문가 실기 측정(방향 바뀜 1.46/s vs 학습 0.32/s = 4.6배, `eval_najy_results_1002.md`)과 같은 배수다 → 떨림의 출처는 실행이 아니라 **예측 청크 자체의 고주파 성분**이다 [추정 — 실기 쪽은 경계 점프도 섞인다].
-- 그러면 「너무 빠르다」 는 어디서 오나 — 후보 셋, 아직 못 갈랐다: (a) **시작 자세 불일치에서 따라잡기** — 실기 e100 성공 `1006_1038` 은 학습 시작 분포에서 0.72 rad(허용 0.34) 떨어져 시작했고, e30 `1002_1422` 는 첫 명령이 0.56 rad 튀었다. 청크가 시연 궤적을 그대로 내면 팔은 클램프 속도(관절당 21 Hz × 0.1 = 2.1 rad/s)로 쫓아간다. (b) **시연 자체가 빠르다** — t05 시연은 1.4 rad/s(12관절 노름), t04 의 6배. 지금까지 본 청크 30 모델은 청크 안 감속과 정지가 섞여 시연보다 느렸다. (c) 잔떨림이 체감 속도를 올린다. 실기 측정 「프레임당 이동 0.118 vs 학습 0.053」(2.2배)은 (a)·(c) 를 다 포함한다. 로봇 PC 에 갈라 달라고 요청한다(lerobot_trossen `eval_najy_results_1008.md` §6).
+- **다른 것은 잔떨림**: 방향 바뀜이 시연의 2~5배. 로봇 PC 의 t05 전문가 실기 측정(방향 바뀜 1.46/s vs 학습 0.32/s = 4.6배, `exp/08_eval_najy_20261002/RESULT.md`)과 같은 배수다 → 떨림의 출처는 실행이 아니라 **예측 청크 자체의 고주파 성분**이다 [추정 — 실기 쪽은 경계 점프도 섞인다].
+- 그러면 「너무 빠르다」 는 어디서 오나 — 후보 셋, 아직 못 갈랐다: (a) **시작 자세 불일치에서 따라잡기** — 실기 e100 성공 `1006_1038` 은 학습 시작 분포에서 0.72 rad(허용 0.34) 떨어져 시작했고, e30 `1002_1422` 는 첫 명령이 0.56 rad 튀었다. 청크가 시연 궤적을 그대로 내면 팔은 클램프 속도(관절당 21 Hz × 0.1 = 2.1 rad/s)로 쫓아간다. (b) **시연 자체가 빠르다** — t05 시연은 1.4 rad/s(12관절 노름), t04 의 6배. 지금까지 본 청크 30 모델은 청크 안 감속과 정지가 섞여 시연보다 느렸다. (c) 잔떨림이 체감 속도를 올린다. 실기 측정 「프레임당 이동 0.118 vs 학습 0.053」(2.2배)은 (a)·(c) 를 다 포함한다. 로봇 PC 에 갈라 달라고 요청한다(lerobot_trossen `exp/12_eval_najy_20261008/RESULT.md` §6).
 - **함의**: 청크 100 으로 학습하는 것과 100 을 다 실행하는 것은 별개다. 시작 정지점을 깨는 데 필요한 것은 **첫 청크가 시연의 기다림(40~56틱)을 지나 출발 구간까지 담는 것**이다. exec 50~60 이면 출발 뒤 약 2.5 s 마다 현재 자세로 다시 맞춘다. 잔떨림은 러너에서 청크를 실행 전에 저역 통과(예: 5틱 이동 평균)로 다듬으면 줄일 수 있다 — 로봇 동작 코드라 codex 검토 대상, 아직 안 만들었다.
 
 **투입 (1호기, 10/08 08:20 UTC, git `bf9cc5f`, 사용자 실행)** — c2 `exp_all11_c100_drop_s1000`(GPU 2·3) · c3 `exp_all11_c100_nopad_s1000`(4·5) · c4 `exp_all11_c100_m1_s2000`(6·7), 각 2장×16, 15K 에서 멈춤, `MIN_FREE_MIB=15000`(2호기 스모크 피크 12,788 MiB). c1 은 2호기(`t13_all11_c100_m1_s1000`). 역검증: c2·c4 `num_learnable_params=51,628,944`(= M1 51,593,104 + 디코더 위치 임베딩 70×512)·`num_frames=511,777`·c2 만 `[image_dropout` 12줄; c3 `51,636,625`(+진행도 1,025 +ENV 6,656)·`506,039`·`[trim_idle` 12줄·`[pad_hold` 0줄·bh 0줄; 저장 config `chunk_size 100`; 런처 로그에 매니페스트 sha256 앞 16자. 15K 뒤 자동: 매니페스트 사본 확인 → public `NAJY_act_all11_c100_{drop,nopad}_27D_15k_s1000`·`…c100_m1_27D_15k_s2000` → `start_chunk_check`(first·trim)·cond_diag·출발·끝·진행도(`/raid/kiro-ai/eval/score15k_c100_*.log`, 상태 `c100_status.txt`).
@@ -7123,7 +7123,7 @@ GIST 의 t03(「scan」)·t10 은 시연 팔 변위 ≤0.1 이라 비를 안 센
 - t11 은 far 에서도 .34~.71 — §P2: 시연 자체의 첫 100틱 팔 변위가 작은(1.02 rad) 정밀 동작이라 문턱 0.5 가 가혹할 수 있음. 실기 N4 로.
 
 ### 94.43 t02 떨림 지표(chunk_smooth) 10모델 — 실기 t02 의 저속·경계 튐을 오프라인이 미리 가르지 못한다 (10/11 13:55 UTC)
-**왜**: 실기 10/11 t02 에서 J10·J14 는 팔 이동 0.022·0.015 rad/프레임(시연 0.038)·방향 바뀜 0.39·0.44/s(시연 0.22)·청크 경계 점프 0.26 rad ×15·25 로 실패했고, B(드롭아웃+진행도, 러너)는 팔 0.035·경계 튐 없이 거의 성공했다(lerobot_trossen `eval_najy_results_1011.md`). 「B 의 예측 청크가 오프라인에서도 덜 떨리나」 를 봤다. 사용자 지시(13:50 UTC).
+**왜**: 실기 10/11 t02 에서 J10·J14 는 팔 이동 0.022·0.015 rad/프레임(시연 0.038)·방향 바뀜 0.39·0.44/s(시연 0.22)·청크 경계 점프 0.26 rad ×15·25 로 실패했고, B(드롭아웃+진행도, 러너)는 팔 0.035·경계 튐 없이 거의 성공했다(lerobot_trossen `exp/13_eval_najy_20261011/RESULT.md`). 「B 의 예측 청크가 오프라인에서도 덜 떨리나」 를 봤다. 사용자 지시(13:50 UTC).
 **방법**: `scripts/chunk_smooth_check.py --stage 2`(홀드아웃 12 ep × 25·50·75% 지점 = 36 청크, teacher-forced 첫 청크, 팔 12관절 방향 바뀜/100틱). GPU 1·3, 모델당 ≈1 분. 시연 자신의 dirchg 중앙 129. 원자료 `/raid/kiro-ai/eval/SMOOTH_<모델>_t02.json`, 로그 `smooth_t02_<모델>.log`.
 
 | 모델 | 실기 t02 (10/11) | dirchg 원본 | w=3 | w=5 | l1_demo | enddiff p90 (w=3) |
@@ -7397,16 +7397,16 @@ public `kiroaiseoul/NAJY_smolvla_all11_gist30_fp32_60k_s1000`(배포본, J18 dty
 - **주의**: SmolVLA 는 시드 짝이 없어 .1 안팎의 중앙값 차이가 시드 폭 안인지 모른다 [추정 — 시드 폭 미측정. ACT 는 같은 지표에서 같은 레시피의 시드끼리 단계 하나가 크게 갈렸다 — 드롭아웃 s1000·s2000 t08 .54·.37, c150 drop+prog s1000·s2000 t06 .08·.85]. 그리고 첫 청크 cos 는 #12 의 실기 실패(끝을 못 잡고 계속 감, 떨림)를 재지 못한다. 판정은 **실기 #12 → #35 → #36 번갈아**(lerobot_trossen `docs/eval_real_list.md` 「지금 돌릴 것」 P4)다.
 
 ### 94.58 실기 프레임 분석 ② — J10·J14·B t02 재예측: 경계 튐은 세 모델 공통의 모델 성질, 청크 크기는 「회차가 놓인 상태」 를 따른다 (10/13 02:10 UTC)
-로봇 PC 가 2155(J10)·2157(J14) t02 를 10/13 01:15 UTC 에 허브에 올렸다. 세 회차(B 2203 은 리셋 프레임 52개를 뺀 정책 구간)에, 허브 배포본 세 모델을 넣어 청크 경계마다 다시 예측했다. CPU 로 돌렸다. 상세 표와 읽기는 lerobot_trossen `docs/eval_najy_results_1011.md` 「DGX1 답 (2026-10-13)」, 원자료는 `/raid/kiro-ai/eval/real/REPRED_t02_1011.{json,py}`·`REAL_t02_1011_measure.py`.
+로봇 PC 가 2155(J10)·2157(J14) t02 를 10/13 01:15 UTC 에 허브에 올렸다. 세 회차(B 2203 은 리셋 프레임 52개를 뺀 정책 구간)에, 허브 배포본 세 모델을 넣어 청크 경계마다 다시 예측했다. CPU 로 돌렸다. 상세 표와 읽기는 lerobot_trossen `exp/13_eval_najy_20261011/RESULT.md` 「DGX1 답 (2026-10-13)」, 원자료는 `/raid/kiro-ai/eval/real/REPRED_t02_1011.{json,py}`·`REAL_t02_1011_measure.py`.
 - **경계 튐 ≈0.09 rad 는 세 회차 공통이다(B 0.096 포함).** 연속한 두 예측의 이음이 0.10~0.14 rad 이고, 청크 첫 명령이 현재 자세에서 떨어져 시작하는 정도가 시연 ho 프레임에서도 0.09~0.11 이다(시연 action − state 0.014). 즉 실기 장면 탓이 아니라 ACT 청크 100 의 성질이다. 실행 층(재현 오차 틱당 관절 최대 0.028~0.037)이 만든 것이 아니다. → T2 경계 블렌딩이 겨누는 대상이 맞다.
 - **청크 크기**(같은 경과 시간 창, 60 스텝 경로): J14 회차 프레임에서는 세 모델 모두 작다(0.26~0.46). B 회차 프레임에서는 J14 모델도 B 만큼 낸다(0.45 vs 0.44). 레시피보다 상태를 따른다는 쪽이며, T1 「시작 자세」 쪽 오프라인 증거다(닫힌 루프 교락 있음 — 판정은 실기 T1①).
 - 시연 프레임에서도 모델 청크(0.70~0.94)는 시연 action(1.31)의 54~72% 다. 실기 저속의 일부는 분포 안의 평균화다 [추정].
 - 10/11 로봇 쪽 지표 「B 경계 점프 0.6×」 와는 정의가 다르다(비율 vs 절대). 프레임 기준으로는 B 에도 튐이 있다.
 
 ### 94.59 실기 프레임 분석 ③ — 10/13 task02 는 「시연 튜브 자리에서 닫음」 하나(튜브는 더 안쪽 구멍), 학습의 투명 튜브 장면 6 ep, 잡기에 가까울수록 팔 state 가 자리를 정한다 (10/13 04:00 UTC, 정정 04:40)
-원자료: DGX `/raid/kiro-ai/eval/real/{SCENE_t02,SCENE2_t02,REPRED_1013,SV_t01}.{py,json,log}` · `wxai_fk.py`(URDF `assets/robots/wxai/wxai_follower.urdf` 순기구학, 왼팔 link_6 앞 0.11 m). 로봇 PC 결과·요청: lerobot_trossen `docs/eval_najy_results_1013.md`. 전부 CPU, 로봇 무접촉.
+원자료: DGX `/raid/kiro-ai/eval/real/{SCENE_t02,SCENE2_t02,REPRED_1013,SV_t01}.{py,json,log}` · `wxai_fk.py`(URDF `assets/robots/wxai/wxai_follower.urdf` 순기구학, 왼팔 link_6 앞 0.11 m). 로봇 PC 결과·요청: lerobot_trossen `exp/14_eval_najy_20261013/RESULT.md`. 전부 CPU, 로봇 무접촉.
 - **관절 하나로 「짧다」 를 말하지 않는다**: 시연 133 ep 의 잡는 순간 왼 j2 는 p10 46°~p90 76° 로 넓고 실기 47~54° 는 그 안이다. 손끝은 시연끼리 2.4 cm(중앙)만 다르다(xyz std 0.044·0.013·0.005 m).
-- **실기 첫 빈손 닫힘**: ACT 9회차·SmolVLA 3회차 전부 손끝 x 0.27~0.32 m 에서 닫힌다. 시연 133 ep 전체 평균(0.349, 두 시기 혼합)보다 3~8 cm 앞이지만 **같은 투명 튜브 시기(ep 100~132) 의 잡는 자리 0.301 과는 ±3 cm 안**이다. y·z 는 1 cm 안이다. 재예측 청크의 손끝 최대 거리·j2 최대가 실측과 같다(1100 은 0.392/0.393 m) → 실행 층 손실 없음. cam_high 랙 확대·손목 영상(lerobot_trossen `docs/run_logs/2026-10-13_eval_najy/dgx_t02_*.png`)으로 보면 실기 튜브가 시연보다 랙 안쪽(뒤) 구멍에 있다 [영상 판독, 사람 확인 필요]. 랙 화면 크기는 비슷하다(로봇-랙 거리는 같다). → 모델은 **시연 튜브 자리에서 닫는다**.
+- **실기 첫 빈손 닫힘**: ACT 9회차·SmolVLA 3회차 전부 손끝 x 0.27~0.32 m 에서 닫힌다. 시연 133 ep 전체 평균(0.349, 두 시기 혼합)보다 3~8 cm 앞이지만 **같은 투명 튜브 시기(ep 100~132) 의 잡는 자리 0.301 과는 ±3 cm 안**이다. y·z 는 1 cm 안이다. 재예측 청크의 손끝 최대 거리·j2 최대가 실측과 같다(1100 은 0.392/0.393 m) → 실행 층 손실 없음. cam_high 랙 확대·손목 영상(lerobot_trossen `exp/14_eval_najy_20261013/figs/dgx_t02_*.png`)으로 보면 실기 튜브가 시연보다 랙 안쪽(뒤) 구멍에 있다 [영상 판독, 사람 확인 필요]. 랙 화면 크기는 비슷하다(로봇-랙 거리는 같다). → 모델은 **시연 튜브 자리에서 닫는다**.
 - **task02 시연은 두 시기**: ep 0~99 는 빨간 튜브(뚜껑·내용물, cam_high 빨간 화소 ≈300), ep 100~132 는 투명 튜브(0). 홀드아웃 27 ep(106~132)가 전부 뚜껑 없음이라 학습(J14·#32 매니페스트 106 ep) 중 투명 튜브는 **ep 100~105 의 6개**다. 잡는 자리 x 는 빨간 시기 0.364 · 투명 시기 0.301 m. 실기 R1(시연과 같은 구멍)·R2(R1 실패 때 빨간 튜브)로 가른다. 오프라인 홀드아웃이 배포와 같은 장면을 학습에서 빼 둔 셈이다 — **분할 재설계 후보**.
 - **영상 vs state 바꾸기** (홀드아웃, 같은 위상 다른 ep 의 입력으로 교체, 손끝 이동/실제 차 기울기): J14 영상 0.37·0.25·0.16 / state 0.26·0.44·0.59 (잡기 90·60·40 틱 전). #32 영상 0.08·−0.02·0.05 / state 0.22·0.38·0.55. 분포 안에서 예측 잡기 x 와 정답의 상관은 0.85~0.93(30~60 틱 전)이지만 오차 2.2~3.2 cm ≈ 평균만 내기 2.7 cm. 잡기에서 멀 때는 영상이 4분의 1~3분의 1 기여하고, 가까울수록 state 기울기가 큰 것은 청크가 현재 자세에서 이어지기 때문이기도 하다. #32(조작 단계 GIST 제외)의 영상 기울기 ≈0 은 지표 하나라 **후보 판정 지표**(영상 바꾸기 기울기)로만 둔다.
 - **되돌아오기**: 첫 닫힘 전 뻗는 중 경계 11곳에서 0. 시연 대조 J14 64곳에서 예측 6 · 시연 자신 5. 10/13 「교체 순간 78%」 는 닫힘 뒤 재시도와 경계 튐.

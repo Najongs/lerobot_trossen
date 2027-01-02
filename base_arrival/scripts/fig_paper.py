@@ -3,10 +3,10 @@
 
     uv run --with matplotlib --with numpy python3 scripts/fig_paper.py
 
-출력: docs/figures/fig{1..4}_*.png (긴 변 1600 픽셀).
+출력: exp/19_base_arrival/figs/fig{1..4}_*.png (긴 변 1600 픽셀).
 그림 안 글자는 최소로 하고, 설명은 그림 아래 캡션에 넣는다 (소유자 2026-12-12).
 수치 출처: 잔차 = 랙 기준 cam_high RGB-D(보정에 쓴 센서, 독립 측정 아님) ·
-θ·x = 바퀴 오도메트리 적분 — `docs/results_1029_pc1.md` 와 같은 원본.
+θ·x = 바퀴 오도메트리 적분 — `exp/19_base_arrival/RESULT.md` 와 같은 원본.
 글씨 규칙은 figkit(claude-dotfiles/common/bin/figkit.py)이 저장 시점에 검사한다.
 """
 import csv
@@ -29,7 +29,8 @@ import numpy as np  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGS = os.path.join(ROOT, "data", "eval_logs_1029_pc1")
-OUT = os.path.join(ROOT, "docs", "figures")
+FIGS = os.path.join(ROOT, "..", "exp", "19_base_arrival", "figs")
+OUT = FIGS
 os.makedirs(OUT, exist_ok=True)
 
 C_POLICY = "#d97706"   # 정책 끝(보정 전) — 주황
@@ -355,7 +356,7 @@ def fig8_method(run="1718"):
     c = fig.add_axes([0.63, 0.17, 0.35, 0.47])
     c.axis("off")
     c.set_title("(c) 랙 yaw = 아래 모서리의 기울기", fontsize=11.5, color=fk.INK, loc="left", pad=6)
-    grid = np.asarray(Image.open(os.path.join(ROOT, "docs", "results_1029_pc1_grid.jpg")).convert("L"),
+    grid = np.asarray(Image.open(os.path.join(FIGS, "results_1029_pc1_grid.jpg")).convert("L"),
                       dtype=np.float32)
     runs = [r["run"] for r in load_trials()]
     i = runs.index(run)

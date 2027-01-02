@@ -5,7 +5,7 @@ Why this exists
 On task01 the demonstrations turn the base by a net 76..89 degrees, but the ACT
 policies keep turning in the real runs: +3..18 degrees past the demo maximum on a
 normal run, +30..80 when a new chunk lands on a scene the demos never reached
-(docs/eval_najy_results_1015.md, 10/16 sections). The overshoot comes from the
+(exp/16_eval_najy_20261015/RESULT.md, 10/16 sections). The overshoot comes from the
 scene, not from one model, so this caps it in the execution layer instead.
 
 What it does

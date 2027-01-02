@@ -57,8 +57,8 @@ cover/
 
 # Django stuff:
 *.log
-# eval 런 로그는 기록으로 남긴다 (docs/smolvla_run_index.md)
-!docs/run_logs/**/*.log
+# eval 런 로그는 기록으로 남긴다 (exp/<번호>_*/logs/)
+!exp/*/logs/**/*.log
 !base_arrival/data/**/*.log
 local_settings.py
 db.sqlite3
@@ -213,7 +213,7 @@ __marimo__/
 outputs/
 
 # 오프라인 평가의 예측 청크 (수백 MB, scripts/offline_eval 로 재생성)
-/docs/run_logs/*/chunks/*.npz
+/exp/*/logs/chunks/*.npz
 
 # sim/ 의 환경 · 결과 · 데이터는 링크로 잇는다 (끝에 / 가 있는 규칙은 링크를 못 거른다)
 /sim/.venv

@@ -1,7 +1,7 @@
 """WidowX AI arm kinematics for the relative end-effector action space (numpy only).
 
 Why: the 11-stage ACT goes to the demo joint pose whatever the camera shows (lerobot_trossen
-docs/najy_attempts_insights_1014.md insight 1). State-free policies in the *relative EEF*
+docs/notes/2026-10-14-najy_attempts_insights.md insight 1). State-free policies in the *relative EEF*
 action space generalize spatially where absolute or relative-joint actions do not
 (arXiv 2509.18644, Table III). This module turns a joint chunk into EEF displacements
 relative to the chunk's start pose and back.

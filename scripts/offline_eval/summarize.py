@@ -1,7 +1,7 @@
 #!/usr/bin/env python
 """Collect every offline-eval output into markdown tables (docs 에 붙일 표).
 
-usage: summarize.py <eval_dir>   (예: docs/run_logs/2026-09-22_offline_eval)
+usage: summarize.py <eval_dir>   (예: exp/02_smolvla_offline/logs)
 - chunks/*.npz  -> 열린 루프 정확도 (analyze_openloop) + 움직임 크기 (analyze_motion)
 - sim/*.jsonl   -> 실행 방식 시뮬레이션 (simulate)
 """
