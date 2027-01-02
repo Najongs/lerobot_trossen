@@ -21,3 +21,26 @@
 | `sim/assets/archive/` 모형 40개(0.3 MB) | 손으로 만든 실험실 모형이라 다시 못 만듭니다 |
 | `sim/.github/` | 조직 레포에서 온 틀 — 지우면 그쪽에 넘길 때 차이에 섞입니다 |
 | 코드와 딸린 글 206개 | 「먼저 볼 것」이 아니어서 낱낱이 열어 보지는 않았습니다 |
+
+깃 밖에서 지운 것:
+- 병합이 끝난 작업 폴더 `fix-ens-manifest` · `apmap` — main 에 없는 커밋 0, 고친 것 0, 쥔 프로세스 0 을 보고 걷었습니다.
+- 병합이 끝난 로컬 가지 여섯(끝 커밋): `apmap-status` `03f11d3` · `feat/env-stage-token` `b13cd67` · `feature/chain-runner` `a80b75c` · `fix/chain-codex` `6376205` · `fix/reset-loop-hz` `5253da1` · `worktree-fix-ens-manifest` `0a1ccc0`.
+- 캐시(`__pycache__` · `.ruff_cache` · `.pytest_cache`)와 깨진 영상 `sim/episode_0_grid.mp4`(258바이트). 환경 `.venv` · `sim/.venv` 와 `sim/data` 는 그대로입니다.
+
+지운 추적 파일은 커밋 이력에 남아 있어, 받아 오는 크기는 줄지 않고 보이는 목록만 가벼워집니다.
+
+## ② 폴더 이름 맞추기
+
+뿌리 폴더 여섯 가운데 이름을 바꿀 것은 없었고, 사전에 없는 둘(`sim/` · `base_arrival/`)과 `packages/` 는 뿌리 `README.md` 의 「폴더와 환경」 표에 뜻이 있습니다.
+
+| 폴더 | 판정 | 까닭 |
+|---|---|---|
+| `scripts/` · `docs/` · `configs/` | 그대로 | 사전 이름이거나 흔한 이름입니다 |
+| `packages/` | 그대로 | 로봇 플러그인 묶음 — `pyproject.toml` 이 이 이름으로 읽습니다 |
+| `sim/` | 그대로 | 다른 레포의 학습이 `sim/.venv` 를 쓰고 있고, 학습 런처 허용 규칙이 `sim/scripts/launch_` 로 적혀 있습니다 |
+| `base_arrival/` | 그대로 | 환경이 따로 없는 도착 판정 묶음 — 시험과 `run.sh` 가 제 자리를 기준으로 돕니다 |
+| `exp/` | 새로 만듦 | 실험 기록 자리(④) |
+
+## ③ · ④ 옮김 표
+
+옛 자리 → 새 자리는 [`moves.tsv`](moves.tsv) 한 장에 있습니다(118줄 · 파일 1,015개, 글마다 레포와 볼트가 적은 줄 수 포함). 옮기기 직전 커밋의 꼬리표는 `before-repo-tidy-moves` 입니다.
