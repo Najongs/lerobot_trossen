@@ -1,6 +1,6 @@
 # 2026-09-22 SmolVLA 오프라인 평가 원본 (ibomcom)
 
-정리된 기록: [../../offline_eval_2026-09-22.md](../RESULT.md)
+정리된 기록: [`RESULT.md`](../RESULT.md)
 
 | 경로 | 내용 |
 |---|---|
