@@ -68,5 +68,7 @@
 |---|---|---|---|
 | ㉠ 학습 모델 넷 — `outputs/` 의 `pickup_tubes_kiro` · `pickup_tubes_kiro_aug` · `task01_move_to_tube_rack_kiro` · `tube_disposal_smolvla_kiro2` | 3.1G | 허브의 같은 이름 `…_60k` 모델과 해시가 같음 | 서버 것을 지움 |
 | ㉡ 학습 모델 넷 — `pickup_tubes_smolvla_kiro` · `takeout_and_put_beaker_smolvla_kiro` · `tube_disposal_smolvla_kiro` · `takeout_x_task8_act_5050` | 4.5G | 허브에 사본 없음, 볼트가 이름으로 부름 | 허브에 비공개로 올려 견준 뒤 지움 |
-| ㉢ 9월 낱개 기록 40개와 시험 폴더 `hf_experts` · `hf_experts_041` · `_orphan_videos` · `_stale_backup` · `robotpc-handoff` · `lerobot_probe` · `stage_classifier` | 3.7G | 이 프로젝트 것으로 보이나 [추정], 옛 스크립트 일부가 부름 | 이 프로젝트 것이 맞다고 하시면 지움 |
-| ㉣ `data_gist`(17G) · `/raid/kiro-ai/eval/` | — | 허브에 없고 학습 목록과 기준선 모델이 씀 | 남김 |
+| ㉢ 9월 낱개 기록 40개(`train_foundation*.log` · `convert*` · `hunt*` · `outlier*` 등, 09-04 ~ 09-27) | 30M | 이 프로젝트 것 — 로그와 목록 속 경로 · 데이터 이름이 `trossen-ai-simulation` 과 이 로봇 데이터이고, 이름 단서가 없는 몇은 같은 날 같은 변환 · 학습 작업의 도우미 [추정]. 사본 없음 | 소유자 답대로 |
+| ㉣ 폴더 다섯 — `hf_experts`(1.6G) · `hf_experts_041`(10-08) · `lerobot_probe`(10-14) · `_orphan_videos` · `_stale_backup`(09-04) | 3.1G | 앞의 셋은 이 프로젝트의 단계별 모델과 데이터 점검. `_stale_backup` 은 9 · 10단계 데이터의 옛 판, `_orphan_videos` 는 `cupstack` 영상으로 사본이 있는지 모름 | 소유자 답대로 |
+| ㉤ `data_gist`(17G) · `/raid/kiro-ai/eval/` | — | 허브에 없고 학습 목록과 기준선 모델이 씀 | 남김 |
+| ㉥ `stage_classifier`(600M, 10-25 ~ 11-01) · `robotpc-handoff`(9.8M, 12-07) | 0.6G | 앞은 `configs/chain_all11_*.yaml` 이 부르는 단계 판별 모델, 뒤는 12-07 로봇 녹화 한 회차로 사본이 있는지 모름 | 남김 |
