@@ -60,9 +60,24 @@
 - 그림 스크립트 셋을 사본에서 돌렸습니다 — `fig_final.py` · `fig_overlay.py` 는 끝까지, `fig_paper.py` 는 그림 7 의 글씨 점검에서 멈춥니다. 옮기기 전 판도 같은 자리에서 멈춥니다.
 - `scripts/eval_najy_post.sh` 는 이제 회차 요약을 `exp/<번호>_eval_najy_<연월일>/logs/` 에 둡니다. 폴더를 고르는 부분만 따로 돌려 봤고, 로봇 PC 에서 통째로 돌려 보지는 않았습니다.
 
-## 소유자께 여쭘 — 서버 `/raid` 의 옛 산출물 (지우지 않았습니다)
+## 서버 `/raid` 의 옛 산출물 — 모델 여덟은 지움, 나머지는 남김
 
-`/raid` 여유는 1.9T 라 급하지 않습니다. 답이 오기 전에는 그대로 둡니다.
+소유자가 01-02 물음 264 에 「a」로 답하셨습니다. 모델 여덟(7.6G)을 지웠고, 모두 허깅페이스에 사본이 있습니다. 지우기 직전에 학습 이어하기 파일(`training_state`)까지 파일마다 크기와 해시를 견주었습니다(93개 모두 같음).
+
+| 지운 폴더 (`sim/outputs/`) | 허깅페이스 사본 (`kiroaiseoul/`) | 공개 |
+|---|---|---|
+| `pickup_tubes_kiro` | `pickup_tubes_kiro_60k` | 공개(8월부터) |
+| `pickup_tubes_kiro_aug` | `pickup_tubes_kiro_60k_aug` | 공개(8월부터) |
+| `task01_move_to_tube_rack_kiro` | `task01_move_to_tube_rack_kiro_60k` | 공개(8월부터) |
+| `tube_disposal_smolvla_kiro2` | `tube_disposal_smolvla_kiro_60k` | 공개(8월부터) |
+| `pickup_tubes_smolvla_kiro` | `pickup_tubes_smolvla_kiro_30k` | 비공개(01-02 올림) |
+| `takeout_and_put_beaker_smolvla_kiro` | `takeout_and_put_beaker_smolvla_kiro_30k` | 비공개(01-02 올림) |
+| `tube_disposal_smolvla_kiro` | `tube_disposal_smolvla_kiro_30k` | 비공개(01-02 올림) |
+| `takeout_x_task8_act_5050` | `takeout_x_task8_act_5050_60k` | 비공개(01-02 올림) |
+
+사본은 옛 `checkpoints/last/` 아래와 같은 꼴입니다. `sim/implemention_code.sh` 231 · 260줄의 예시 명령이 부르던 `outputs/pickup_tubes_smolvla_kiro/…` 는 이제 없으니, 다시 돌리려면 먼저 받습니다.
+
+아래는 물을 때의 표입니다. ㉠ · ㉡ 은 지웠고, ㉢ ~ ㉥ 은 답에 들어 있지 않아 모두 남겼습니다.
 
 | 무엇 | 크기 | 확인한 것 | 추천 |
 |---|---|---|---|
